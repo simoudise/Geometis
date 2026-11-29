@@ -33,7 +33,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on November 29, 2026, 09:50 Pacific (update this section at every handoff)
+## State on November 29, 2026, 10:35 Pacific (update this section at every handoff)
 
 NOV 29 (chat on specialized geospatial models; Evangelos's decisions 09:27):
 (1) Applications to Google drafted for Evangelos to submit himself: Claude Doc "Google Earth AI and Population Dynamics
@@ -65,15 +65,23 @@ key; columns map to the MLO datatype properties). Queued: job 267 builds pgvecto
 (Homebrew's bottle would also install postgresql@18); job 268 loads the catalogue, runs aef.aef_pool register (moves
 vectors into gkg.embedding, registers mlo:Embedding entities and the three relations, checks domains and ranges) and
 drops the interim gkg.aef_embedding only if every count matches. The audit chat has not been told of release
-2026-11-29 (no channel from this chat); tell it at its next start. Still to do after 268: rerun make_dictionary.py and
-make_methodology.py for the three new relations.
+2026-11-29 (no channel from this chat); tell it at its next start. DONE (jobs 265-268, 10:21 Pacific): pgvector 0.8.7 built from source and enabled. gkg.embedding holds 552,861 AlphaEarth
+vectors (segment_15m 550,575 = 61,175 segments x 9 years; tract_land 2,286 = 254 of 261 tracts x 9 years; all unit
+length); 552,861 mlo:Embedding entities; edges mlo:embeddingOf 552,861, mlo:embeddingProducedBy 552,861,
+mlo:poolingRule 1,105,722; 0 domain or range rejections; interim gkg.aef_embedding dropped; gkg.edge 62,131,495 rows;
+gkg.embedding 461 MB; database 11 GB; 771 GiB free. Tracts without a vector: six water-only tracts and the Farallon Islands
+tract 06075980401 (outside the window); Marin tract 06041131100 is 19 percent covered. Check (266): adjacent segments
+median cosine 0.990 vs 0.794 for random pairs; same segment 2017 vs 2025 median 0.970. Data dictionary and methodology
+regenerated (methodology section 8a; make_dictionary.py now also lists the Nov 23 volume and crash-type relations,
+which it had missed). aef_pool.py check reads the dropped interim table; rewrite it against gkg.embedding before reuse.
+Not done: no vector index (HNSW) yet; add one when a similarity search needs it.
 
 Earlier state, November 24, 2026, 10:55 Pacific:
 
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-268; status s200-s271. Running Nov 29: job 265 (AlphaEarth fetch), queued 266 (pool and check), 267 (pgvector), 268 (register).
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-268; status s200-s271. Nothing is running or queued.
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`

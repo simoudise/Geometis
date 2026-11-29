@@ -208,6 +208,31 @@ Crash records link to REO individuals through SWITRS codes, exact matches only:
 - **Incident counts** (REO 1.8.0) are not loaded: they wait for the ontology audit chat to confirm each source's
   fields and licence.
 
+### 8a. AlphaEarth embeddings (MLO 1.9.0, November 29, 2026)
+
+Source: Google's AlphaEarth Foundations Satellite Embedding V1 annual layers for 2017 to 2025 (bucket
+gs://alphaearth_foundations, read over HTTPS, CC-BY 4.0). `aef/fetch_aef.py` stores the raw 8-bit values for one
+window: the extent of San Francisco's road segments plus 1 km, on the 10 m grid of UTM zone 10N (EPSG:32610). The
+source tiles store rows from south to north; the script reads them through a warped view with nearest-neighbour
+sampling, which copies pixels one to one because both grids lie on multiples of 10 m.
+
+`aef/aef_pool.py` applies the rules Evangelos set on November 29. A road segment takes every pixel whose centre lies
+within 15 m of its line. A census tract takes every pixel whose centre lies on its land, after TIGER/Line 2024 area water
+of its county is removed; a tract that extends past the window is pooled over the part inside it, and its coverage share
+records how much of its land the window holds. Pooling follows Google's published procedure: each value q becomes
+(q / 127.5)^2 times the sign of q, no-data values (-128) are skipped, the vectors are added element by element, and the
+sum is rescaled to length 1.
+
+Result (jobs 265 to 268): 550,575 segment vectors (61,175 segments, 9 years) and 2,286 tract vectors (254 of 261 tracts,
+9 years). The seven tracts without a vector are six water-only tracts and the Farallon Islands tract (06075980401),
+which lies outside the window. One Marin tract (06041131100) is 19 percent covered. Plausibility check: segments that
+share an end node have a median cosine of 0.990, against 0.794 for random pairs; the same segment's 2017 and 2025
+vectors have a median cosine of 0.970.
+
+Storage: each vector is an mlo:Embedding entity with mlo:embeddingOf (to its feature), mlo:embeddingProducedBy (to
+mlo:model_alphaearth_annual_v1) and two mlo:poolingRule edges (its spatial rule and mlo:SUM_THEN_UNIT_LENGTH). The
+values sit in `gkg.embedding` (pgvector 0.8.7, keyed by the embedding's URN), not in the edge table.
+
 ## 9. Crash-derived relations
 
 Eleven relations come from crash data: uko:inHighInjuryNetwork, uko:hinSegmentOf, uko:hasIntersectionRiskProfile and

@@ -208,6 +208,31 @@ Crash records link to REO individuals through SWITRS codes, exact matches only:
 - **Incident counts** (REO 1.8.0) are not loaded: they wait for the ontology audit chat to confirm each source's
   fields and licence.
 
+### 8a. AlphaEarth embeddings (MLO 1.9.0, November 29, 2026)
+
+Source: Google's AlphaEarth Foundations Satellite Embedding V1 annual layers for 2017 to 2025 (bucket
+gs://alphaearth_foundations, read over HTTPS, CC-BY 4.0). `aef/fetch_aef.py` stores the raw 8-bit values for one
+window: the extent of San Francisco's road segments plus 1 km, on the 10 m grid of UTM zone 10N (EPSG:32610). The
+source tiles store rows from south to north; the script reads them through a warped view with nearest-neighbour
+sampling, which copies pixels one to one because both grids lie on multiples of 10 m.
+
+`aef/aef_pool.py` applies the rules Evangelos set on November 29. A road segment takes every pixel whose centre lies
+within 15 m of its line. A census tract takes every pixel whose centre lies on its land, after TIGER/Line 2024 area water
+of its county is removed; a tract that extends past the window is pooled over the part inside it, and its coverage share
+records how much of its land the window holds. Pooling follows Google's published procedure: each value q becomes
+(q / 127.5)^2 times the sign of q, no-data values (-128) are skipped, the vectors are added element by element, and the
+sum is rescaled to length 1.
+
+Result (jobs 265 to 268): 550,575 segment vectors (61,175 segments, 9 years) and 2,286 tract vectors (254 of 261 tracts,
+9 years). The seven tracts without a vector are six water-only tracts and the Farallon Islands tract (06075980401),
+which lies outside the window. One Marin tract (06041131100) is 19 percent covered. Plausibility check: segments that
+share an end node have a median cosine of 0.990, against 0.794 for random pairs; the same segment's 2017 and 2025
+vectors have a median cosine of 0.970.
+
+Storage: each vector is an mlo:Embedding entity with mlo:embeddingOf (to its feature), mlo:embeddingProducedBy (to
+mlo:model_alphaearth_annual_v1) and two mlo:poolingRule edges (its spatial rule and mlo:SUM_THEN_UNIT_LENGTH). The
+values sit in `gkg.embedding` (pgvector 0.8.7, keyed by the embedding's URN), not in the edge table.
+
 ## 9. Crash-derived relations
 
 Eleven relations come from crash data: uko:inHighInjuryNetwork, uko:hinSegmentOf, uko:hasIntersectionRiskProfile and
@@ -399,6 +424,7 @@ must run. The relation catalogue (`relations/catalogue/*.tsv`) comes from the on
 | reo:incidentLighting (crash-derived) | reo:HistoricalIncidentRecord -> reo:LightingCondition | crash record to its lighting condition |
 | reo:incidentRoadSurface (crash-derived) | reo:HistoricalIncidentRecord -> reo:RoadSurfaceCondition | crash record to its road surface |
 | reo:incidentWeatherCondition (crash-derived) | reo:HistoricalIncidentRecord -> reo:WeatherCondition | crash record to its weather (WEATHER_1) |
+| reo:incidentCrashTypeGroup (crash-derived) | reo:HistoricalIncidentRecord -> reo:CrashTypeGroup | crash record to its crash-type group (Kusano et al. 2025 groups; Synapse rule on SWITRS parties 1 and 2) |
 
 ### Lineage and sources
 
@@ -429,3 +455,21 @@ must run. The relation catalogue (`relations/catalogue/*.tsv`) comes from the on
 | uko:distanceFrom | uko:FingerprintDistance -> uko:Fingerprint | fingerprint distance to its first fingerprint (lower entity key) |
 | uko:distanceTo | uko:FingerprintDistance -> uko:Fingerprint | fingerprint distance to its second fingerprint |
 | uko:factorSetUsed | uko:FingerprintDistance -> uko:FingerprintFactor | fingerprint distance to each factor it uses |
+
+### Traffic volumes and functional class (HPMS, Caltrans)
+
+| Relation | Domain -> range | Rule |
+|---|---|---|
+| uko:fhwaFunctionalSystem | uko:RoadSegment -> uko:FHWAFunctionalSystem | road segment to its FHWA functional system (rule B: Caltrans CRS functional classification within 10 m and 20 degrees over half the segment) |
+| uko:hasVolumeObservation | uko:RoadSegment or uko:PedestrianNetworkEdge or uko:IntersectionNode -> uko:TrafficVolumeObservation | road segment to its HPMS 2024 AADT observation (rule A) |
+| uko:volumeMode | uko:TrafficVolumeObservation -> uko:VolumeMode | volume observation to what it counts |
+| uko:volumeMethod | uko:TrafficVolumeObservation -> uko:VolumeMethod | volume observation to how the figure was obtained |
+| uko:volumeSource | uko:TrafficVolumeObservation -> uko:DataSource | volume observation to its data source release |
+
+### Embeddings (MLO 1.9.0; vector values in gkg.embedding)
+
+| Relation | Domain -> range | Rule |
+|---|---|---|
+| mlo:embeddingOf | mlo:Embedding -> uko:SpatialEntity | embedding to the spatial feature it describes (MLO 1.9.0; vector in gkg.embedding) |
+| mlo:embeddingProducedBy | mlo:Embedding -> mlo:EmbeddingModel | embedding to the embedding model that produced it |
+| mlo:poolingRule | mlo:Embedding -> mlo:PoolingRule | embedding to each rule that combined the model's outputs into it |

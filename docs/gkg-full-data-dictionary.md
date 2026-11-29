@@ -1,6 +1,6 @@
 # GKG full build: data dictionary for the new relations
 
-Release: GKG full, built November 20, 2026 and revised November 22 on the Mac mini (database `geometis`, schema `gkg`), checked against UKO 15.8.0, REO 1.8.0 and MLO 1.8.0. The method is in `docs/gkg-full-methodology.md`. Code: `07-gkg-builder/relations/build.py`; checks: `relations/validate.py`.
+Release: GKG full, built November 20, 2026 and revised November 22 on the Mac mini (database `geometis`, schema `gkg`), checked against UKO 15.8.1, REO 1.8.4 and MLO 1.9.0. The method is in `docs/gkg-full-methodology.md`. Code: `07-gkg-builder/relations/build.py`; checks: `relations/validate.py`.
 
 ## Tables
 
@@ -18,7 +18,7 @@ Release: GKG full, built November 20, 2026 and revised November 22 on the Mac mi
 | `gkg.fingerprint_distance` | one distance between two tract fingerprints | `eid`, `from_fp`, `to_fp`, `value`, `metric`, `weights_version`, `computed_on` |
 | `gkg.census_block_2020`, `gkg.lodes_wac` | public block-level inputs (2020 block populations and internal points; LODES jobs by block) | `geoid` |
 | `gkg.download_manifest` | one downloaded file: URL, path, time, size, SHA-256 | `url` |
-| `gkg.class_closure` | a class and one of its named ancestors (UKO 15.8 + REO 1.8.0 + MLO 1.8.0 + SOSA) | `uko_class`, `ancestor` |
+| `gkg.class_closure` | a class and one of its named ancestors (UKO 15.8.1 + REO 1.8.3 + MLO 1.8.1 + SOSA) | `uko_class`, `ancestor` |
 
 ## Views
 
@@ -457,6 +457,11 @@ None under UKO 15.7. The November 20 build asserted types per entity that UKO 15
 - Domain: reo:HistoricalIncidentRecord; range: reo:WeatherCondition. **Crash-derived.**
 - Rule: crash record to its weather (WEATHER_1).
 
+### reo:incidentCrashTypeGroup
+
+- Domain: reo:HistoricalIncidentRecord; range: reo:CrashTypeGroup. **Crash-derived.**
+- Rule: crash record to its crash-type group (Kusano et al. 2025 groups; Synapse rule on SWITRS parties 1 and 2).
+
 ## Lineage and sources
 
 ### uko:derivedFrom
@@ -537,6 +542,50 @@ None under UKO 15.7. The November 20 build asserted types per entity that UKO 15
 
 - Domain: uko:FingerprintDistance; range: uko:FingerprintFactor.
 - Rule: fingerprint distance to each factor it uses.
+
+## Traffic volumes and functional class (HPMS, Caltrans)
+
+### uko:fhwaFunctionalSystem
+
+- Domain: uko:RoadSegment; range: uko:FHWAFunctionalSystem.
+- Rule: road segment to its FHWA functional system (rule B: Caltrans CRS functional classification within 10 m and 20 degrees over half the segment).
+
+### uko:hasVolumeObservation
+
+- Domain: uko:RoadSegment or uko:PedestrianNetworkEdge or uko:IntersectionNode; range: uko:TrafficVolumeObservation. Inverse: uko:volumeObservationOf.
+- Rule: road segment to its HPMS 2024 AADT observation (rule A).
+
+### uko:volumeMode
+
+- Domain: uko:TrafficVolumeObservation; range: uko:VolumeMode.
+- Rule: volume observation to what it counts.
+
+### uko:volumeMethod
+
+- Domain: uko:TrafficVolumeObservation; range: uko:VolumeMethod.
+- Rule: volume observation to how the figure was obtained.
+
+### uko:volumeSource
+
+- Domain: uko:TrafficVolumeObservation; range: uko:DataSource.
+- Rule: volume observation to its data source release.
+
+## Embeddings (MLO 1.9.0; vector values in gkg.embedding)
+
+### mlo:embeddingOf
+
+- Domain: mlo:Embedding; range: uko:SpatialEntity.
+- Rule: embedding to the spatial feature it describes (MLO 1.9.0; vector in gkg.embedding).
+
+### mlo:embeddingProducedBy
+
+- Domain: mlo:Embedding; range: mlo:EmbeddingModel.
+- Rule: embedding to the embedding model that produced it.
+
+### mlo:poolingRule
+
+- Domain: mlo:Embedding; range: mlo:PoolingRule.
+- Rule: embedding to each rule that combined the model's outputs into it.
 
 ## Not built, and why
 

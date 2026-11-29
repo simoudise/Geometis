@@ -33,12 +33,15 @@ FAMILY = [
     ("Freight", ["uko:hasTruckRoutingConstraint", "uko:constrainsSegment", "uko:hasTruckParkingFacility"]),
     ("Safety (crash-derived: never an input to crash prediction)", ["uko:inHighInjuryNetwork", "uko:hinSegmentOf",
         "uko:hasIntersectionRiskProfile", "reo:atIntersectionNode", "reo:onRoadSegment", "reo:hasKABCOSeverity", "reo:hasCollisionCausationFactor", "reo:incidentCollisionType",
-        "reo:incidentLighting", "reo:incidentRoadSurface", "reo:incidentWeatherCondition"]),
+        "reo:incidentLighting", "reo:incidentRoadSurface", "reo:incidentWeatherCondition", "reo:incidentCrashTypeGroup"]),
     ("Lineage and sources", ["uko:derivedFrom", "uko:hasDataSource"]),
     ("Measured values: place statistics (O4)", ["uko:hasPlaceStatistic", "sosa:observedProperty", "uko:valueSource",
                                                 "sosa:usedProcedure", "uko:travelMode"]),
     ("Fingerprints (O5)", ["uko:fingerprintOf", "uko:usesReferenceSet", "uko:hasReferenceMember", "uko:hasFactorValue",
                            "uko:valueOfFactor", "uko:distanceFrom", "uko:distanceTo", "uko:factorSetUsed"]),
+    ("Traffic volumes and functional class (HPMS, Caltrans)", ["uko:fhwaFunctionalSystem", "uko:hasVolumeObservation",
+                                                               "uko:volumeMode", "uko:volumeMethod", "uko:volumeSource"]),
+    ("Embeddings (MLO 1.9.0; vector values in gkg.embedding)", ["mlo:embeddingOf", "mlo:embeddingProducedBy", "mlo:poolingRule"]),
 ]
 listed = sum((f[1] for f in FAMILY), [])
 assert sorted(listed) == sorted(c for c, *_ in RELATIONS), set(listed) ^ {c for c, *_ in RELATIONS}
@@ -56,7 +59,7 @@ def main():
         for p in val["provenance"]:
             methods.setdefault(p["curie"], []).append(f'{p["method"]} (source: {p["source"]})')
     L = ["# GKG full build: data dictionary for the new relations", "",
-         "Release: GKG full, built November 20, 2026 and revised November 22 on the Mac mini (database `geometis`, schema `gkg`), checked against UKO 15.8.1, REO 1.8.3 and MLO 1.8.1. "
+         "Release: GKG full, built November 20, 2026 and revised November 22 on the Mac mini (database `geometis`, schema `gkg`), checked against UKO 15.8.1, REO 1.8.4 and MLO 1.9.0. "
      "The method is in `docs/gkg-full-methodology.md`. "
          "Code: `07-gkg-builder/relations/build.py`; checks: `relations/validate.py`.", "",
          "## Tables", "",
