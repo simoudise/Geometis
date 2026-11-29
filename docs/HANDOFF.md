@@ -51,13 +51,29 @@ EPSG:32610; source tiles store rows south to north, read through a warped view).
 (feature_eid, year, unit, n_pixels, n_nodata, coverage, vec real[64]) sits outside the ontology tables: UKO 15.8.1 and
 MLO 1.8.1 have no term for an embedding vector (flag for Evangelos). Jobs: 264 failed (south-up tiles), 265 fetch,
 266 pool + check. Status lane s267-s270 used.
+(4) Embeddings in the ontology (Evangelos, 09:47 question, 09:56 approval of the three-step proposal): release
+2026-11-29 (commit 9b9f52b; tools/make_release_2026_11_29.py with tools/mlo_1_9_0_additions.ttl): MLO 1.9.0 adds
+mlo:EmbeddingModel (subclass of mlo:AnalyticsModel), mlo:Embedding, mlo:PoolingRule (four individuals),
+mlo:embeddingOf, mlo:embeddingProducedBy (named so because mlo:producedByModel already links a label definition to its
+model), mlo:poolingRule, datatype properties (reference year, support and no-data counts, coverage share, vector store
+key, dimension, unit length, citation, license), architectures EMBEDDING_FIELD_MODEL and GRAPH_NEURAL_NETWORK, and model
+individuals for AlphaEarth, Population Dynamics and SPECTRA (SPECTRA's dimension not stated). REO 1.8.4 changes only its
+MLO import; UKO, TKO and FKO are unchanged. check_stack 0 problems; HermiT consistent, also with witness embeddings on a
+road segment and a tract. Catalogue: 104 relations (102 mlo:embeddingOf, 103 mlo:embeddingProducedBy, 104
+mlo:poolingRule), 3,246 closure rows. Vector values stay out of the graph: table gkg.embedding (pgvector; urn primary
+key; columns map to the MLO datatype properties). Queued: job 267 builds pgvector from source against postgresql@17
+(Homebrew's bottle would also install postgresql@18); job 268 loads the catalogue, runs aef.aef_pool register (moves
+vectors into gkg.embedding, registers mlo:Embedding entities and the three relations, checks domains and ranges) and
+drops the interim gkg.aef_embedding only if every count matches. The audit chat has not been told of release
+2026-11-29 (no channel from this chat); tell it at its next start. Still to do after 268: rerun make_dictionary.py and
+make_methodology.py for the three new relations.
 
 Earlier state, November 24, 2026, 10:55 Pacific:
 
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-266; status s200-s270. Running Nov 29: job 265 (AlphaEarth fetch, about 5 minutes per year), then 266 (pool and check).
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-268; status s200-s271. Running Nov 29: job 265 (AlphaEarth fetch), queued 266 (pool and check), 267 (pgvector), 268 (register).
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`
