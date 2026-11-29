@@ -33,12 +33,31 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on November 24, 2026, 10:55 Pacific (update this section at every handoff)
+## State on November 29, 2026, 09:50 Pacific (update this section at every handoff)
+
+NOV 29 (chat on specialized geospatial models; Evangelos's decisions 09:27):
+(1) Applications to Google drafted for Evangelos to submit himself: Claude Doc "Google Earth AI and Population Dynamics
+access applications" (https://claude.ai/artifact/F3akvf5gxFesoSWFfxo4ZX). The letters name neither Waymo nor NYU and
+describe no GeoMetis method.
+(2) Project doc claude/waymo-proposal-conclusions-2026-11-23.md gained section 5: AlphaEarth and Population Dynamics city
+distances as comparison measures in the claim 1 analysis, checked against the full draft (Claude Doc EdsCyHkYbKHGUx4bwAZVQn)
+and the "Working Doc Waymo Proposal" shared with NYU (Google Doc 1ajQ9vd33VRJ17CUb59Kw031e5Tt2zyOgVCBG1QAT9gE). Neither
+proposal document was edited. Open for Evangelos: postal-code weighting, AlphaEarth year, the proposed pass rule.
+(3) AlphaEarth into the San Francisco graph, rules from Evangelos: segment = pixel centres within 15 m of the line;
+tract = pixel centres on tract land (TIGER 2024 area water removed); every tract pooled, coverage records the share of
+its land inside the window. Code: 07-gkg-builder/aef/fetch_aef.py and aef_pool.py (commit 79ff9a7). Data:
+~/geometis-data/gkg/public/2026-11-29-aef (int8 GeoTIFF per year 2017-2025, window = SF road segments + 1 km,
+EPSG:32610; source tiles store rows south to north, read through a warped view). Table gkg.aef_embedding
+(feature_eid, year, unit, n_pixels, n_nodata, coverage, vec real[64]) sits outside the ontology tables: UKO 15.8.1 and
+MLO 1.8.1 have no term for an embedding vector (flag for Evangelos). Jobs: 264 failed (south-up tiles), 265 fetch,
+266 pool + check. Status lane s267-s270 used.
+
+Earlier state, November 24, 2026, 10:55 Pacific:
 
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-263; status s200-s266. Nothing is running or queued.
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-266; status s200-s270. Running Nov 29: job 265 (AlphaEarth fetch, about 5 minutes per year), then 266 (pool and check).
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`
