@@ -21,7 +21,8 @@ import pandas as pd
 import psycopg
 import rasterio
 from rasterio.transform import from_origin
-from rasterio.windows import from_bounds
+from rasterio.vrt import WarpedVRT
+from rasterio.enums import Resampling
 from pyproj import Transformer
 
 GEOFENCE = "us-ca-san-francisco"
@@ -100,25 +101,20 @@ def main():
                 if src.crs.to_epsg() != 32610:
                     log("SKIP non-32610 tile", url, src.crs)
                     continue
-                if abs(src.transform.a - 10) > 1e-6 or abs(src.transform.e + 10) > 1e-6:
+                if abs(abs(src.transform.a) - 10) > 1e-6 or abs(abs(src.transform.e) - 10) > 1e-6:
                     sys.exit(f"unexpected pixel size {src.transform}")
-                # Our 10 m grid must coincide with the tile grid.
-                ox = (src.transform.c - x0) / 10; oy = (y1 - src.transform.f) / 10
-                if abs(ox - round(ox)) > 1e-6 or abs(oy - round(oy)) > 1e-6:
-                    sys.exit(f"grid offset not integral: {ox} {oy}")
-                win = from_bounds(x0, y0, x1, y1, src.transform).round_offsets().round_lengths()
-                c0 = max(int(win.col_off), 0); r0 = max(int(win.row_off), 0)
-                c1 = min(int(win.col_off + win.width), src.width); r1 = min(int(win.row_off + win.height), src.height)
-                if c1 <= c0 or r1 <= r0:
-                    continue
+                # Some tiles store rows south to north (positive y step). A warped view onto our north-up 10 m grid
+                # with nearest-neighbour sampling copies pixels one to one, because both grids sit on multiples of 10 m.
+                if (src.transform.c - x0) % 10 or (src.transform.f - y1) % 10:
+                    sys.exit(f"grid offset not on 10 m: {src.transform}")
                 t0 = time.time()
-                data = src.read(window=((r0, r1), (c0, c1)))
-                # Destination offsets of this block in the mosaic.
-                dc = c0 + int(round(ox)); dr = r0 + int(round(oy))
-                blk = mosaic[:, dr:dr + (r1 - r0), dc:dc + (c1 - c0)]
+                with WarpedVRT(src, crs="EPSG:32610", transform=dst_transform, width=w, height=h,
+                               resampling=Resampling.nearest, src_nodata=NODATA, nodata=NODATA) as vrt:
+                    data = vrt.read()
                 valid = data != NODATA
-                blk[valid] = data[valid]
-                log("year", yr, "tile", os.path.basename(url), "block", data.shape, f"{time.time() - t0:.1f}s")
+                mosaic[valid] = data[valid]
+                log("year", yr, "tile", os.path.basename(url), "y step", src.transform.e,
+                    "valid share", round(float(valid[0].mean()), 4), f"{time.time() - t0:.1f}s")
                 manifest.append((yr, url))
         p = OUT / f"aef_sf_{yr}.tif"
         with rasterio.open(p, "w", driver="GTiff", width=w, height=h, count=64, dtype="int8", nodata=NODATA,
