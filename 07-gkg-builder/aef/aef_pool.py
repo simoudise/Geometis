@@ -14,7 +14,12 @@ length.
 Output table gkg.aef_embedding: one row per (feature, year, unit). The table sits outside the ontology-governed
 entity and edge tables: UKO 15.8.1 and MLO 1.8.1 define no class or property for an embedding vector.
 
-Usage: python -m aef.aef_pool load | check
+MLO 1.9.0 (approved by Evangelos on Nov 29 2026) describes embeddings in the graph. 'register' moves the vectors
+into gkg.embedding (pgvector, keyed by each embedding's URN), registers each embedding as an mlo:Embedding entity,
+builds mlo:embeddingOf, mlo:embeddingProducedBy and mlo:poolingRule edges, checks their domains and ranges, and
+drops the interim table gkg.aef_embedding once the counts match.
+
+Usage: python -m aef.aef_pool load | check | register
 """
 import sys, time, zipfile
 from pathlib import Path
@@ -191,5 +196,75 @@ def check():
     print("cosine 2017 vs 2025, same segment: median", round(float(np.median((A * Bv).sum(1))), 4))
 
 
+GF = GEOFENCE
+MODEL = "urn:mobility-label-kg:model_alphaearth_annual_v1"
+RULES = {"segment_15m": "urn:mobility-label-kg:POOL_PIXELS_WITHIN_15M_OF_LINE",
+         "tract_land": "urn:mobility-label-kg:POOL_PIXELS_ON_LAND_IN_POLYGON"}
+SUM_RULE = "urn:mobility-label-kg:SUM_THEN_UNIT_LENGTH"
+SOURCE = "AlphaEarth Foundations Satellite Embedding V1 annual 2017-2025 (gs://alphaearth_foundations, CC-BY 4.0)"
+
+
+def register():
+    from relations import build as B
+    X, Q = B.X, B.Q
+    X("create extension if not exists vector")
+    X("""create table if not exists gkg.embedding (urn text primary key, feature_eid bigint not null, model text not null,
+         year smallint, unit text, support_count integer, nodata_count integer, coverage real, dim smallint not null,
+         vec vector not null)""")
+    X("""comment on table gkg.embedding is 'Vector store for mlo:Embedding entities (MLO 1.9.0). One row per embedding URN; '
+         'the graph holds the embedding entity and its mlo:embeddingOf, mlo:embeddingProducedBy and mlo:poolingRule edges. '
+         'Columns map to MLO properties: support_count = mlo:supportCount, nodata_count = mlo:noDataCount, '
+         'coverage = mlo:coverageShare, year = mlo:embeddingReferenceYear; vec values are unit length.'""")
+    X("create index if not exists embedding_feature on gkg.embedding (feature_eid)")
+    X("delete from gkg.embedding where model=%(m)s", {"m": MODEL})
+    n = B.conn.execute("""insert into gkg.embedding select 'urn:mobility-label-kg:Embedding:alphaearth-v1:'||a.unit||':'||a.year||':'||e.urn,
+         a.feature_eid, %(m)s, a.year, a.unit, a.n_pixels, a.n_nodata, a.coverage, 64, a.vec::vector
+         from gkg.aef_embedding a join gkg.entity e on e.eid=a.feature_eid""", {"m": MODEL}).rowcount
+    B.log(step="aef_register", vectors=n)
+    # entities: the model, the rules, and one mlo:Embedding per vector
+    for urn, cls in [(MODEL, "mlo:EmbeddingModel"), (SUM_RULE, "mlo:PoolingRule")] + [(u, "mlo:PoolingRule") for u in RULES.values()]:
+        X("insert into gkg.entity (urn, geofence_id, uko_class, src) values (%(u)s,%(g)s,%(c)s,'mlo_individual') "
+          "on conflict (geofence_id, urn) do update set uko_class=excluded.uko_class", {"u": urn, "g": GF, "c": cls})
+    for c in ["mlo:embeddingOf", "mlo:embeddingProducedBy", "mlo:poolingRule"]:
+        B.reset(c)      # these three relations hold embedding edges only
+    X("delete from gkg.entity where src='embedding' and urn like %(p)s", {"p": "urn:mobility-label-kg:Embedding:alphaearth-v1:%"})
+    n = B.conn.execute("""insert into gkg.entity (urn, geofence_id, uko_class, src)
+         select urn, %(g)s, 'mlo:Embedding', 'embedding' from gkg.embedding where model=%(m)s""", {"g": GF, "m": MODEL}).rowcount
+    B.log(step="aef_register", embedding_entities=n)
+    j = "join gkg.entity s on s.geofence_id=%s and s.urn=v.urn" % ("'" + GF + "'")
+    B.edges("mlo:embeddingOf", SOURCE, "pixel pooling per aef/aef_pool.py; feature = gkg.embedding.feature_eid",
+            f"select s.eid, v.feature_eid, null::real from gkg.embedding v {j} where v.model='{MODEL}'")
+    B.edges("mlo:embeddingProducedBy", SOURCE, "every AlphaEarth embedding to the model individual",
+            f"select s.eid, m.eid, null::real from gkg.embedding v {j} join gkg.entity m on m.geofence_id='{GF}' "
+            f"and m.urn='{MODEL}' where v.model='{MODEL}'")
+    B.edges("mlo:poolingRule", SOURCE, "spatial rule by unit, plus the sum-then-unit-length rule",
+            f"select s.eid, r.eid, null::real from gkg.embedding v {j} join gkg.entity r on r.geofence_id='{GF}' and "
+            f"r.urn = case v.unit when 'segment_15m' then '{RULES['segment_15m']}' else '{RULES['tract_land']}' end "
+            f"where v.model='{MODEL}' union all select s.eid, r.eid, null::real from gkg.embedding v {j} "
+            f"join gkg.entity r on r.geofence_id='{GF}' and r.urn='{SUM_RULE}' where v.model='{MODEL}'")
+    checks = {"mlo:embeddingOf": ("mlo:Embedding", "uko:SpatialEntity"),
+              "mlo:embeddingProducedBy": ("mlo:Embedding", "mlo:EmbeddingModel"),
+              "mlo:poolingRule": ("mlo:Embedding", "mlo:PoolingRule")}
+    for c, (d, rg) in checks.items():
+        r = B.rid(c)
+        for side, cls in (("subj", d), ("obj", rg)):
+            bad = B.conn.execute(f"""delete from gkg.edge x where x.rid=%(r)s and not exists (select 1 from gkg.entity e
+                     join gkg.class_closure k on k.uko_class=e.uko_class where e.eid=x.{side} and k.ancestor=%(c)s)""",
+                                 {"r": r, "c": cls}).rowcount
+            if bad:
+                X("insert into gkg.edge_rejected (rid, reason, n) values (%(r)s, %(w)s, %(n)s)",
+                  {"r": r, "w": ("domain" if side == "subj" else "range") + " not " + cls, "n": bad})
+            B.log(step="aef_register", relation=c, check=side, removed=bad)
+    cnt = {c: Q("select count(*) from gkg.edge where rid=%(r)s", {"r": B.rid(c)})[0][0] for c in checks}
+    nv = Q("select count(*) from gkg.embedding where model=%(m)s", {"m": MODEL})[0][0]
+    na = Q("select count(*) from gkg.aef_embedding")[0][0]
+    B.log(step="aef_register", edges=cnt, vectors=nv, interim_rows=na)
+    if nv == na and cnt["mlo:embeddingOf"] == nv and cnt["mlo:embeddingProducedBy"] == nv and cnt["mlo:poolingRule"] == 2 * nv:
+        X("drop table gkg.aef_embedding")
+        B.log(step="aef_register", dropped="gkg.aef_embedding")
+    else:
+        raise SystemExit("counts do not match; gkg.aef_embedding kept")
+
+
 if __name__ == "__main__":
-    {"load": load, "check": check}[sys.argv[1]]()
+    {"load": load, "check": check, "register": register}[sys.argv[1]]()

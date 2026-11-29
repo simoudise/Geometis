@@ -2,6 +2,9 @@ foaf:Agent	foaf:Agent
 mlo:ActivationState	mlo:ActivationState
 mlo:AnalyticsModel	mlo:AnalyticsModel
 mlo:AttachmentGranularity	mlo:AttachmentGranularity
+mlo:Embedding	mlo:Embedding
+mlo:EmbeddingModel	mlo:AnalyticsModel
+mlo:EmbeddingModel	mlo:EmbeddingModel
 mlo:GenerationMechanism	mlo:GenerationMechanism
 mlo:LabelActivationEntry	mlo:LabelActivationEntry
 mlo:LabelAssignment	mlo:LabelAssignment
@@ -13,6 +16,7 @@ mlo:ModelArchitecture	mlo:ModelArchitecture
 mlo:OrganizationalAccount	mlo:OrganizationalAccount
 mlo:PersonaApplicability	mlo:PersonaApplicability
 mlo:PipelineStage	mlo:PipelineStage
+mlo:PoolingRule	mlo:PoolingRule
 mlo:SimulationParameter	mlo:SimulationParameter
 mlo:TaskContext	mlo:TaskContext
 mlo:Temporality	mlo:Temporality

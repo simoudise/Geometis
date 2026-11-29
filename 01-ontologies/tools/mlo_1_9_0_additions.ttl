@@ -1,0 +1,144 @@
+###############################################################################
+#    v1.9.0 ADDITIONS (2026-11-29)
+#    Approved by Evangelos on 2026-11-29: the ontology describes embeddings; the vector values stay in a vector
+#    store keyed by each embedding's URN. Terms serve AlphaEarth Foundations, the Population Dynamics Foundation
+#    Model and SPECTRA alike.
+###############################################################################
+
+mlo:EmbeddingModel rdf:type owl:Class ;
+    rdfs:subClassOf mlo:AnalyticsModel ;
+    rdfs:label "Embedding Model"@en ;
+    rdfs:comment "A model that maps an input (a satellite pixel, an administrative region, a graph entity) to a fixed-length vector of numbers. The model's own unit (pixel, postal code, graph node) may differ from the feature an embedding describes; mlo:poolingRule records how the model's outputs were combined for that feature."@en .
+
+mlo:Embedding rdf:type owl:Class ;
+    rdfs:label "Embedding"@en ;
+    rdfs:comment "One fixed-length vector that one embedding model assigns to one spatial feature for one reference year under one pooling rule. The graph holds the embedding's identity, its feature, its model, its pooling rule and the counts that describe its support. The vector values are stored outside the graph, in a vector store keyed by the embedding's URN, so that similarity searches run in the store and the graph does not hold one statement per vector element."@en .
+
+mlo:PoolingRule rdf:type owl:Class ;
+    rdfs:label "Pooling Rule"@en ;
+    rdfs:comment "Controlled vocabulary: how an embedding model's outputs were combined into one vector for one feature."@en .
+
+mlo:POOL_NATIVE_UNIT rdf:type owl:NamedIndividual, mlo:PoolingRule ;
+    rdfs:label "Native unit"@en ;
+    rdfs:comment "No pooling: the feature is the model's own unit (for example a SPECTRA graph node, or a postal code for the Population Dynamics model)."@en .
+
+mlo:POOL_PIXELS_WITHIN_15M_OF_LINE rdf:type owl:NamedIndividual, mlo:PoolingRule ;
+    rdfs:label "Pixels within 15 m of the line"@en ;
+    rdfs:comment "Every raster pixel whose centre lies within 15 m of the feature's line geometry. Approved by Evangelos on 2026-11-29 for road segments."@en .
+
+mlo:POOL_PIXELS_ON_LAND_IN_POLYGON rdf:type owl:NamedIndividual, mlo:PoolingRule ;
+    rdfs:label "Pixels on land in the polygon"@en ;
+    rdfs:comment "Every raster pixel whose centre lies inside the feature's polygon after the polygon's water area (TIGER/Line area hydrography for US features) is removed. Approved by Evangelos on 2026-11-29 for census tracts."@en .
+
+mlo:SUM_THEN_UNIT_LENGTH rdf:type owl:NamedIndividual, mlo:PoolingRule ;
+    rdfs:label "Sum, then rescale to unit length"@en ;
+    rdfs:comment "Not a spatial rule but the arithmetic that the two pixel rules share: dequantize each pixel vector, add the vectors element by element, and rescale the sum to Euclidean length 1 (the procedure Google publishes for the AlphaEarth Foundations annual dataset)."@en ;
+    rdfs:seeAlso <https://developers.google.com/earth-engine/guides/aef_on_gcs_readme> .
+
+mlo:EMBEDDING_FIELD_MODEL rdf:type owl:NamedIndividual, mlo:ModelArchitecture ;
+    rdfs:label "Embedding Field Model"@en ;
+    rdfs:comment "A model that assigns a vector to every location of a continuous field from many time series of Earth observation inputs (Brown et al. 2025, arXiv 2507.22291)."@en .
+
+mlo:GRAPH_NEURAL_NETWORK rdf:type owl:NamedIndividual, mlo:ModelArchitecture ;
+    rdfs:label "Graph Neural Network"@en ;
+    rdfs:comment "A neural network that computes each node's vector from its own inputs and its neighbours' vectors by message passing."@en .
+
+mlo:embeddingOf rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain mlo:Embedding ;
+    rdfs:range uko:SpatialEntity ;
+    rdfs:label "embedding of"@en ;
+    rdfs:comment "The spatial feature the embedding describes."@en .
+
+mlo:embeddingProducedBy rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain mlo:Embedding ;
+    rdfs:range mlo:EmbeddingModel ;
+    rdfs:label "embedding produced by"@en ;
+    rdfs:comment "The embedding model that produced the embedding. Distinct from mlo:producedByModel, which links a label definition to its model."@en .
+
+mlo:poolingRule rdf:type owl:ObjectProperty ;
+    rdfs:domain mlo:Embedding ;
+    rdfs:range mlo:PoolingRule ;
+    rdfs:label "pooling rule"@en ;
+    rdfs:comment "How the model's outputs became this embedding. An embedding can carry a spatial rule and an arithmetic rule."@en .
+
+mlo:embeddingReferenceYear rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain mlo:Embedding ;
+    rdfs:range xsd:integer ;
+    rdfs:label "embedding reference year"@en ;
+    rdfs:comment "The calendar year of the observations the embedding summarizes (for AlphaEarth, the annual layer)."@en .
+
+mlo:supportCount rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain mlo:Embedding ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "support count"@en ;
+    rdfs:comment "How many model outputs the pooling rule selected (for raster models, pixels), including outputs with no data."@en .
+
+mlo:noDataCount rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain mlo:Embedding ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "no-data count"@en ;
+    rdfs:comment "How many of the selected model outputs carried no value and were left out of the sum."@en .
+
+mlo:coverageShare rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain mlo:Embedding ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "coverage share"@en ;
+    rdfs:comment "The share, from 0 to 1, of the feature's pooling area that the source data covered. Absent when the rule has no area or the source covers the feature fully by construction."@en .
+
+mlo:vectorStoreKey rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain mlo:Embedding ;
+    rdfs:range xsd:string ;
+    rdfs:label "vector store key"@en ;
+    rdfs:comment "Where the vector values are kept: the store and collection (for the GeoMetis graph, the PostgreSQL table gkg.embedding, keyed by the embedding's URN)."@en .
+
+mlo:embeddingDimension rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain mlo:EmbeddingModel ;
+    rdfs:range xsd:positiveInteger ;
+    rdfs:label "embedding dimension"@en ;
+    rdfs:comment "The number of values in each vector the model produces."@en .
+
+mlo:unitLengthVectors rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain mlo:EmbeddingModel ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "unit-length vectors"@en ;
+    rdfs:comment "True when every vector the model produces has Euclidean length 1, so that the dot product of two vectors is their cosine."@en .
+
+mlo:modelSourceCitation rdf:type owl:DatatypeProperty ;
+    rdfs:domain mlo:EmbeddingModel ;
+    rdfs:range xsd:string ;
+    rdfs:label "model source citation"@en .
+
+mlo:modelDataLicense rdf:type owl:DatatypeProperty ;
+    rdfs:domain mlo:EmbeddingModel ;
+    rdfs:range xsd:string ;
+    rdfs:label "model data license"@en ;
+    rdfs:comment "The terms under which the model's published vectors may be used."@en .
+
+mlo:model_alphaearth_annual_v1 rdf:type owl:NamedIndividual, mlo:EmbeddingModel ;
+    mlo:modelName "AlphaEarth Foundations, Satellite Embedding V1 annual" ;
+    mlo:modelDescription "Google DeepMind and Google Earth Engine model that summarizes a calendar year of Earth observation inputs for every 10 m pixel. Published annually for 2017 onward; stored by Google as signed 8-bit integers that are dequantized before use."@en ;
+    mlo:hasModelArchitecture mlo:EMBEDDING_FIELD_MODEL ;
+    mlo:embeddingDimension "64"^^xsd:positiveInteger ;
+    mlo:unitLengthVectors "true"^^xsd:boolean ;
+    mlo:modelSourceCitation "Brown, Kazmierski, Pasquarella et al. (2025), AlphaEarth Foundations: An embedding field model for accurate and efficient global mapping from sparse label data, arXiv 2507.22291; dataset GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL and gs://alphaearth_foundations" ;
+    mlo:modelDataLicense "CC-BY 4.0" ;
+    mlo:modelVersion "V1 annual" ;
+    mlo:requiresLLM "false"^^xsd:boolean ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:model_population_dynamics_fm rdf:type owl:NamedIndividual, mlo:EmbeddingModel ;
+    mlo:modelName "Population Dynamics Foundation Model" ;
+    mlo:modelDescription "Google Research model that summarizes aggregated search trends, Maps places and busyness, and weather and air quality for postal codes and counties. Not yet in use: research access applied for on 2026-11-29."@en ;
+    mlo:hasModelArchitecture mlo:GRAPH_NEURAL_NETWORK ;
+    mlo:embeddingDimension "330"^^xsd:positiveInteger ;
+    mlo:modelSourceCitation "Agarwal et al., General Geospatial Inference with a Population Dynamics Foundation Model, arXiv 2411.07207; Google Maps Platform Population Dynamics Insights" ;
+    mlo:modelDataLicense "Research access subject to Google's approval and Terms of Service; commercial use through Google's paid Early Access Program" ;
+    mlo:requiresLLM "false"^^xsd:boolean ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:model_spectra rdf:type owl:NamedIndividual, mlo:EmbeddingModel ;
+    mlo:modelName "SPECTRA" ;
+    mlo:modelDescription "Synapse's heterogeneous, spatially conditioned graph neural network over the geospatial knowledge graph (GeoMetis architecture, Section 9.5). Training is stopped after Test 2 (2026-11-20); the dimension is set by the architecture and is not stated here."@en ;
+    mlo:hasModelArchitecture mlo:GRAPH_NEURAL_NETWORK ;
+    mlo:requiresLLM "false"^^xsd:boolean ;
+    mlo:isDeprecated "false"^^xsd:boolean .

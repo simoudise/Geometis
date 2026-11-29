@@ -99,3 +99,6 @@
 99	uko:volumeMode	uko:TrafficVolumeObservation	uko:VolumeMode	False	False		volume observation to what it counts
 100	uko:volumeMethod	uko:TrafficVolumeObservation	uko:VolumeMethod	False	False		volume observation to how the figure was obtained
 101	uko:volumeSource	uko:TrafficVolumeObservation	uko:DataSource	False	False		volume observation to its data source release
+102	mlo:embeddingOf	mlo:Embedding	uko:SpatialEntity	False	False		embedding to the spatial feature it describes (MLO 1.9.0; vector in gkg.embedding)
+103	mlo:embeddingProducedBy	mlo:Embedding	mlo:EmbeddingModel	False	False		embedding to the embedding model that produced it
+104	mlo:poolingRule	mlo:Embedding	mlo:PoolingRule	False	False		embedding to each rule that combined the model's outputs into it
