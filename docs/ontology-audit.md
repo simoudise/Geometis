@@ -41,3 +41,14 @@ This file records the state of the ontology sufficiency audit. The GKG chat owns
 5. Job numbers for this chat stay 300-349 and s300-s349. The build chat has used main-queue jobs up to 268 and status jobs up to s272.
 
 Note: the scheduled check-in of November 22 (12:29 Pacific) reached this session only on November 29 and was superseded by Evangelos's answers of November 22; it triggered no work.
+
+## State on November 29, 2026, 10:45 Pacific
+
+- Rechecked all 42 questions against the November 29 release and the San Francisco graph (status jobs s302 and s303, read-only). UKO 15.8.1, REO 1.8.4 and MLO 1.9.0 carry the approved design note: the SOSA-aligned measured-value pattern, place statistics, grid cells, the fingerprint and its distances, the transfer evaluation, and the non-collision incident classes. The "changed" domains in the term diff are renamed internal identifiers of union domains, not real changes.
+- Result: 12 questions fully covered (T3-1, T3-2, T3-3, F1, F4, F6, F7, F8, F12, F13, F17, H9), 21 partly covered, 9 not covered (T3-8, F10, F15, P1, P5, P6, P7, H2, H6). Catalog: docs/ontology-audit-catalog.md.
+- Embeddings (MLO 1.9.0): no question asks for a feature's satellite description. Four questions need similarity between places and are marked as possibly covered by the AlphaEarth embeddings: H9 now (a second measure of tract similarity) and H0, H6 and H7 once a second place is loaded.
+- San Francisco data now present: 5,770 place statistics; fingerprint sf-city-v1 for the city and 244 tracts (2,197 factor values; factors 1, 3, 4, 5, 6, 7, 8, 9, 13, 17 for the city and 1, 3, 5, 8 for tracts); 27,261 tract fingerprint distances; 173 H3 cells; 14,612 HPMS AADT observations; crash-type groups on 39,306 crashes; 552,861 AlphaEarth embeddings.
+- Still empty: incident counts (waiting for this chat's check of the three San Francisco sources), intersection control types, transfer evaluations (need a second place).
+- Remaining ontology gaps without a design: O8 curb zones and parking prices, O9 automated-vehicle service areas, O11 the place where an effect was measured, and the governance facts (O6, O7), which are deferred by decision.
+- Candidate question not yet in the catalog: Test 3 part T3 needs the distance between two cities' embedding distributions (maximum mean discrepancy). Proposed for Evangelos's approval before it is added.
+- Open task for this chat: confirm the fields and licences of the three San Francisco incident sources.
