@@ -102,3 +102,7 @@
 102	mlo:embeddingOf	mlo:Embedding	uko:SpatialEntity	False	False		embedding to the spatial feature it describes (MLO 1.9.0; vector in gkg.embedding)
 103	mlo:embeddingProducedBy	mlo:Embedding	mlo:EmbeddingModel	False	False		embedding to the embedding model that produced it
 104	mlo:poolingRule	mlo:Embedding	mlo:PoolingRule	False	False		embedding to each rule that combined the model's outputs into it
+105	reo:countCategory	reo:IncidentCount	reo:NonCollisionCategory	False	False		incident count to its non-collision category (REO 1.8.5; relations/incidents.py)
+106	reo:countPlace	reo:IncidentCount	uko:IntersectionNode,uko:RoadSegment,uko:SpatialEntity	False	False		incident count to the intersection node or road segment it was snapped to
+107	reo:recordOrigin	reo:ReportedTrafficIncident,reo:IncidentCount	reo:RecordOrigin	False	False		incident count to its record origin (citation, call for service, incident report)
+108	reo:countDayOfWeek	reo:IncidentCount	reo:DayOfWeek	False	False		incident count to the day of the week of its records, local time

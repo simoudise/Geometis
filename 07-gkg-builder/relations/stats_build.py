@@ -585,7 +585,8 @@ def step_statedges():
              on i.geofence_id='us-ca-san-francisco' and i.urn='urn:urban-kg:'||v.variable where v.kind='place_statistic'""")
     edges("uko:valueSource", src, meth, "select eid, source_eid, null::real from gkg.measured_value where source_eid is not null")
     edges("sosa:usedProcedure", src, meth, """select v.eid, i.eid, null::real from gkg.measured_value v join gkg.entity i
-             on i.geofence_id='us-ca-san-francisco' and i.urn='urn:urban-kg:'||v.procedure""")
+             on i.geofence_id='us-ca-san-francisco' and i.urn = case when v.procedure like 'reo:%%'
+             then 'urn:route-event-kg:'||substr(v.procedure, 5) else 'urn:urban-kg:'||v.procedure end""")
     edges("uko:travelMode", src, meth, """select v.eid, i.eid, null::real from gkg.measured_value v join gkg.entity i
              on i.geofence_id='us-ca-san-francisco' and i.urn='urn:urban-kg:'||v.travel_mode where v.travel_mode is not null""")
 

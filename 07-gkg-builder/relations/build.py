@@ -35,7 +35,7 @@ TIMS_DIR = Path.home() / "Geometis-mini/tims-incoming"
 GEOFENCES = ["us-ca-contra-costa-5", "us-ca-san-francisco"]
 URN_NS = uuid.UUID("6f1c2a5e-3b7d-4e8a-9c41-0d2b7e5f9a10")
 CODE_VERSION = os.environ.get("GKG_CODE_VERSION", "gkg-full")
-ONTO_VERSION = "UKO 15.8.1 / REO 1.8.4 / MLO 1.9.0 (release 2026-11-29)"
+ONTO_VERSION = "UKO 15.8.1 / REO 1.8.5 / MLO 1.9.0 (release 2026-11-30)"
 
 LANDMARK = ["Museum", "Theater", "ConcertHall", "OperaHouse", "CityHall", "Courthouse", "Library",
             "GovernmentBuilding", "Stadium", "Arena"]
@@ -189,6 +189,10 @@ RELATIONS = [
     ("mlo:embeddingOf", False, False, "embedding to the spatial feature it describes (MLO 1.9.0; vector in gkg.embedding)"),
     ("mlo:embeddingProducedBy", False, False, "embedding to the embedding model that produced it"),
     ("mlo:poolingRule", False, False, "embedding to each rule that combined the model's outputs into it"),
+    ("reo:countCategory", False, False, "incident count to its non-collision category (REO 1.8.5; relations/incidents.py)"),
+    ("reo:countPlace", False, False, "incident count to the intersection node or road segment it was snapped to"),
+    ("reo:recordOrigin", False, False, "incident count to its record origin (citation, call for service, incident report)"),
+    ("reo:countDayOfWeek", False, False, "incident count to the day of the week of its records, local time"),
 ]
 
 DDL = """
@@ -273,11 +277,11 @@ def step_schema():
 
 
 def catalogue_from_ontology(out_dir):
-    """Write relation_type.tsv and class_closure.tsv from UKO 15.8.1 + REO 1.8.4 + MLO 1.9.0 + SOSA (run where rdflib is installed)."""
+    """Write relation_type.tsv and class_closure.tsv from UKO 15.8.1 + REO 1.8.5 + MLO 1.9.0 + SOSA (run where rdflib is installed)."""
     import rdflib
     from rdflib.namespace import RDF, RDFS, OWL
     g = rdflib.Graph()
-    for f in ["uko_ontology_v15_8_1.ttl", "reo_ontology_v1_8_4.ttl", "mlo_ontology_v1_9_0.ttl", "external/sosa.ttl"]:
+    for f in ["uko_ontology_v15_8_1.ttl", "reo_ontology_v1_8_5.ttl", "mlo_ontology_v1_9_0.ttl", "external/sosa.ttl"]:
         g.parse(ONTO / f)
     nm = g.namespace_manager
     q = lambda x: x.n3(nm)
