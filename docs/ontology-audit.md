@@ -85,3 +85,9 @@ Claude read each dataset's own metadata on DataSF (the portal moved from data.sf
 **Gaps this check found:**
 - Automated-vehicle incidents: none of the three datasets has a field that marks an automated vehicle. Police incident descriptions may mention one in free text, but the loader is not allowed to keep free text. The automated-vehicle layer therefore needs a different source (for example the California DMV autonomous-vehicle collision reports, which are crash records and so crash-derived). This is a data gap, recorded against questions that use that layer.
 - Category mapping: the code lists of the three sources are not yet mapped to the three approved layers. This needs Evangelos's approval of the mapping.
+
+## State on November 30, 2026, 08:05 Pacific
+
+- Evangelos approved candidate question 43. It is now catalog row T3-10: the distance between two cities' distributions of satellite embeddings (maximum mean discrepancy). Status: ontology gap and data gap, possibly covered by the new embeddings. uko:FingerprintDistance cannot hold it because its two ends must be fingerprints. The catalog now has 43 questions: 12 fully covered, 21 partly covered, 10 not covered.
+- New ontology item O12: a class for a distance between two sets of embeddings (two places, embedding model, year, place unit, method, kernel and bandwidth, sample sizes, significance). Not designed yet; the design belongs in the next design note and the edit belongs to the GKG build chat.
+- Open: Evangelos's approval of the mapping from each source's category codes to the three approved incident layers. Claude drafts the mapping next.
