@@ -1027,6 +1027,9 @@ uko:CulturalDistrict	uko:GeographicArea
 uko:CulturalDistrict	uko:GeographicFeature
 uko:CulturalDistrict	uko:InformalDistrict
 uko:CulturalDistrict	uko:SpatialEntity
+uko:CurbActivity	uko:CurbActivity
+uko:CurbColor	uko:CurbColor
+uko:CurbPolicy	uko:CurbPolicy
 uko:CurbRamp	geo:Feature
 uko:CurbRamp	uko:CurbRamp
 uko:CurbRamp	uko:GeographicFeature
@@ -1035,6 +1038,13 @@ uko:CurbRamp	uko:PedestrianInfrastructure
 uko:CurbRamp	uko:PhysicalStructure
 uko:CurbRamp	uko:RoadInfrastructure
 uko:CurbRamp	uko:SpatialEntity
+uko:CurbRule	uko:CurbRule
+uko:CurbUserClass	uko:CurbUserClass
+uko:CurbZone	geo:Feature
+uko:CurbZone	uko:AccessPoint
+uko:CurbZone	uko:CurbZone
+uko:CurbZone	uko:GeographicFeature
+uko:CurbZone	uko:SpatialEntity
 uko:Cycleway	geo:Feature
 uko:Cycleway	uko:ActiveMobilityInfrastructure
 uko:Cycleway	uko:Cycleway
@@ -2177,6 +2187,10 @@ uko:ParkingLot	uko:ParkingFacility
 uko:ParkingLot	uko:ParkingLot
 uko:ParkingLot	uko:PointOfInterest
 uko:ParkingLot	uko:SpatialEntity
+uko:ParkingMeter	geo:Feature
+uko:ParkingMeter	uko:GeographicFeature
+uko:ParkingMeter	uko:ParkingMeter
+uko:ParkingMeter	uko:SpatialEntity
 uko:PavementConditionConcern	uko:PavementConditionConcern
 uko:PavementConditionConcern	uko:SafetyConcern
 uko:PavementConditionConcern	uko:SpatialEntity

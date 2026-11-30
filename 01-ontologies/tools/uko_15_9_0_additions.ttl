@@ -1,0 +1,202 @@
+#################################################################
+#    UKO 15.9.0 (2026-11-30): curbs (design note O8)
+#    Design note docs/ontology-design-note-o8-curbs.md (branch ontology-audit, commit b2b395f),
+#    approved by Evangelos on 2026-11-30. The structure follows the Curbs API of the Open Mobility
+#    Foundation's Curb Data Specification (CDS): curb zones, curb policies, rules inside a policy,
+#    days and times, and rates. UKO does not import any CDS artifact; CDS is a JSON interface.
+#    Dates and times use uko:CalendarDate and uko:TimeOfDay (patterned strings), because xsd:date and
+#    xsd:time are outside the OWL 2 datatype map (see the v15.5 change log, item 12).
+#    uko:ruleDayOfWeek takes reo:DayOfWeek individuals; UKO cannot import REO (REO imports UKO), so
+#    REO v1.8.6 states that range.
+#################################################################
+
+### Curb zones ###
+
+uko:CurbZone rdf:type owl:Class ;
+    rdfs:subClassOf uko:AccessPoint ;
+    rdfs:label "Curb Zone"@en ;
+    rdfs:comment "One continuous stretch of curb on one side of one street segment, under one set of rules. Follows the CDS Curb Zone."@en .
+
+uko:curbZoneOnSegment rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:CurbZone ;
+    rdfs:range uko:RoadSegment ;
+    rdfs:label "curb zone on segment"@en ;
+    rdfs:comment "The road segment the curb zone lies along."@en .
+
+uko:curbSide rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:CurbZone ;
+    rdfs:range xsd:string ;
+    rdfs:label "curb side"@en ;
+    rdfs:comment "\"left\" or \"right\", relative to the digitized direction of the segment named by uko:curbZoneOnSegment."@en .
+
+uko:curbZoneLengthM rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:CurbZone ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "curb zone length (m)"@en ;
+    rdfs:comment "Length of the curb zone in meters. A loader that derives the length from a rule of thumb (for example a fixed length per metered space) records that rule with the load."@en .
+
+uko:CurbColor rdf:type owl:Class ;
+    rdfs:label "Curb Color"@en ;
+    rdfs:comment "The painted color of a curb, following the California Vehicle Code (section 21458) and San Francisco's color-curb program."@en .
+
+uko:CURB_WHITE rdf:type owl:NamedIndividual, uko:CurbColor ; rdfs:label "white curb"@en ; rdfs:comment "Passenger loading."@en .
+uko:CURB_YELLOW rdf:type owl:NamedIndividual, uko:CurbColor ; rdfs:label "yellow curb"@en ; rdfs:comment "Commercial loading."@en .
+uko:CURB_GREEN rdf:type owl:NamedIndividual, uko:CurbColor ; rdfs:label "green curb"@en ; rdfs:comment "Short-term parking."@en .
+uko:CURB_RED rdf:type owl:NamedIndividual, uko:CurbColor ; rdfs:label "red curb"@en ; rdfs:comment "No stopping."@en .
+uko:CURB_BLUE rdf:type owl:NamedIndividual, uko:CurbColor ; rdfs:label "blue curb"@en ; rdfs:comment "Accessible parking for vehicles with a disabled person placard or plate."@en .
+uko:CURB_UNPAINTED rdf:type owl:NamedIndividual, uko:CurbColor ; rdfs:label "unpainted curb"@en ; rdfs:comment "No color marking; posted signs or meters set the rules."@en .
+
+uko:curbColor rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:CurbZone ;
+    rdfs:range uko:CurbColor ;
+    rdfs:label "curb color"@en .
+
+uko:hasCurbPolicy rdf:type owl:ObjectProperty ;
+    rdfs:domain uko:CurbZone ;
+    rdfs:range uko:CurbPolicy ;
+    rdfs:label "has curb policy"@en ;
+    rdfs:comment "A curb policy that applies to the zone. A zone keeps its past policies; the dates on each policy say when it was in force."@en .
+
+### Parking meters ###
+
+uko:ParkingMeter rdf:type owl:Class ;
+    rdfs:subClassOf uko:GeographicFeature ;
+    rdfs:label "Parking Meter"@en ;
+    rdfs:comment "One single-space meter, or one space at a multi-space pay station."@en .
+
+uko:meterPostId rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:ParkingMeter ; rdfs:range xsd:string ;
+    rdfs:label "meter post id"@en ;
+    rdfs:comment "The source's identifier of the meter post."@en .
+
+uko:parkingSpaceId rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:ParkingMeter ; rdfs:range xsd:string ;
+    rdfs:label "parking space id"@en ;
+    rdfs:comment "The source's identifier of the parking space the meter serves."@en .
+
+uko:meterCapColor rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:ParkingMeter ; rdfs:range xsd:string ;
+    rdfs:label "meter cap color"@en ;
+    rdfs:comment "The cap color as the source states it; in San Francisco the cap color marks the meter's use (for example yellow for commercial loading)."@en .
+
+uko:meterStatus rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:ParkingMeter ; rdfs:range xsd:string ;
+    rdfs:label "meter status"@en ;
+    rdfs:comment "For example \"active\", \"temporarily inactive\" or \"pay by plate\"."@en .
+
+uko:meterOnZone rdf:type owl:ObjectProperty ;
+    rdfs:domain uko:ParkingMeter ;
+    rdfs:range uko:CurbZone ;
+    rdfs:label "meter on zone"@en ;
+    rdfs:comment "The curb zone the metered space belongs to."@en .
+
+### Policies and rules ###
+
+uko:CurbPolicy rdf:type owl:Class ;
+    rdfs:label "Curb Policy"@en ;
+    rdfs:comment "A set of curb rules from one legal source, in force between two dates. Follows the CDS Policy. Loaders store each distinct policy once and link every zone that uses it."@en .
+
+uko:hasCurbRule rdf:type owl:ObjectProperty ;
+    rdfs:domain uko:CurbPolicy ;
+    rdfs:range uko:CurbRule ;
+    rdfs:label "has curb rule"@en .
+
+uko:policyValidFrom rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:CurbPolicy ; rdfs:range uko:CalendarDate ;
+    rdfs:label "policy valid from"@en ;
+    rdfs:comment "First date the policy is in force."@en .
+
+uko:policyValidTo rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:CurbPolicy ; rdfs:range uko:CalendarDate ;
+    rdfs:label "policy valid to"@en ;
+    rdfs:comment "Last date the policy is in force. An open-ended policy has no value."@en .
+
+uko:policyEnactedBy rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:CurbPolicy ; rdfs:range xsd:string ;
+    rdfs:label "policy enacted by"@en ;
+    rdfs:comment "The legislative act behind the policy, for example an MTA Board resolution, when the source names one."@en .
+
+uko:CurbRule rdf:type owl:Class ;
+    rdfs:label "Curb Rule"@en ;
+    rdfs:comment "One rule inside a curb policy: an activity, the users it admits or excludes, the days and hours it applies, a time limit and a price. Follows the CDS Rule with its time span and rate."@en .
+
+uko:CurbActivity rdf:type owl:Class ;
+    rdfs:label "Curb Activity"@en ;
+    rdfs:comment "What a curb rule allows or forbids."@en .
+
+uko:ACT_PARKING rdf:type owl:NamedIndividual, uko:CurbActivity ; rdfs:label "parking"@en .
+uko:ACT_LOADING_PASSENGERS rdf:type owl:NamedIndividual, uko:CurbActivity ; rdfs:label "passenger loading"@en .
+uko:ACT_LOADING_GOODS rdf:type owl:NamedIndividual, uko:CurbActivity ; rdfs:label "goods loading"@en .
+uko:ACT_NO_STOPPING rdf:type owl:NamedIndividual, uko:CurbActivity ; rdfs:label "no stopping"@en .
+uko:ACT_NO_PARKING rdf:type owl:NamedIndividual, uko:CurbActivity ; rdfs:label "no parking"@en .
+uko:ACT_TOW_AWAY rdf:type owl:NamedIndividual, uko:CurbActivity ; rdfs:label "tow-away"@en ; rdfs:comment "No stopping, enforced by towing."@en .
+
+uko:curbActivity rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:CurbRule ;
+    rdfs:range uko:CurbActivity ;
+    rdfs:label "curb activity"@en .
+
+uko:CurbUserClass rdf:type owl:Class ;
+    rdfs:label "Curb User Class"@en ;
+    rdfs:comment "A class of curb users that a rule admits or excludes."@en .
+
+uko:USER_ANY rdf:type owl:NamedIndividual, uko:CurbUserClass ; rdfs:label "any user"@en .
+uko:USER_COMMERCIAL rdf:type owl:NamedIndividual, uko:CurbUserClass ; rdfs:label "commercial vehicle"@en .
+uko:USER_PERMIT_HOLDER rdf:type owl:NamedIndividual, uko:CurbUserClass ; rdfs:label "residential permit holder"@en .
+uko:USER_ACCESSIBLE_PLACARD rdf:type owl:NamedIndividual, uko:CurbUserClass ; rdfs:label "disabled person placard or plate"@en .
+uko:USER_TAXI rdf:type owl:NamedIndividual, uko:CurbUserClass ; rdfs:label "taxi"@en .
+uko:USER_BUS rdf:type owl:NamedIndividual, uko:CurbUserClass ; rdfs:label "bus"@en .
+uko:USER_MOTORCYCLE rdf:type owl:NamedIndividual, uko:CurbUserClass ; rdfs:label "motorcycle"@en .
+uko:USER_GOVERNMENT_PERMIT rdf:type owl:NamedIndividual, uko:CurbUserClass ; rdfs:label "government permit"@en .
+uko:USER_OVERSIZED_VEHICLE rdf:type owl:NamedIndividual, uko:CurbUserClass ; rdfs:label "oversized vehicle"@en .
+
+uko:curbUserClass rdf:type owl:ObjectProperty ;
+    rdfs:domain uko:CurbRule ;
+    rdfs:range uko:CurbUserClass ;
+    rdfs:label "curb user class"@en .
+
+uko:permitArea rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:CurbRule ; rdfs:range xsd:string ;
+    rdfs:label "permit area"@en ;
+    rdfs:comment "A residential permit area letter, when uko:USER_PERMIT_HOLDER applies."@en .
+
+uko:maxStayMinutes rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:CurbRule ; rdfs:range xsd:integer ;
+    rdfs:label "maximum stay (minutes)"@en ;
+    rdfs:comment "The time limit in minutes. Zero means no parking."@en .
+
+uko:ruleDayOfWeek rdf:type owl:ObjectProperty ;
+    rdfs:domain uko:CurbRule ;
+    rdfs:label "rule day of week"@en ;
+    rdfs:comment "A day on which the rule applies. Values are reo:DayOfWeek individuals, so curb rules and incident counts use the same days; REO v1.8.6 states the range."@en .
+
+uko:ruleStartTime rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:CurbRule ; rdfs:range uko:TimeOfDay ;
+    rdfs:label "rule start time"@en ;
+    rdfs:comment "Local time at which the rule starts to apply."@en .
+
+uko:ruleEndTime rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:CurbRule ; rdfs:range uko:TimeOfDay ;
+    rdfs:label "rule end time"@en ;
+    rdfs:comment "Local time at which the rule stops applying; 24:00 means the end of the day."@en .
+
+uko:hourlyRateUSD rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:CurbRule ; rdfs:range xsd:decimal ;
+    rdfs:label "hourly rate (USD)"@en ;
+    rdfs:comment "The price per hour in US dollars, when the rule charges one."@en .
+
+### Sources and place statistics ###
+
+uko:sourceQualityNote rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:DataSource ; rdfs:range xsd:string ;
+    rdfs:label "source quality note"@en ;
+    rdfs:comment "A warning the publisher gives about the accuracy or completeness of the source, quoted with its date, so that a query can see it."@en .
+
+uko:VAR_METERED_CURB_SHARE rdf:type owl:NamedIndividual, uko:PlaceVariable ;
+    rdfs:label "share of curb length that is metered"@en ;
+    rdfs:comment "Fingerprint factor 10. Metered curb length divided by all curb length in the area that the loaded sources cover."@en .
+
+uko:VAR_MEDIAN_WEEKDAY_NOON_METER_RATE rdf:type owl:NamedIndividual, uko:PlaceVariable ;
+    rdfs:label "median weekday noon meter rate (USD per hour)"@en ;
+    rdfs:comment "Fingerprint factor 10. Median hourly rate of the metered spaces in the area under the policy in force on the reference date, Monday to Friday at 12:00 local time."@en .
+

@@ -167,7 +167,7 @@ RELATIONS = [
     # Added Nov 22 (UKO 15.8 / REO 1.8.0, design note O4 O5 incidents). Built by relations/stats_build.py.
     ("uko:hasPlaceStatistic", False, False, "area (tract, city, grid cell) to each of its place statistics"),
     ("sosa:observedProperty", False, False, "place statistic to its variable (uko:PlaceVariable)"),
-    ("uko:valueSource", False, False, "measured value to the data source release it comes from"),
+    ("uko:valueSource", False, False, "measured value, curb zone or curb policy to the data source release it comes from"),
     ("sosa:usedProcedure", False, False, "measured value to its estimation procedure"),
     ("uko:travelMode", False, False, "mode-specific statistic (commute share, jobs reachable) to its mode"),
     ("uko:fingerprintOf", False, False, "fingerprint to the area it describes"),
@@ -193,6 +193,15 @@ RELATIONS = [
     ("reo:countPlace", False, False, "incident count to the intersection node or road segment it was snapped to"),
     ("reo:recordOrigin", False, False, "incident count to its record origin (citation, call for service, incident report)"),
     ("reo:countDayOfWeek", False, False, "incident count to the day of the week of its records, local time"),
+    # Added Nov 30 (UKO 15.9.0 and REO 1.8.6, design note O8 curbs approved by Evangelos). Built by relations/curbs.py.
+    ("uko:curbZoneOnSegment", False, False, "curb zone to the road segment it lies along (meters: nearest segment; blockfaces: largest overlap)"),
+    ("uko:curbColor", False, False, "curb zone to its painted curb color"),
+    ("uko:hasCurbPolicy", False, False, "curb zone to each curb policy that applies or applied to it (dates on the policy)"),
+    ("uko:meterOnZone", False, False, "parking meter space to the curb zone it belongs to"),
+    ("uko:hasCurbRule", False, False, "curb policy to each of its rules"),
+    ("uko:curbActivity", False, False, "curb rule to the activity it allows or forbids"),
+    ("uko:curbUserClass", False, False, "curb rule to each class of users it admits or excludes"),
+    ("uko:ruleDayOfWeek", False, False, "curb rule to each day of the week it applies, local time"),
 ]
 
 DDL = """
@@ -277,11 +286,11 @@ def step_schema():
 
 
 def catalogue_from_ontology(out_dir):
-    """Write relation_type.tsv and class_closure.tsv from UKO 15.8.1 + REO 1.8.5 + MLO 1.9.0 + SOSA (run where rdflib is installed)."""
+    """Write relation_type.tsv and class_closure.tsv from UKO 15.9.0 + REO 1.8.6 + MLO 1.9.1 + SOSA (run where rdflib is installed)."""
     import rdflib
     from rdflib.namespace import RDF, RDFS, OWL
     g = rdflib.Graph()
-    for f in ["uko_ontology_v15_8_1.ttl", "reo_ontology_v1_8_5.ttl", "mlo_ontology_v1_9_0.ttl", "external/sosa.ttl"]:
+    for f in ["uko_ontology_v15_9_0.ttl", "reo_ontology_v1_8_6.ttl", "mlo_ontology_v1_9_1.ttl", "external/sosa.ttl"]:
         g.parse(ONTO / f)
     nm = g.namespace_manager
     q = lambda x: x.n3(nm)

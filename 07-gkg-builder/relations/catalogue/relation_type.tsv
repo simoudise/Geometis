@@ -82,7 +82,7 @@
 82	reo:hasKABCOSeverity	reo:HistoricalIncidentRecord	reo:KABCOSeverity	True	False		crash record to its KABCO level through the SWITRS COLLISION_SEVERITY mapping rows (1 K, 2 A, 3 B, 4 C, 0 O)
 83	uko:hasPlaceStatistic	uko:SpatialEntity	uko:PlaceStatistic	False	False	uko:statisticOf	area (tract, city, grid cell) to each of its place statistics
 84	sosa:observedProperty			False	False		place statistic to its variable (uko:PlaceVariable)
-85	uko:valueSource	uko:MeasuredValue	uko:DataSource	False	False		measured value to the data source release it comes from
+85	uko:valueSource	uko:MeasuredValue,uko:CurbZone,uko:CurbPolicy	uko:DataSource	False	False		measured value, curb zone or curb policy to the data source release it comes from
 86	sosa:usedProcedure			False	False		measured value to its estimation procedure
 87	uko:travelMode	uko:MeasuredValue	uko:TravelMode	False	False		mode-specific statistic (commute share, jobs reachable) to its mode
 88	uko:fingerprintOf	uko:Fingerprint	uko:SpatialEntity	False	False		fingerprint to the area it describes
@@ -106,3 +106,11 @@
 106	reo:countPlace	reo:IncidentCount	uko:IntersectionNode,uko:RoadSegment,uko:SpatialEntity	False	False		incident count to the intersection node or road segment it was snapped to
 107	reo:recordOrigin	reo:ReportedTrafficIncident,reo:IncidentCount	reo:RecordOrigin	False	False		incident count to its record origin (citation, call for service, incident report)
 108	reo:countDayOfWeek	reo:IncidentCount	reo:DayOfWeek	False	False		incident count to the day of the week of its records, local time
+109	uko:curbZoneOnSegment	uko:CurbZone	uko:RoadSegment	False	False		curb zone to the road segment it lies along (meters: nearest segment; blockfaces: largest overlap)
+110	uko:curbColor	uko:CurbZone	uko:CurbColor	False	False		curb zone to its painted curb color
+111	uko:hasCurbPolicy	uko:CurbZone	uko:CurbPolicy	False	False		curb zone to each curb policy that applies or applied to it (dates on the policy)
+112	uko:meterOnZone	uko:ParkingMeter	uko:CurbZone	False	False		parking meter space to the curb zone it belongs to
+113	uko:hasCurbRule	uko:CurbPolicy	uko:CurbRule	False	False		curb policy to each of its rules
+114	uko:curbActivity	uko:CurbRule	uko:CurbActivity	False	False		curb rule to the activity it allows or forbids
+115	uko:curbUserClass	uko:CurbRule	uko:CurbUserClass	False	False		curb rule to each class of users it admits or excludes
+116	uko:ruleDayOfWeek	uko:CurbRule	reo:DayOfWeek	False	False		curb rule to each day of the week it applies, local time

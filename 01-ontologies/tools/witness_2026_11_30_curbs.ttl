@@ -1,0 +1,35 @@
+# Synthetic witness individuals for the O8 curb terms (no real data). Used by reason_check.py.
+@prefix uko: <urn:urban-kg:> .
+@prefix reo: <urn:route-event-kg:> .
+@prefix w: <urn:witness:> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+w:src_meters a uko:DataSource ; uko:sourceQualityNote "witness note" .
+w:src_regs a uko:DataSource ; uko:sourceQualityNote "has not been comprehensively updated or vetted for accuracy (witness)" .
+w:seg1 a uko:RoadSegment .
+w:seg2 a uko:RoadSegment .
+
+# 1. A metered zone with a priced weekday rule.
+w:zone_m a uko:CurbZone ; uko:curbZoneOnSegment w:seg1 ; uko:curbSide "right" ; uko:curbZoneLengthM "6.0"^^xsd:decimal ;
+    uko:curbColor uko:CURB_UNPAINTED ; uko:hasCurbPolicy w:pol_m ; reo:locationPrecision "meter point" ; uko:valueSource w:src_meters .
+w:meter1 a uko:ParkingMeter ; uko:meterPostId "000-00000" ; uko:parkingSpaceId "0" ; uko:meterCapColor "Grey" ;
+    uko:meterStatus "active" ; uko:meterOnZone w:zone_m .
+w:pol_m a uko:CurbPolicy ; uko:hasCurbRule w:rule_m ; uko:policyValidFrom "2024-01-01" ; uko:valueSource w:src_meters .
+w:rule_m a uko:CurbRule ; uko:curbActivity uko:ACT_PARKING ; uko:curbUserClass uko:USER_ANY ; uko:maxStayMinutes 120 ;
+    uko:ruleDayOfWeek reo:DOW_MONDAY, reo:DOW_TUESDAY ; uko:ruleStartTime "09:00" ; uko:ruleEndTime "18:00" ;
+    uko:hourlyRateUSD "3.50"^^xsd:decimal .
+
+# 2. A blockface zone with a residential-permit rule.
+w:zone_b a uko:CurbZone ; uko:curbZoneOnSegment w:seg2 ; uko:curbSide "left" ; uko:curbZoneLengthM "84.2"^^xsd:decimal ;
+    uko:curbColor uko:CURB_UNPAINTED ; uko:hasCurbPolicy w:pol_b ; reo:locationPrecision "blockface line" ; uko:valueSource w:src_regs .
+w:pol_b a uko:CurbPolicy ; uko:hasCurbRule w:rule_b, w:rule_t ; uko:policyValidFrom "2015-06-02" ; uko:policyValidTo "2030-12-31" ;
+    uko:policyEnactedBy "MTA Board resolution (witness)" ; uko:valueSource w:src_regs .
+w:rule_b a uko:CurbRule ; uko:curbActivity uko:ACT_PARKING ; uko:curbUserClass uko:USER_ANY ; uko:maxStayMinutes 120 ;
+    uko:ruleDayOfWeek reo:DOW_MONDAY ; uko:ruleStartTime "08:00" ; uko:ruleEndTime "21:00" .
+w:rule_p a uko:CurbRule ; uko:curbActivity uko:ACT_PARKING ; uko:curbUserClass uko:USER_PERMIT_HOLDER ; uko:permitArea "A" .
+w:pol_b uko:hasCurbRule w:rule_p .
+
+# 3. A tow-away rule.
+w:rule_t a uko:CurbRule ; uko:curbActivity uko:ACT_TOW_AWAY ; uko:curbUserClass uko:USER_ANY ; uko:maxStayMinutes 0 ;
+    uko:ruleDayOfWeek reo:DOW_TUESDAY ; uko:ruleStartTime "07:00" ; uko:ruleEndTime "09:00" .
