@@ -33,7 +33,7 @@ Layer A: no category or description marks an automated vehicle.
 | C | BLOCKED SIDEWALK (921), Police, Sheriff and HEART (the city's Homeless Engagement Assistance Response Team) | 8,449 |
 | D | DRUNK DRIVER (152); Traffic Pursuit (TP) | 5,445 |
 | D? | TRAFFIC STOP (585) | 288,169 |
-| X | VEH ACCIDENT (518); INJURY VEH ACCIDENT (519, 519L); H&R VEH ACCIDENT (518HR); H&R INJURY ACCIDENT (519HR) | 62,598 |
+| X | VEH ACCIDENT (518); INJURY VEH ACCIDENT (519, 519L); H&R VEH ACCIDENT (518HR); H&R INJURY ACCIDENT (519HR) | 62,595 |
 | excluded as duplicates | TRAF VIOLATION CITE (587), TRAF VIOLATION TOW (588) and TOW TRUCK (409) from the Municipal Transportation Agency: the citations themselves are in the parking citation dataset | 897,000 approx. |
 | excluded | TRAFFIC HAZARD (586), SUSPICIOUS VEHICLE (916), STOLEN VEHICLE (851), WANTED VEHICLE (1030), ABANDONED VEHICLE (596), AUTO BOOST / STRIP (852), MUNI INSPECTION (908) | outside the three layers |
 
