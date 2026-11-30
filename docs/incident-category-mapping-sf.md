@@ -1,4 +1,4 @@
-# San Francisco incident category mapping (draft for Evangelos's approval)
+# San Francisco incident category mapping (approved by Evangelos on November 30, 2026, except the two open items in section 5)
 
 Draft of November 30, 2026, by the ontology audit chat. Nothing is loaded until Evangelos approves this mapping. The code lists and counts below come from status job s304 and main-queue job 301 (public DataSF code lists, counts only; no plate numbers, record numbers or coordinates were requested). Counts cover January 2018 onward unless a row says otherwise.
 
@@ -16,7 +16,7 @@ Records tied to a collision are **crash-derived** (layer X): they carry uko:valu
 | D | Driving While Under The Influence Of Alcohol; ... Of Drugs | 2,502 |
 | D | Driving, Reckless; Driving, Speeding; Driving, Drag Racing; Driving, Stunt Vehicle/Street Racing; Driving, Reckless, Motorcycle Takeover | 1,379 |
 | D | Evading a Police Officer Recklessly; Evading a Police Vehicle or Bicycle; Driving, Failure To Heed Red Light And Siren | 3,153 |
-| D? | Traffic Violation Arrest (no further detail) | 10,337 |
+| excluded (Evangelos, Nov 30) | Traffic Violation Arrest (no further detail) | 10,337 |
 | C | Vehicle, Disabled Placard Violation | 14 |
 | X | Traffic Collision; Traffic Collision, Hit & Run, Injury; ... Property Damage; Death, Non-manslaughter Vehicle Accident | 3,306 |
 | X | Driving While Under The Influence, w/Injury (alcohol and drugs); Driving, Reckless, with Injury | 472 |
@@ -32,7 +32,7 @@ Layer A: no category or description marks an automated vehicle.
 |---|---|---|
 | C | BLOCKED SIDEWALK (921), Police, Sheriff and HEART (the city's Homeless Engagement Assistance Response Team) | 8,449 |
 | D | DRUNK DRIVER (152); Traffic Pursuit (TP) | 5,445 |
-| D? | TRAFFIC STOP (585) | 288,169 |
+| excluded (Evangelos, Nov 30) | TRAFFIC STOP (585): the call records neither the violation nor a location finer than the nearest intersection | 288,169 |
 | X | VEH ACCIDENT (518); INJURY VEH ACCIDENT (519, 519L); H&R VEH ACCIDENT (518HR); H&R INJURY ACCIDENT (519HR) | 62,595 |
 | excluded as duplicates | TRAF VIOLATION CITE (587), TRAF VIOLATION TOW (588) and TOW TRUCK (409) from the Municipal Transportation Agency: the citations themselves are in the parking citation dataset | 897,000 approx. |
 | excluded | TRAFFIC HAZARD (586), SUSPICIOUS VEHICLE (916), STOLEN VEHICLE (851), WANTED VEHICLE (1030), ABANDONED VEHICLE (596), AUTO BOOST / STRIP (852), MUNI INSPECTION (908) | outside the three layers |
@@ -63,8 +63,13 @@ Quality notes:
 - **Enforcement intensity.** Layer D counts measure where police enforce as much as where people drive dangerously. Any use of layer D must say so.
 - **Speed cameras.** DataSF also publishes Automated Speed Enforcement citations (daily counts by camera). They could strengthen layer D. This draft leaves them out because they are outside the approved three sources.
 
-## 5. Decisions for Evangelos
+## 5. Decisions
 
-1. Approve the mapping as drafted, or change rows.
-2. Rows marked "D?" and "C?": include police "Traffic Violation Arrest" (no detail) and the 288,000 TRAFFIC STOP calls in layer D, or leave them out? Include the posted "parking prohibited" codes in layer C, or leave them out?
-3. Store the crash-derived counts (layer X) with their crash-derived flag, or leave them out because the crash records already sit in the graph?
+Made by Evangelos on November 30, 2026:
+1. The mapping is approved.
+2. Police "Traffic Violation Arrest" records with no detail are excluded: a count with no offense attached adds nothing.
+3. TRAFFIC STOP calls are excluded: the call type does not say which violation prompted the stop, and the location is only the nearest intersection.
+
+Still open:
+4. Include the posted "parking prohibited" codes (TRC7.2.40 and TRC7.2.41) in layer C, or leave them out?
+5. Store the crash-derived counts (layer X) with their crash-derived flag, or leave them out because the crash records already sit in the graph?
