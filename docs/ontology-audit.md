@@ -116,3 +116,15 @@ The GKG build chat released REO 1.8.5 (commit d759ace) with the ten new categori
 - Automated-vehicle categories: empty (data gap, as recorded on November 30).
 
 Catalog: T3-9 moves from "Covered + Data gap" to "Covered". The catalog now has 13 questions fully covered, 20 partly covered and 10 not covered.
+
+## O8 (curb zones and parking prices): source check started, November 30, 2026, 12:55 Pacific
+
+Evangelos set the order of the remaining ontology items: O8, then O9, then O11 and O12 (designed together, because both need a second place). Claude started the O8 source check. Candidate San Francisco sources found so far, from the data.gov catalog and the SFMTA site:
+
+- **SFMTA Digital Curb** (sfmta.com/digital-curb). The SFMTA describes it as an inventory of curb regulations for every street: general parking regulations, meters and rates, yellow, white, blue and red zones, time-specific restrictions including tow-away hours, residential permit areas, taxi stands, transit zones, bike corrals and curb cuts, with hours and days. The API follows the Curb Data Specification (CDS). Stated accuracy is about five feet, with a two-to-four-week lag. The landing page states no licence; terms of use still to read. API documentation: SFMTA.com/DigitalCurb/API (not yet read). This looks like the best single source.
+- **Parking regulations (except non-metered color curb)** (DataSF hi6h-neyh, PDDL). Blockface regulations: residential permits, time limits, government permits, no overnight, oversized vehicles, and since January 1, 2018 no-parking and tow-away rules. Its catalog notes say the dataset has not been comprehensively vetted and excludes color curbs.
+- **Parking Meters** (DataSF 8vzz-qzz9, PDDL). Meter locations and cap colors, joined by Parking Space ID; no rates or schedules.
+- **Blue Curb Spaces** (DataSF g69s-9jxr). Accessible parking spaces, from SFpark surveys of 2008 to 2011.
+- **Meter Rate Schedules** (fwjv-32uk) and **Meter Operating Schedules** (6cqg-dxku) are frozen as of March 2014 and are out of date. A newer **Meter Policies** dataset (daily schedules with hourly rates, updated daily) exists; its DataSF identifier is still to find.
+
+Stopped at: reading the Digital Curb API documentation and the DataSF column lists. Both need web-fetch approval from Evangelos.
