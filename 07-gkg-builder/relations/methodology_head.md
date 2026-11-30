@@ -233,6 +233,28 @@ Storage: each vector is an mlo:Embedding entity with mlo:embeddingOf (to its fea
 mlo:model_alphaearth_annual_v1) and two mlo:poolingRule edges (its spatial rule and mlo:SUM_THEN_UNIT_LENGTH). The
 values sit in `gkg.embedding` (pgvector 0.8.7, keyed by the embedding's URN), not in the edge table.
 
+### 8b. Non-collision incident counts (REO 1.8.5, November 30, 2026)
+
+Source: three DataSF datasets, all under the Open Data Commons PDDL 1.0: Police Department Incident Reports
+(wg3w-h783), Law Enforcement Dispatched Calls for Service: Closed (2zdj-bwza) and SFMTA Parking Citations and Fines
+(ab4h-6ztd). The category mapping is the ontology audit's, approved by Evangelos on November 30
+(docs/incident-category-mapping-sf.md on branch ontology-audit). `relations/incidents.py` requests only the fields the
+mapping needs; for citations it never requests plate numbers, plate states or citation numbers.
+
+The window runs from January 2018 through October 2026, the last complete month. The loader drops rows in this order and
+counts each drop per source and year: no date or a date after the download; no location (for citations, also a zero
+coordinate); a code outside the mapping; a point outside the city boundary widened by 50 m. Police reports and calls
+snap to the nearest intersection node (node_kind 'intersection'), citations to the nearest road segment, by distance in
+EPSG:3310. Median snap distances are 2 m for police reports and calls and 12 m for citations.
+
+Each reo:IncidentCount holds the number of records of one category and one origin at one place in one month, hour of
+day and day of week, in local time. The three origins are never summed. Every count carries reo:locationPrecision and
+uko:valueCrashDerived false. Record-level rows lived only in a working schema on the Mac mini, which was dropped after
+the checks passed. The view gkg.edge_for_crash_prediction excludes every incident count; crash-prediction code that
+reads gkg.measured_value directly must also exclude kind 'incident_count'.
+
+Result: 1,579,696 counts covering 2,019,360 records (police 6,915; calls 5,388; citations 2,007,057).
+
 ## 9. Crash-derived relations
 
 Eleven relations come from crash data: uko:inHighInjuryNetwork, uko:hinSegmentOf, uko:hasIntersectionRiskProfile and

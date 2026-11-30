@@ -33,7 +33,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on November 30, 2026, 08:50 Pacific (update this section at every handoff)
+## State on November 30, 2026, 12:55 Pacific (update this section at every handoff)
 
 NOV 30 (relay from the ontology audit chat, approved by Evangelos; docs/relay-reo-incident-categories.md and
 docs/incident-category-mapping-sf.md on branch ontology-audit, commit 2986ce6). The audit chat was told of release
@@ -47,7 +47,7 @@ consistent, and consistent with witness individuals (an incident count at an int
 hour 23, Friday; a count on a road segment with NC_TRANSIT_LANE_BLOCKING, hour 0, Monday; an incident with
 NC_POSTED_NO_PARKING). Catalogue: 108 relations (105 reo:countCategory, 106 reo:countPlace, 107 reo:recordOrigin,
 108 reo:countDayOfWeek), 3,246 closure rows; loaded by job 269.
-Part 2 IN PROGRESS: relations/incidents.py (steps schema individuals download snap load edges check cleanup).
+Part 2 DONE (jobs 269-273, 12:46 Pacific): relations/incidents.py (steps schema individuals download snap load edges check cleanup).
 Window 2018-01-01 to 2026-10-31 (last complete month at run time). Storage: one reo:IncidentCount entity (src
 'reo:incident_count') and one gkg.measured_value row (kind 'incident_count'; new columns count_hour, count_dow,
 category, origin, location_precision) per origin, category, place, month, hour and weekday; edges countCategory,
@@ -56,10 +56,39 @@ nearest intersection node with node_kind 'intersection'; citations to the neares
 from "San Francisco only": points outside the city boundary (geofence core + 50 m) are dropped and reported. Citation
 rows with a zero coordinate count as no location. The citation description is not requested (privacy $select), so
 description-code mismatches cannot be reported. Job 269: police 6,915 mapped rows with a location, calls 5,388
-(DUI 5,359, pursuit 29; agency Police 5,376, Sheriff 12). Jobs queued: 270 (citations, month by month), 271 (snap,
-load, edges, check; writes work/gkg-full/incident-counts-<date>.json), 272 (views: gkg.edge_for_crash_prediction
-now also excludes entities with src 'reo:incident_count', per the Nov 22 design note). Working schema gkg_incwork
-holds record-level rows until the cleanup step, which runs only after the counts are reviewed. Crash-prediction
+(DUI 5,359, pursuit 29; agency Police 5,376, Sheriff 12). Jobs: 270 citations month by
+month; 271 snap, load, edges, check (passed: the sum of counts equals the snapped rows for every source, and every
+count has all six edges; aggregates in work/gkg-full/incident-counts-2026-11-30.json on the Mac mini); 272 views
+(gkg.edge_for_crash_prediction now excludes entities with src 'reo:incident_count', per the Nov 22 design note; 0 such
+edges remain in it); 273 dropped the working schema gkg_incwork, so no record-level row remains.
+Result: 1,579,696 reo:IncidentCount entities and measured values; 9,478,176 new edges (six relations x 1,579,696; no
+domain or range rejection); gkg.edge 71,609,671 rows; database 14 GB; 766 GiB free. Period 2018-01-01 to 2026-10-31,
+hours 0-23, weekdays 1-7, crash_derived false on every count.
+Snap distance, median / 95th percentile / maximum: police 2.0 / 10.4 / 218.1 m; calls 2.0 / 10.5 / 194.3 m;
+citations 12.0 / 31.2 / 157.4 m.
+Counts (count entities / incidents), by origin and category:
+- Incident reports: DUI 2,057 / 2,457; evading police 2,909 / 3,094; reckless driving 769 / 788; sideshow 344 / 377;
+  speeding 181 / 185; accessibility blocking 13 / 14. Total 6,915 incidents (relay expected about 7,000).
+- Calls for service: DUI 5,354 / 5,359; evading police 29 / 29. Total 5,388.
+- Citations: loading zone 387,046 / 546,082; posted no parking 269,575 / 403,068; driveway 203,489 / 207,896; double
+  parking 179,613 / 203,695; sidewalk 122,851 / 162,705; red zone 134,769 / 145,590; bus zone 45,348 / 66,544;
+  obstructing traffic 50,073 / 61,300; bike lane 38,396 / 51,760; crosswalk 41,132 / 45,655; fire access 39,583 /
+  41,234; accessibility 31,415 / 33,224; transit lane 15,953 / 22,316; intersection 8,797 / 15,988. Total 2,007,057.
+Checks against the relay: loading-zone citations in 2025 = 85,367 (expected about 85,600; the difference is rows
+without a location); citations of all codes per year 1.25-1.36 million, 0.79 million in 2020 (matches); citations
+without a location 3.4 percent in 2018 and 1.8 percent in 2025 (matches).
+Rows dropped, applied in this order (no date or impossible date; no location; code not in the mapping; outside the
+city), per year 2018..2026 (2026 = January to October):
+- Police: no location 7,922 8,327 5,346 6,623 8,289 8,165 6,394 4,532 3,293; description not in the mapping
+  138,912 134,068 108,550 117,713 123,848 121,898 103,063 90,645 75,864; no date 0; impossible date 0; outside 0.
+- Calls: no location 25,247 22,605 23,137 23,113 20,785 19,605 20,548 19,916 17,569; call type not in the mapping
+  744,772 772,552 625,654 560,306 515,850 545,098 553,523 586,369 520,074; no date 1 (year unknown); outside 0.
+- Citations: no location 45,827 21,012 7,336 7,179 11,903 16,706 17,326 24,655 17,039; code not in the mapping
+  1,016,643 943,782 647,057 930,349 911,320 866,369 995,357 1,041,086 814,253; outside the city 21 8 15 10 8 6 28 42 32;
+  no date 210 and dates after the download 18 (years unknown).
+The "no location" counts cover every row in the window, mapped or not, because the rule runs before the mapping rule.
+Automated-vehicle categories stay empty (no source marks an automated vehicle). The audit chat runs its acceptance
+queries as s305 onward. Crash-prediction
 exports that read gkg.measured_value directly must also exclude kind 'incident_count'.
 
 Earlier state, November 29, 2026, 10:35 Pacific:
@@ -110,7 +139,7 @@ Earlier state, November 24, 2026, 10:55 Pacific:
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-272; status s200-s273.
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-273; status s200-s274.
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`
