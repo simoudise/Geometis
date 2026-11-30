@@ -95,3 +95,24 @@ Claude read each dataset's own metadata on DataSF (the portal moved from data.sf
 - 08:25 Pacific: Evangelos approved the mapping and excluded police Traffic Violation Arrest records without detail and TRAFFIC STOP calls. Open: the parking-prohibited codes and the crash-derived counts.
 - 08:35 Pacific: Evangelos put the parking-prohibited codes in layer C and left the crash-derived counts out. The mapping file now lists the REO category for every code; ten categories are new and need the GKG build chat. Claude flagged its own mapping error: BLOCKED SIDEWALK calls are mostly handled by the homeless outreach team and probably do not concern vehicles.
 - 08:30 Pacific: Evangelos left the BLOCKED SIDEWALK calls out. The mapping is final. The relay prompt for the GKG build chat (REO enhancement and incident loading) is in docs/relay-reo-incident-categories.md.
+
+## Acceptance checks of the San Francisco incident counts, November 30, 2026, 12:45 Pacific
+
+The GKG build chat released REO 1.8.5 (commit d759ace) with the ten new categories, HermiT consistent. Its jobs 269 to 272 finished by 09:37 Pacific; its HANDOFF.md still says "in progress" because it was written before job 271 ended. Claude ran read-only status jobs s305, s306 and s307.
+
+**Passed**
+- Counts loaded: 1,579,696 reo:IncidentCount values in 22 category and origin pairs, exactly the approved mapping (14 citation categories, 6 police incident-report categories, 2 call categories). Window January 2018 to October 2026.
+- Totals reconcile with the source downloads: police reports 6,915 records (all mapped rows with a location); dispatched calls 5,388 (DUI 5,359, pursuit 29); citations 2,007,057 (2,007,227 mapped rows with a location, less 170 outside the city).
+- 2025 loading-zone citations: 85,367 loaded against 85,616 in the DataSF code list; the difference is rows without coordinates.
+- No count lacks a place, month, hour of day, day of week or location precision; every value is positive; hours lie in 0 to 23 and days in 1 to 7.
+- Places match the approved units: police and call counts sit on intersection nodes (6,273 and 5,383 counts), citation counts on road segments (1,568,040).
+- Every count carries uko:valueCrashDerived false. The crash-prediction edge view (gkg.edge_for_crash_prediction) holds no edge to an incident count.
+- No column anywhere in the database holds a plate number, plate state, citation number, incident number or CAD (computer-aided dispatch) number. The working id is a local serial (bigint 1 to 2,019,530).
+- Drop rules are recorded per source and year in gkg_incwork.tally: no location, impossible or missing date (18 and 210 citations), outside the city (170 citations), code not in the mapping.
+
+**Open**
+- **Record-level rows still exist.** gkg_incwork.raw and gkg_incwork.snapped hold about 2.02 million individual records with exact citation coordinates and timestamps (no plates). The build chat's loader deletes them in its cleanup step only after review. These checks complete that review, so the cleanup step can now run. The build chat owns that step.
+- Rows without a location were dropped before mapping, so the per-year "no location" figures cover all codes, not only mapped ones. This does not change any loaded count.
+- Automated-vehicle categories: empty (data gap, as recorded on November 30).
+
+Catalog: T3-9 moves from "Covered + Data gap" to "Covered". The catalog now has 13 questions fully covered, 20 partly covered and 10 not covered.
