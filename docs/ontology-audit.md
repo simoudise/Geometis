@@ -52,3 +52,36 @@ Note: the scheduled check-in of November 22 (12:29 Pacific) reached this session
 - Remaining ontology gaps without a design: O8 curb zones and parking prices, O9 automated-vehicle service areas, O11 the place where an effect was measured, and the governance facts (O6, O7), which are deferred by decision.
 - Candidate question not yet in the catalog: Test 3 part T3 needs the distance between two cities' embedding distributions (maximum mean discrepancy). Proposed for Evangelos's approval before it is added.
 - Open task for this chat: confirm the fields and licences of the three San Francisco incident sources.
+
+## Source check of the three San Francisco incident sources, November 30, 2026
+
+Claude read each dataset's own metadata on DataSF (the portal moved from data.sfgov.org to data.sf.gov; the old links redirect). All three carry the Open Data Commons Public Domain Dedication and License (PDDL 1.0), so the graph may store counts derived from them with attribution and no further permission.
+
+**1. Police Department Incident Reports: 2018 to Present (wg3w-h783).**
+- Coverage: January 1, 2018 onward; DataSF updates it daily.
+- Location: the department maps each report to a nearby intersection, not to the address. Fields: intersection, cnn (the city's street-network identifier of that intersection), latitude, longitude. The department changed its intersection set on April 24, 2024, so the loader must snap every point to the GKG's own intersection nodes and must not rely on the cnn value staying stable across that date.
+- Fields the loader needs: incident_datetime, incident_category, incident_subcategory, incident_description, cnn, latitude, longitude, filed_online. Fields the loader must not keep: incident numbers, report and CAD (computer-aided dispatch) numbers, and every free-text field.
+- Place unit: intersection node (reo:locationPrecision "nearest intersection").
+
+**2. Law Enforcement Dispatched Calls for Service: Closed (2zdj-bwza).**
+- Coverage: received_datetime from December 31, 2014 onward.
+- Location: DataSF moves every call to the nearest intersection (intersection_id, intersection_point) and, since its February 10, 2025 revision, applies the same location masking to the whole history. Calls of a sensitive type carry no location at all, so the counts will undercount those types; the loader drops them rather than guessing a place.
+- Fields the loader needs: received_datetime, call_type_original, call_type_final (with their descriptions), agency (Police, Sheriff or MTA), disposition, onview_flag (true when an officer saw the event rather than receiving a call), intersection_id, intersection_point.
+- Place unit: intersection node (reo:locationPrecision "nearest intersection").
+
+**3. SFMTA Parking Citations and Fines (ab4h-6ztd).**
+- Coverage: an export of the SFMTA (San Francisco Municipal Transportation Agency) citation system, covering citations issued by the SFMTA, the Police Department and the Sheriff. The dataset holds about 24.2 million rows. Its metadata page says DataSF updates it daily with a 72-hour lag; the data.gov copy of the same page says 24 hours.
+- Location: a street address (citation_location) and a point (the_geom, latitude, longitude). The metadata mentions no rounding or masking, and it warns that street names vary because officers record them at issuance. It recommends the coordinates for spatial work.
+- Fields the loader needs: citation_issued_datetime, violation, violation_desc, fine_amount, latitude, longitude.
+- **Privacy flag.** The dataset publishes vehicle_plate (the licence plate number) and vehicle_plate_state with every citation. A plate number identifies a vehicle, which this repository's rules forbid storing. The loader must request only the six fields above through the portal's query interface (a $select list), so that plate numbers never reach the Mac mini. It must also leave out citation_number.
+- **Quality flag.** Issue dates run from 1951 to 2044, so some rows carry impossible dates. The loader keeps only citations issued between January 1, 2018 and the last complete month, matching the police incident window, and reports how many rows it dropped.
+- Place unit: road segment (reo:locationPrecision "point at issuance, snapped to the nearest segment").
+
+**Common rules for the loader (the GKG build chat's job, run on the Mac mini through the job runner):**
+- Window: January 2018 through the last complete month, the same for all three sources, so monthly counts line up.
+- Categories: only the approved secondary layers (curb and right-of-way violations; dangerous-driving enforcement, a secondary outcome only; incidents involving automated vehicles). Hit-and-run reports and arrests after a collision are crash-derived and carry uko:valueCrashDerived true. The category mapping from each source's codes to these layers still needs to be written and shown to Evangelos before loading.
+- Output: reo:IncidentCount values only, monthly, split by time-of-day band and weekday or weekend. Individual rows stay in working tables on the Mac mini and are deleted after the counts are checked.
+
+**Gaps this check found:**
+- Automated-vehicle incidents: none of the three datasets has a field that marks an automated vehicle. Police incident descriptions may mention one in free text, but the loader is not allowed to keep free text. The automated-vehicle layer therefore needs a different source (for example the California DMV autonomous-vehicle collision reports, which are crash records and so crash-derived). This is a data gap, recorded against questions that use that layer.
+- Category mapping: the code lists of the three sources are not yet mapped to the three approved layers. This needs Evangelos's approval of the mapping.
