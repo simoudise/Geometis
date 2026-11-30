@@ -33,7 +33,66 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on November 30, 2026, 12:50 Pacific (update this section at every handoff)
+## State on November 30, 2026, 13:40 Pacific (update this section at every handoff)
+
+NOV 30, O8 CURBS (relay from the ontology audit chat, approved by Evangelos at 13:03 Pacific; docs/relay-uko-curbs-o8.md
+and docs/ontology-design-note-o8-curbs.md on branch ontology-audit, commit b2b395f).
+Part 1 DONE: release 2026-11-30 (commit a26f732; tools/make_release_2026_11_30.py, tools/uko_15_9_0_additions.ttl):
+UKO 15.9.0, TKO 8.5.4, FKO 1.2.6, MLO 1.9.1, REO 1.8.6. UKO adds uko:CurbZone (subclass of uko:AccessPoint),
+uko:CurbColor (6), uko:ParkingMeter (subclass of uko:GeographicFeature), uko:CurbPolicy, uko:CurbRule,
+uko:CurbActivity (6), uko:CurbUserClass (9) and the relay's properties; uko:valueSource may describe MeasuredValue,
+CurbZone or CurbPolicy. Deviations from the relay, each forced by an existing rule, for the audit chat to note:
+(1) dates and times use uko:CalendarDate and uko:TimeOfDay, not xsd:date and xsd:time, which are outside the OWL 2
+datatype map (UKO 15.5 change log item 12); (2) REO 1.8.6 states `uko:ruleDayOfWeek rdfs:range reo:DayOfWeek`, because
+UKO cannot import REO; (3) reo:locationPrecision's domain is widened in REO 1.8.6; (4) two terms the note needs but does
+not name: uko:sourceQualityNote on uko:DataSource (for the accuracy warning) and place variables
+uko:VAR_METERED_CURB_SHARE and uko:VAR_MEDIAN_WEEKDAY_NOON_METER_RATE (a place statistic needs a variable individual).
+check_stack: 0 problems. HermiT: consistent; consistent with the three witnesses (tools/witness_2026_11_30_curbs.ttl:
+a metered zone with a priced Monday-Tuesday rule; a blockface zone with a residential-permit rule, area A; a tow-away
+rule); a negative control with a malformed policy date is inconsistent. Catalogue: 116 relations (109
+uko:curbZoneOnSegment, 110 uko:curbColor, 111 uko:hasCurbPolicy, 112 uko:meterOnZone, 113 uko:hasCurbRule,
+114 uko:curbActivity, 115 uko:curbUserClass, 116 uko:ruleDayOfWeek; rid 85 uko:valueSource now has three domain
+classes), 3,260 closure rows; loaded by job 274. gkg/config.py pins the new release.
+Part 2 DONE (jobs 275-278, 13:34 Pacific): relations/curbs.py (steps schema individuals download snap load edges
+check). Working tables stay in schema gkg_curbwork (public data only). Storage: entities with src uko:curb_zone,
+uko:parking_meter, uko:curb_policy, uko:curb_rule; their datatype values in gkg.aux_entity.props (kinds curb_zone,
+parking_meter, curb_policy, curb_rule), zone geometry in aux_entity.geom; the uko:DataSource rows carry
+props.sourceQualityNote (the city's warning for hi6h-neyh, the 6 m assumption for 8vzz-qzz9, the schedule-type note
+for qq7v-hds4).
+- Downloads (data.sf.gov, PDDL 1.0): regulations 7,788 rows (10 without geometry, 7,745 distinct blockface lines);
+  meters 38,847 rows, 30,625 kept (flag M or T, on-street; none outside the city); meter policies 884,797 rows.
+- Curb zones 38,209, all with a segment and a source: meters 30,480 (182.9 km at 6 m each); blockfaces 7,729
+  (726.3 km, from length_ft). Color: none set ("not stated") on either source; see decisions below.
+- Policies 3,743: meter schedules 3,466 distinct (from 884,797 rows), regulations 277 distinct. Rules 2,894:
+  meter schedules ACT_PARKING 2,654 (OP priced and FREE unpriced), ACT_TOW_AWAY 28; regulations ACT_PARKING 192,
+  ACT_NO_PARKING 19, ACT_NO_STOPPING 1. Parking meters 30,480. Edges: curbZoneOnSegment 38,209, meterOnZone 30,480,
+  hasCurbPolicy 30,569, hasCurbRule 26,249, curbActivity 2,894, curbUserClass 212, ruleDayOfWeek 10,185,
+  valueSource 41,952. gkg.edge now 71,832,373 rows; database 14 GB; 764 GiB free.
+- Unmapped schedule types: PRE 149,818 rows (example: post 102-02990, Monday to Saturday 4:30-9:00, limit 240 min,
+  no rate, before that post's OP hours); ALT 17,712 rows (example: post 102-03980, Monday 15:00-18:00 at $2.50,
+  Saturday 15:00-18:00 at $1.00, limit 240 min). Examples in work/gkg-full/curbs/curbs-unmapped-2026-11-30.json.
+- Regulations rows not loaded: 102 with no readable days or hours, 18 with no regulation, 8 time-limited rows with a
+  zero or missing limit.
+- Snap failures: meters 145 of 30,625 (no eligible segment within 30 m), blockfaces 16 of 7,745 (none within 20 m);
+  16 tracts have any failure, the largest 06075012405 (31 of 579 meters) and 06075980300 (12 of 94 blockfaces).
+  Full list in work/gkg-full/curbs/curbs-check-2026-11-30.json. 40 blockfaces lie within 1 m of their segment and
+  have no side.
+- Gaps the acceptance tests will show: 7,534 meter zones have no schedule in qq7v-hds4 (posts missing from the
+  policies extract); 164 of 277 regulation policies have no start date (no MTA Board date or only a month); the
+  policies extract holds almost only schedules that start in 2026 (2024: 4, 2025: 1, 2026: 3,461), so rate history
+  (test 5) is short; the meters dataset leaves parking_space_id empty, so meters join schedules on post_id and the
+  space id comes from the schedules.
+- Parameters the loader set (not in the relay): eligible segments are primary, secondary, tertiary, residential,
+  unclassified, living_street and trunk; side is left or right of the digitized direction by cross product;
+  regulation labels map to rules by REG_MAP in curbs.py (time limited -> parking with a limit, plus a permit-holder
+  rule when RPP holders are exempt; oversized, overnight, limited and any-time no-parking -> ACT_NO_PARKING; no
+  stopping -> ACT_NO_STOPPING; government permit -> parking for USER_GOVERNMENT_PERMIT; pay or permit -> parking for
+  permit holders); rules whose end precedes their start run past midnight.
+WAITING FOR EVANGELOS: (a) a cap-color-to-curb-color rule for meter zones (none set now); (b) user classes for meter
+rules (none set now); (c) a filter for Blue Curb Spaces g69s-9jxr, which is PDDL but a sign inventory (4,021 of 5,244
+rows have status PI, about 450 legends are time-limit signs, spacelength blank for 5,023), so it is not loaded; (d) the
+tract set for "the main business district" (factor 10 and test 2), which no file defines yet; F10 place statistics wait
+for it. NEXT: tell the audit chat (through Evangelos) that the load is ready for tests s308+.
 
 NOV 30 (relay from the ontology audit chat, approved by Evangelos; docs/relay-reo-incident-categories.md and
 docs/incident-category-mapping-sf.md on branch ontology-audit, commit 2986ce6). The audit chat was told of release
@@ -141,7 +200,7 @@ Earlier state, November 24, 2026, 10:55 Pacific:
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-273; status s200-s275.
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-278; status s200-s281.
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`
