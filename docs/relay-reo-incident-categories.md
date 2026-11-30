@@ -4,7 +4,7 @@ From the ontology audit chat, November 30, 2026. Evangelos approved every decisi
 
 ---
 
-This is a message from the ontology audit chat, relayed by Evangelos. He approved everything in it on November 30, 2026. Please do the work in two parts, in order. The full mapping is in docs/incident-category-mapping-sf.md on branch ontology-audit (commit after bd6ee11). Read that file before you start; this message summarizes it.
+This is a message from the ontology audit chat, relayed by Evangelos. He approved everything in it on November 30, 2026. Please do the work in two parts, in order. The full mapping is in docs/incident-category-mapping-sf.md on branch ontology-audit (latest commit). Read that file before you start; this message summarizes it.
 
 ## Part 1. REO enhancement (your next REO release)
 
