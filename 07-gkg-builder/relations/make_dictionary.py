@@ -42,6 +42,8 @@ FAMILY = [
     ("Traffic volumes and functional class (HPMS, Caltrans)", ["uko:fhwaFunctionalSystem", "uko:hasVolumeObservation",
                                                                "uko:volumeMode", "uko:volumeMethod", "uko:volumeSource"]),
     ("Embeddings (MLO 1.9.0; vector values in gkg.embedding)", ["mlo:embeddingOf", "mlo:embeddingProducedBy", "mlo:poolingRule"]),
+    ("Incident counts (REO 1.8.5; non-collision, never a crash-prediction input)", ["reo:countCategory", "reo:countPlace",
+                                                                                   "reo:recordOrigin", "reo:countDayOfWeek"]),
 ]
 listed = sum((f[1] for f in FAMILY), [])
 assert sorted(listed) == sorted(c for c, *_ in RELATIONS), set(listed) ^ {c for c, *_ in RELATIONS}
@@ -59,7 +61,7 @@ def main():
         for p in val["provenance"]:
             methods.setdefault(p["curie"], []).append(f'{p["method"]} (source: {p["source"]})')
     L = ["# GKG full build: data dictionary for the new relations", "",
-         "Release: GKG full, built November 20, 2026 and revised November 22 on the Mac mini (database `geometis`, schema `gkg`), checked against UKO 15.8.1, REO 1.8.4 and MLO 1.9.0. "
+         "Release: GKG full, built November 20, 2026 and revised November 22 on the Mac mini (database `geometis`, schema `gkg`), checked against UKO 15.8.1, REO 1.8.5 and MLO 1.9.0. "
      "The method is in `docs/gkg-full-methodology.md`. "
          "Code: `07-gkg-builder/relations/build.py`; checks: `relations/validate.py`.", "",
          "## Tables", "",

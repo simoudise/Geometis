@@ -1,6 +1,6 @@
 # GKG full build: data dictionary for the new relations
 
-Release: GKG full, built November 20, 2026 and revised November 22 on the Mac mini (database `geometis`, schema `gkg`), checked against UKO 15.8.1, REO 1.8.4 and MLO 1.9.0. The method is in `docs/gkg-full-methodology.md`. Code: `07-gkg-builder/relations/build.py`; checks: `relations/validate.py`.
+Release: GKG full, built November 20, 2026 and revised November 22 on the Mac mini (database `geometis`, schema `gkg`), checked against UKO 15.8.1, REO 1.8.5 and MLO 1.9.0. The method is in `docs/gkg-full-methodology.md`. Code: `07-gkg-builder/relations/build.py`; checks: `relations/validate.py`.
 
 ## Tables
 
@@ -586,6 +586,28 @@ None under UKO 15.7. The November 20 build asserted types per entity that UKO 15
 
 - Domain: mlo:Embedding; range: mlo:PoolingRule.
 - Rule: embedding to each rule that combined the model's outputs into it.
+
+## Incident counts (REO 1.8.5; non-collision, never a crash-prediction input)
+
+### reo:countCategory
+
+- Domain: reo:IncidentCount; range: reo:NonCollisionCategory.
+- Rule: incident count to its non-collision category (REO 1.8.5; relations/incidents.py).
+
+### reo:countPlace
+
+- Domain: reo:IncidentCount; range: uko:IntersectionNode or uko:RoadSegment or uko:SpatialEntity.
+- Rule: incident count to the intersection node or road segment it was snapped to.
+
+### reo:recordOrigin
+
+- Domain: reo:ReportedTrafficIncident or reo:IncidentCount; range: reo:RecordOrigin.
+- Rule: incident count to its record origin (citation, call for service, incident report).
+
+### reo:countDayOfWeek
+
+- Domain: reo:IncidentCount; range: reo:DayOfWeek.
+- Rule: incident count to the day of the week of its records, local time.
 
 ## Not built, and why
 

@@ -1459,8 +1459,9 @@ def step_views():
          where x.rid=(select rid from gkg.relation_type where curie='uko:near') and x.value_m <= 50""")
     X("""create or replace view gkg.edge_for_crash_prediction as select x.* from gkg.edge x join gkg.relation_type t using (rid)
          join gkg.entity s on s.eid=x.subj join gkg.entity o on o.eid=x.obj
-         where not t.crash_derived and s.src not in ('tims_crash','aux:risk_profile','aux:hin_feature','aux:hin_network')
-           and o.src not in ('tims_crash','aux:risk_profile','aux:hin_feature','aux:hin_network')""")
+         where not t.crash_derived and s.src not in ('tims_crash','aux:risk_profile','aux:hin_feature','aux:hin_network','reo:incident_count')
+           and o.src not in ('tims_crash','aux:risk_profile','aux:hin_feature','aux:hin_network','reo:incident_count')""")
+    # Non-collision incident counts never enter crash prediction (design note O4 O5 incidents, approved 2026-11-22).
     log(step="views", views=3)
 
 
