@@ -33,7 +33,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on November 30, 2026, 12:55 Pacific (update this section at every handoff)
+## State on November 30, 2026, 12:50 Pacific (update this section at every handoff)
 
 NOV 30 (relay from the ontology audit chat, approved by Evangelos; docs/relay-reo-incident-categories.md and
 docs/incident-category-mapping-sf.md on branch ontology-audit, commit 2986ce6). The audit chat was told of release
@@ -87,8 +87,10 @@ city), per year 2018..2026 (2026 = January to October):
   1,016,643 943,782 647,057 930,349 911,320 866,369 995,357 1,041,086 814,253; outside the city 21 8 15 10 8 6 28 42 32;
   no date 210 and dates after the download 18 (years unknown).
 The "no location" counts cover every row in the window, mapped or not, because the rule runs before the mapping rule.
-Automated-vehicle categories stay empty (no source marks an automated vehicle). The audit chat runs its acceptance
-queries as s305 onward. Crash-prediction
+Automated-vehicle categories stay empty (no source marks an automated vehicle). The audit chat's acceptance checks
+passed (docs/ontology-audit.md, commit ad62815 on branch ontology-audit; Evangelos, 12:49). Cleanup confirmed by status
+job s275: schema gkg_incwork does not exist (job 273 dropped it at 12:46), 1,579,696 counts remain in gkg.measured_value.
+Nothing is running or queued. Crash-prediction
 exports that read gkg.measured_value directly must also exclude kind 'incident_count'.
 
 Earlier state, November 29, 2026, 10:35 Pacific:
@@ -139,7 +141,7 @@ Earlier state, November 24, 2026, 10:55 Pacific:
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-273; status s200-s274.
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-273; status s200-s275.
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`
