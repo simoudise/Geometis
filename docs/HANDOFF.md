@@ -33,7 +33,36 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on November 29, 2026, 10:35 Pacific (update this section at every handoff)
+## State on November 30, 2026, 08:50 Pacific (update this section at every handoff)
+
+NOV 30 (relay from the ontology audit chat, approved by Evangelos; docs/relay-reo-incident-categories.md and
+docs/incident-category-mapping-sf.md on branch ontology-audit, commit 2986ce6). The audit chat was told of release
+2026-11-29 on Nov 29 (Evangelos pasted the update).
+Part 1 DONE: REO 1.8.5 (commit d759ace; tools/make_reo_1_8_5.py). Nine curb and right-of-way categories
+(NC_TRANSIT_LANE_BLOCKING, NC_INTERSECTION_BLOCKING, NC_OBSTRUCTING_TRAFFIC, NC_SIDEWALK_PARKING, NC_CROSSWALK_BLOCKING,
+NC_ACCESSIBILITY_BLOCKING, NC_DRIVEWAY_BLOCKING, NC_FIRE_ACCESS_BLOCKING, NC_POSTED_NO_PARKING) and NC_EVADING_POLICE,
+with the relay's labels and comments; NC_LOADING_ZONE_MISUSE gains the comment naming its zones; the eleven existing
+categories are unchanged. Imports unchanged (UKO 15.8.1, TKO 8.5.3, MLO 1.9.0). check_stack: 0 problems. HermiT:
+consistent, and consistent with witness individuals (an incident count at an intersection node with NC_EVADING_POLICE,
+hour 23, Friday; a count on a road segment with NC_TRANSIT_LANE_BLOCKING, hour 0, Monday; an incident with
+NC_POSTED_NO_PARKING). Catalogue: 108 relations (105 reo:countCategory, 106 reo:countPlace, 107 reo:recordOrigin,
+108 reo:countDayOfWeek), 3,246 closure rows; loaded by job 269.
+Part 2 IN PROGRESS: relations/incidents.py (steps schema individuals download snap load edges check cleanup).
+Window 2018-01-01 to 2026-10-31 (last complete month at run time). Storage: one reo:IncidentCount entity (src
+'reo:incident_count') and one gkg.measured_value row (kind 'incident_count'; new columns count_hour, count_dow,
+category, origin, location_precision) per origin, category, place, month, hour and weekday; edges countCategory,
+countPlace, recordOrigin, countDayOfWeek, uko:valueSource, sosa:usedProcedure. Places: police and calls snap to the
+nearest intersection node with node_kind 'intersection'; citations to the nearest road segment (EPSG:3310). Rule added
+from "San Francisco only": points outside the city boundary (geofence core + 50 m) are dropped and reported. Citation
+rows with a zero coordinate count as no location. The citation description is not requested (privacy $select), so
+description-code mismatches cannot be reported. Job 269: police 6,915 mapped rows with a location, calls 5,388
+(DUI 5,359, pursuit 29; agency Police 5,376, Sheriff 12). Jobs queued: 270 (citations, month by month), 271 (snap,
+load, edges, check; writes work/gkg-full/incident-counts-<date>.json), 272 (views: gkg.edge_for_crash_prediction
+now also excludes entities with src 'reo:incident_count', per the Nov 22 design note). Working schema gkg_incwork
+holds record-level rows until the cleanup step, which runs only after the counts are reviewed. Crash-prediction
+exports that read gkg.measured_value directly must also exclude kind 'incident_count'.
+
+Earlier state, November 29, 2026, 10:35 Pacific:
 
 NOV 29 (chat on specialized geospatial models; Evangelos's decisions 09:27):
 (1) Applications to Google drafted for Evangelos to submit himself: Claude Doc "Google Earth AI and Population Dynamics
@@ -65,7 +94,7 @@ key; columns map to the MLO datatype properties). Queued: job 267 builds pgvecto
 (Homebrew's bottle would also install postgresql@18); job 268 loads the catalogue, runs aef.aef_pool register (moves
 vectors into gkg.embedding, registers mlo:Embedding entities and the three relations, checks domains and ranges) and
 drops the interim gkg.aef_embedding only if every count matches. The audit chat has not been told of release
-2026-11-29 (no channel from this chat); tell it at its next start. DONE (jobs 265-268, 10:21 Pacific): pgvector 0.8.7 built from source and enabled. gkg.embedding holds 552,861 AlphaEarth
+2026-11-29 (no channel from this chat); Evangelos told it on Nov 29. DONE (jobs 265-268, 10:21 Pacific): pgvector 0.8.7 built from source and enabled. gkg.embedding holds 552,861 AlphaEarth
 vectors (segment_15m 550,575 = 61,175 segments x 9 years; tract_land 2,286 = 254 of 261 tracts x 9 years; all unit
 length); 552,861 mlo:Embedding entities; edges mlo:embeddingOf 552,861, mlo:embeddingProducedBy 552,861,
 mlo:poolingRule 1,105,722; 0 domain or range rejections; interim gkg.aef_embedding dropped; gkg.edge 62,131,495 rows;
@@ -81,7 +110,7 @@ Earlier state, November 24, 2026, 10:55 Pacific:
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-268; status s200-s271. Nothing is running or queued.
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-272; status s200-s273.
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`
