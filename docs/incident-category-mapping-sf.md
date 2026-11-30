@@ -30,7 +30,7 @@ Layer A: no category or description marks an automated vehicle.
 
 | layer | final call types (code) | calls since 2018 |
 |---|---|---|
-| C | BLOCKED SIDEWALK (921), Police, Sheriff and HEART (the city's Homeless Engagement Assistance Response Team) | 8,449 |
+| excluded (Evangelos, Nov 30) | BLOCKED SIDEWALK (921), Police, Sheriff and HEART (the city's Homeless Engagement Assistance Response Team): the call type cannot separate vehicles from encampments or objects | 8,449 |
 | D | DRUNK DRIVER (152); Traffic Pursuit (TP) | 5,445 |
 | excluded (Evangelos, Nov 30) | TRAFFIC STOP (585): the call records neither the violation nor a location finer than the nearest intersection | 288,169 |
 | X, not loaded | VEH ACCIDENT (518); INJURY VEH ACCIDENT (519, 519L); H&R VEH ACCIDENT (518HR); H&R INJURY ACCIDENT (519HR) | 62,595 |
@@ -101,4 +101,4 @@ REO 1.8.4 names eleven categories in the curb and dangerous-driving groups. The 
 
 Origins: parking citations take reo:ORIGIN_CITATION_OR_ARREST; every row from the police incident report dataset takes reo:ORIGIN_INCIDENT_REPORT; dispatched calls take reo:ORIGIN_CALL_FOR_SERVICE. The three origins stay separate counts and are never summed.
 
-Correction flagged on November 30: the BLOCKED SIDEWALK calls (921) in section 2 are not mapped here. HEART, the city's homeless outreach team, handled 5,176 of the 8,449 calls, so most of them probably concern encampments or objects rather than vehicles. The call type cannot tell the two apart. Claude recommends leaving these calls out; Evangelos to decide.
+Correction flagged on November 30: the BLOCKED SIDEWALK calls (921) in section 2 are not mapped here. HEART, the city's homeless outreach team, handled 5,176 of the 8,449 calls, so most of them probably concern encampments or objects rather than vehicles. The call type cannot tell the two apart. Evangelos decided on November 30 to leave these calls out.
