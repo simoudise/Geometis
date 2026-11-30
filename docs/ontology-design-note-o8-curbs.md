@@ -1,6 +1,6 @@
-# Design note: curb zones, curb rules and parking prices (O8) (draft, November 30, 2026)
+# Design note: curb zones, curb rules and parking prices (O8) (November 30, 2026)
 
-Status: DRAFT for Evangelos's approval. Written by the ontology audit chat. After approval, the GKG build chat implements the terms in its next UKO release and loads San Francisco data. The build chat may adjust names to fit its generators, but it should keep the structure and the acceptance tests in section 6.
+Status: APPROVED by Evangelos on November 30, 2026 (13:03 Pacific), with the decisions in section 7. Written by the ontology audit chat. After approval, the GKG build chat implements the terms in its next UKO release and loads San Francisco data. The build chat may adjust names to fit its generators, but it should keep the structure and the acceptance tests in section 6.
 
 Scope: San Francisco only. The design serves two catalog questions:
 - **T3-8** (Test 3, research question 3; hypothesis H8): which curb locations near destinations serve pickups and drop-offs, and what rules govern each curb?
@@ -83,9 +83,9 @@ Many meters share identical schedules. The loader stores each distinct policy on
 5. For one meter, list its rate history from policyValidFrom dates.
 6. No curb zone lacks a segment or a source.
 
-## 7. Decisions for Evangelos
+## 7. Decisions recorded (Evangelos, November 30, 2026, 13:03 Pacific)
 
-1. Approve the structure in section 3 (CDS-aligned curb zones, policies and rules).
-2. Make uko:CurbZone a subclass of uko:AccessPoint, so that curb zones join the existing link between the pedestrian and road layers. The alternative is a separate class with no link to the pedestrian layer.
-3. Load the blockface regulations despite the city's accuracy warning, with the warning attached to the source, or leave them out.
-4. Proceed with the public sources now and add the Digital Curb only if the SFMTA grants reuse.
+1. The structure in section 3 is approved.
+2. uko:CurbZone is a subclass of uko:AccessPoint.
+3. The blockface regulations are loaded, with the city's accuracy warning attached to their uko:DataSource.
+4. The GKG proceeds with the public DataSF sources now. The Digital Curb is added only if the SFMTA grants reuse.
