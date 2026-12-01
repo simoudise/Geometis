@@ -26,8 +26,18 @@ Parameters this loader sets (recorded in the check report, not in the relay):
   SIDE_MIN_M of the segment gets no side.
 - Regulations: each row becomes one policy with rules from REG_MAP; rows that share a geometry share one zone.
 - Rules whose end time is earlier than their start time run past midnight into the next day.
-- No curb color is set on meter or blockface zones: the sources do not state the curb's paint, and a mapping from
-  meter cap color to curb color awaits Evangelos's approval. No user class is set on meter rules for the same reason.
+- No curb color is set on meter or blockface zones: the sources do not state the curb's paint (Evangelos, 2026-11-30
+  17:45).
+- Meter cap colors (Evangelos, 2026-11-30 17:45, following SFMTA's published definition, sfmta.com/Meters: "Red and
+  yellow meters are designated for commercial loading; yellow for all commercial vehicles and red for vehicles with six
+  or more wheels"): the priced (OP) rule of a yellow-cap or red-cap meter is ACT_LOADING_GOODS for USER_COMMERCIAL.
+  Every other meter rule keeps no user class; other cap colors are recorded on the meter only.
+- Blue Curb Spaces is not loaded (Evangelos, 2026-11-30 17:45).
+- Factor 10 (step f10): "the main business district" is the 2020 census tracts that DataSF assigns to the Analysis
+  Neighborhood "Financial District/South Beach" (sevw-6tgi; Evangelos, 2026-11-30 17:45). The median weekday noon
+  rate uses priced general-parking rules (ACT_PARKING with a rate) of policies in force on the run date, one value per
+  meter and weekday (Monday to Friday) at 12:00; loading meters are left out because their price is not a parking
+  price. The metered curb share waits for Evangelos's choice of denominator.
 Distances in EPSG:3310 (California Albers).
 """
 import hashlib, json, re, sys, time, urllib.parse, urllib.request
@@ -72,6 +82,8 @@ ACTS = ["ACT_PARKING", "ACT_LOADING_PASSENGERS", "ACT_LOADING_GOODS", "ACT_NO_ST
 USERS = ["USER_ANY", "USER_COMMERCIAL", "USER_PERMIT_HOLDER", "USER_ACCESSIBLE_PLACARD", "USER_TAXI", "USER_BUS",
          "USER_MOTORCYCLE", "USER_GOVERNMENT_PERMIT", "USER_OVERSIZED_VEHICLE"]
 DOW = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
+COMMERCIAL_CAPS = ("Yellow", "Red")
+NBHD = "Financial District/South Beach"
 POL_DOW = {"Mo": 1, "Tu": 2, "We": 3, "Th": 4, "Fr": 5, "Sa": 6, "Su": 7}
 
 # Regulation label (lower case) -> list of rule templates. "limit" takes hrlimit; "permit" adds a permit-holder rule
@@ -158,6 +170,8 @@ def step_individuals():
         ent(U + u, "uko:CurbUserClass", "uko_individual")
     for d in DOW:
         ent(REO + "DOW_" + d, "reo:DayOfWeek", "reo_individual")
+    for v in ("VAR_METERED_CURB_SHARE", "VAR_MEDIAN_WEEKDAY_NOON_METER_RATE"):
+        ent(U + v, "uko:PlaceVariable", "uko_individual")
     for k, s in SOURCES.items():
         u = f"{U}DataSource:datasf-{s['ds']}"
         props = {"dataset": s["ds"], "licence": "Open Data Commons PDDL 1.0", "downloaded": TODAY,
@@ -391,6 +405,8 @@ def step_load():
     other = {}
     # The meters dataset leaves parking_space_id empty (job 276), so meters and schedules join on the post id.
     spaces = {r[0] for r in Q(f"select post_id from {W}.msnap where seg is not null")}
+    capclass = {r[0]: ("commercial" if r[1] in COMMERCIAL_CAPS else "general")
+                for r in Q(f"select post_id, cap_color from {W}.msnap where seg is not null")}
     space_of = {}
     cur = B.conn.execute(f"""select postid, space, startdate, enddate, dow, starttime, endtime, stype, rate, limit_min
                              from {W}.pol order by postid, startdate, enddate, dow, starttime""")
@@ -417,7 +433,8 @@ def step_load():
             continue
         tuples = sorted((d or "", s or "", e or "", t or "", str(r) if r is not None else "", l if l is not None else -1)
                         for d, s, e, t, r, l in rows)
-        pk = f"{U}CurbPolicy:sf:meter:{h(str(sd), str(ed), tuples)}"
+        cc = capclass[space]
+        pk = f"{U}CurbPolicy:sf:meter:{h(str(sd), str(ed), tuples, cc)}"
         if pk not in policies:
             by = {}
             for d, s, e, t, r, l in rows:
@@ -428,18 +445,22 @@ def step_load():
                     rows_bad += 1
                     continue
                 act = "ACT_TOW_AWAY" if t == "TOW" else "ACT_PARKING"
+                users = ()
+                if t == "OP" and cc == "commercial":
+                    act, users = "ACT_LOADING_GOODS", ("USER_COMMERCIAL",)
                 stay = 0 if t == "TOW" else l
                 rr = r if t == "OP" else None
-                by.setdefault((act, s2, e2, str(rr) if rr is not None else None, stay), set()).add(POL_DOW[d])
+                by.setdefault((act, users, s2, e2, str(rr) if rr is not None else None, stay), set()).add(POL_DOW[d])
             rl = []
-            for (act, s2, e2, rr, stay), days in by.items():
-                rd = dict(act=act, users=[], days=sorted(days), start=s2, end=e2, rate=rr, stay=stay, permit=[])
+            for (act, users, s2, e2, rr, stay), days in by.items():
+                rd = dict(act=act, users=list(users), days=sorted(days), start=s2, end=e2, rate=rr, stay=stay, permit=[])
                 ru = _rule_urn(rd)
                 rules[ru] = rd
                 rl.append(ru)
             policies[pk] = dict(src="policies", valid_from=str(sd) if sd else None,
                                 valid_to=None if (ed is None or str(ed) >= "2200-01-01") else str(ed), enacted_by=None,
-                                unmapped_rows=sum(1 for x in rows if x[3] in ("PRE", "ALT")), rules=sorted(set(rl)))
+                                unmapped_rows=sum(1 for x in rows if x[3] in ("PRE", "ALT")), rules=sorted(set(rl)),
+                                cap_class=cc)
         policies[pk].setdefault("spaces", set()).add(space)
     log(step="load_policies", rows=nrow, policies=len(policies), unmapped=unmapped, other_types=other,
         rows_unreadable=rows_bad, post_groups_without_snapped_meter=pol_posts_unmatched)
@@ -497,7 +518,8 @@ def step_load():
     for pk, p in policies.items():
         aux.append((pk, "uko:CurbPolicy", "curb_policy", p.get("regulation"),
                     dict(source=p["src"], policyValidFrom=p["valid_from"], policyValidTo=p["valid_to"],
-                         policyEnactedBy=p["enacted_by"], unmapped_schedule_rows=p["unmapped_rows"], rules=p["rules"]), None))
+                         policyEnactedBy=p["enacted_by"], unmapped_schedule_rows=p["unmapped_rows"], rules=p["rules"],
+                         meter_cap_class=p.get("cap_class")), None))
     for ru, r in rules.items():
         aux.append((ru, "uko:CurbRule", "curb_rule", None,
                     dict(curbActivity=r["act"], curbUserClass=r["users"], ruleDayOfWeek=r["days"], ruleStartTime=r["start"],
@@ -627,7 +649,77 @@ def step_check():
         rules_missing=out["rules_missing"], policies_without_start_date=out["policies_without_start_date"])
 
 
-STEPS = {"schema": step_schema, "individuals": step_individuals, "download": step_download, "snap": step_snap,
+def step_f10():
+    """Factor 10, median weekday noon meter rate, per tract and for the business district (see the module docstring)."""
+    from relations import stats_build as S
+    X(f"create table if not exists {W}.tract_nbhd (geoid text primary key, nbhd text)")
+    X(f"truncate {W}.tract_nbhd")
+    rows = soda("sevw-6tgi", {"$select": "geoid,neighborhoods_analysis_boundaries", "$limit": 5000})
+    with B.conn.cursor().copy(f"copy {W}.tract_nbhd from stdin") as cp:
+        for r in rows:
+            cp.write_row((r.get("geoid"), r.get("neighborhoods_analysis_boundaries")))
+    district = [g for g, n in Q(f"select geoid, nbhd from {W}.tract_nbhd") if n == NBHD]
+    nb = Q("""select e.eid, e.urn from gkg.aux_entity a join gkg.entity e using (geofence_id, urn)
+              where a.geofence_id=%(g)s and a.kind='neighborhood' and a.name=%(n)s and a.urn like '%%datasf-j2bu-swwd%%'""",
+           {"g": G, "n": NBHD})
+    if len(nb) != 1 or not district:
+        raise SystemExit(f"business district not found: neighborhood rows {len(nb)}, tracts {len(district)}")
+    # one row per meter and weekday: the priced general-parking rate in force at 12:00 local time on the run date
+    X(f"drop table if exists {W}.noon")
+    X(f"""create table {W}.noon as
+          select distinct on (m.post_id, d.v::int) m.post_id, m.geoid, d.v::int dow, (r.props->>'hourlyRateUSD')::numeric rate
+          from {W}.msnap m
+          join {W}.zone_pol zp on zp.zone = 'urn:urban-kg:CurbZone:sf:meter:' || m.post_id
+          join gkg.aux_entity p on p.geofence_id='{G}' and p.urn=zp.policy
+          join {W}.pol_rule pr on pr.policy=zp.policy
+          join gkg.aux_entity r on r.geofence_id='{G}' and r.urn=pr.rule
+          cross join lateral jsonb_array_elements_text(r.props->'ruleDayOfWeek') d(v)
+          where m.seg is not null and d.v::int between 1 and 5
+            and r.props->>'curbActivity'='ACT_PARKING' and r.props->>'hourlyRateUSD' is not null
+            and (p.props->>'policyValidFrom') <= '{TODAY}'
+            and coalesce(p.props->>'policyValidTo', '9999-12-31') >= '{TODAY}'
+            and case when r.props->>'ruleEndTime' > r.props->>'ruleStartTime'
+                     then r.props->>'ruleStartTime' <= '12:00' and r.props->>'ruleEndTime' > '12:00'
+                     else r.props->>'ruleStartTime' <= '12:00' or r.props->>'ruleEndTime' > '12:00' end
+          order by m.post_id, d.v::int, p.props->>'policyValidFrom' desc""")
+    X("delete from gkg.edge where subj in (select eid from gkg.entity where src='stat:curbs') "
+      "or obj in (select eid from gkg.entity where src='stat:curbs')")
+    S.drop_src("stat:curbs")
+    src = S.eid(f"{U}DataSource:datasf-qq7v-hds4")
+    stats = Q(f"""select geoid, percentile_cont(0.5) within group (order by rate), count(*), count(distinct post_id)
+                  from {W}.noon where geoid is not null group by 1""")
+    dist = Q(f"""select percentile_cont(0.5) within group (order by rate), count(*), count(distinct post_id)
+                 from {W}.noon where geoid = any(%(t)s)""", {"t": district})[0]
+    tract_eid = dict(Q("""select t.geoid, e.eid from gkg.census_tract t join gkg.entity e on e.geofence_id=t.geofence_id
+                          and e.urn=t.urn where t.geofence_id=%(g)s""", {"g": G}))
+    base = dict(cls="uko:PlaceStatistic", variable="VAR_MEDIAN_WEEKDAY_NOON_METER_RATE", unit="US dollars per hour",
+                p0=TODAY, p1=TODAY, source=src)
+    vals = []
+    for geoid, med, n, nm in stats:
+        if geoid in tract_eid:
+            vals.append(dict(base, feature=tract_eid[geoid], urn=S.murn("PlaceStatistic", G, geoid, "noonrate", TODAY),
+                             value=float(med), table=f"qq7v-hds4; median of {n} meter-weekday rates from {nm} meters"))
+    if dist[0] is not None:
+        vals.append(dict(base, feature=nb[0][0], urn=S.murn("PlaceStatistic", G, "fidi-south-beach-tracts", "noonrate", TODAY),
+                         value=float(dist[0]), table=f"qq7v-hds4; tracts of Analysis Neighborhood {NBHD} (sevw-6tgi, "
+                         f"{len(district)} tracts); median of {dist[1]} meter-weekday rates from {dist[2]} meters"))
+    S.add_values("place_statistic", "stat:curbs", vals)
+    # edges for these values only (stats_build statedges would rebuild them too)
+    mine = "(select eid from gkg.entity where src='stat:curbs')"
+    sm = ("DataSF qq7v-hds4, sevw-6tgi (PDDL 1.0)", "factor 10 noon meter rate (relations/curbs.py f10)")
+    edges("uko:hasPlaceStatistic", *sm, f"select feature_eid, eid, null::real from gkg.measured_value where eid in {mine}")
+    edges("sosa:observedProperty", *sm, f"""select v.eid, i.eid, null::real from gkg.measured_value v join gkg.entity i
+          on i.geofence_id='{G}' and i.urn='urn:urban-kg:'||v.variable where v.eid in {mine}""")
+    edges("uko:valueSource", *sm, f"select eid, source_eid, null::real from gkg.measured_value where eid in {mine}")
+    out = dict(reference_date=TODAY, district_tracts=district, district=dict(median_usd_per_hour=dist[0],
+               meter_weekdays=dist[1], meters=dist[2]), tracts_with_value=len(vals) - (1 if dist[0] is not None else 0),
+               tracts=[dict(geoid=g, median=float(m), meter_weekdays=n, meters=nm) for g, m, n, nm in sorted(stats)])
+    json.dump(out, open(f"curbs-f10-{TODAY}.json", "w"), indent=1, default=str)
+    log(step="f10", district_tracts=len(district), district_median=dist[0], district_meter_weekdays=dist[1],
+        district_meters=dist[2], tract_values=out["tracts_with_value"])
+
+
+STEPS = {"f10": step_f10, "schema": step_schema, "individuals": step_individuals, "download": step_download, "snap": step_snap,
          "load": step_load, "edges": step_edges, "check": step_check}
 
 if __name__ == "__main__":

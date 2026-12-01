@@ -33,7 +33,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on November 30, 2026, 13:40 Pacific (update this section at every handoff)
+## State on November 30, 2026, 17:55 Pacific (update this section at every handoff)
 
 NOV 30, O8 CURBS (relay from the ontology audit chat, approved by Evangelos at 13:03 Pacific; docs/relay-uko-curbs-o8.md
 and docs/ontology-design-note-o8-curbs.md on branch ontology-audit, commit b2b395f).
@@ -88,11 +88,27 @@ for qq7v-hds4).
   rule when RPP holders are exempt; oversized, overnight, limited and any-time no-parking -> ACT_NO_PARKING; no
   stopping -> ACT_NO_STOPPING; government permit -> parking for USER_GOVERNMENT_PERMIT; pay or permit -> parking for
   permit holders); rules whose end precedes their start run past midnight.
-WAITING FOR EVANGELOS: (a) a cap-color-to-curb-color rule for meter zones (none set now); (b) user classes for meter
-rules (none set now); (c) a filter for Blue Curb Spaces g69s-9jxr, which is PDDL but a sign inventory (4,021 of 5,244
-rows have status PI, about 450 legends are time-limit signs, spacelength blank for 5,023), so it is not loaded; (d) the
-tract set for "the main business district" (factor 10 and test 2), which no file defines yet; F10 place statistics wait
-for it. NEXT: tell the audit chat (through Evangelos) that the load is ready for tests s308+.
+DECIDED by Evangelos at 17:45 ("yes to all" to the recommendations): (a) no curb paint color on meter or blockface
+zones (the sources do not state paint); (b) cap colors follow SFMTA's published definition (sfmta.com/Meters: red and
+yellow meters are for commercial loading, yellow for all commercial vehicles, red for six or more wheels): the priced
+(OP) rule of a yellow-cap or red-cap meter is ACT_LOADING_GOODS for USER_COMMERCIAL (USER_COMMERCIAL also covers red
+caps; UKO has no six-wheel class); other caps keep plain rules, cap color on the meter only; (c) Blue Curb Spaces is
+not loaded; (d) "the main business district" = the 2020 tracts DataSF assigns to Analysis Neighborhood "Financial
+District/South Beach" (sevw-6tgi, PDDL): 06075010500, 06075011700, 06075061501-06075061508 (10 tracts).
+Job 279 (17:52 Pacific) applied (a)-(d): policies 3,769 (meter 3,492, regulations 277); rules 3,209 (meter: parking
+1,909, goods loading 1,060, tow-away 28; regulations unchanged); edges curbActivity 3,209, curbUserClass 1,272,
+ruleDayOfWeek 11,268, hasCurbRule 26,419, valueSource 41,978 (+173 below); check ok. New step f10: 173
+uko:PlaceStatistic values of VAR_MEDIAN_WEEKDAY_NOON_METER_RATE (172 tracts and the Financial District/South Beach
+neighborhood entity, urn ...datasf-j2bu-swwd...), with hasPlaceStatistic, observedProperty and valueSource edges, src
+'stat:curbs'. Definition: priced general-parking rules (ACT_PARKING with a rate; loading meters left out) of policies in
+force on 2026-11-30, one rate per meter and weekday at 12:00. Business district median $4.25 per hour from 8,156
+meter-weekday rates at 1,640 meters; tract medians range $1.00 to $8.75 (median of tracts $2.75). Output
+work/gkg-full/curbs/curbs-f10-2026-11-30.json. gkg.edge 71,877,498 rows; 764 GiB free.
+TRAP: stats_build.py step statedges resets uko:valueSource for every subject; after running it, rerun
+`python -m relations.curbs edges` (curb zone and policy sources) or those edges are lost.
+OPEN: the metered curb share (VAR_METERED_CURB_SHARE) needs a denominator; recommendation to Evangelos: both sides of
+every eligible road segment in the area (2 x segment length). Not computed until he answers.
+NEXT: the audit chat ("TomTom vs GeoMetis analysis") runs the acceptance tests as s308+ (Evangelos relays).
 
 NOV 30 (relay from the ontology audit chat, approved by Evangelos; docs/relay-reo-incident-categories.md and
 docs/incident-category-mapping-sf.md on branch ontology-audit, commit 2986ce6). The audit chat was told of release
@@ -200,7 +216,7 @@ Earlier state, November 24, 2026, 10:55 Pacific:
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-278; status s200-s281.
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-279; status s200-s283.
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`
