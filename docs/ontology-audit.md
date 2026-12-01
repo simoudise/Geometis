@@ -139,3 +139,21 @@ Stopped at: reading the Digital Curb API documentation and the DataSF column lis
 ## O8 load reported, November 30, 2026, 17:46 Pacific
 
 The build chat released UKO 15.9.0 (a26f732) and loaded the curb data (jobs 274 to 278, b5f1e31): 38,209 curb zones (30,480 meter zones, 7,729 blockface zones), 3,743 policies, 2,894 rules, 30,480 meters. Gaps it reports: 7,534 meter zones without a schedule; 164 of 277 regulation policies without a start date; the meter policies extract holds almost only schedules starting in 2026, so rate history is short; PRE (149,818 rows) and ALT (17,712 rows) schedule types unmapped; 145 meters and 16 blockfaces not snapped. Evangelos decided the four open items (design note section 8). The audit chat accepts the build chat's four deviations. The acceptance tests (s308 onward) wait until the build chat records Evangelos's four decisions in HANDOFF.md.
+
+## O8 acceptance tests, November 30, 2026, 18:40 Pacific
+
+The build chat applied Evangelos's four decisions in job 279 (commit 7646175): no paint color on any curb zone; yellow-cap and red-cap meters carry a goods-loading rule for commercial vehicles; Blue Curb Spaces not loaded; the main business district is the ten 2020 tracts DataSF assigns to "Financial District/South Beach". Claude ran read-only status jobs s308 (schema), s310 (tests; s309 failed because temporary tables are not allowed in a read-only session) and main-queue job 302 (independent recompute of test 2). s311 and s312 failed (meter points carry no geometry; the status lane's 120-second limit).
+
+**Digital Curb.** At 18:30 Pacific the SFMTA's documentation page still said the interface was down and still stated no reuse terms, only a general "All rights reserved" notice. No change.
+
+| test | result |
+|---|---|
+| 1. Segments with loading-zone citations that have a loading rule | 1,198 of 8,110 segments (14.8 percent). 1,266 segments carry a loading rule at all, all from yellow-cap and red-cap meters. The low share reflects the missing non-metered white and yellow curbs (the Digital Curb gap), not a loader error. |
+| 2. Business district median weekday noon meter rate | Stored value $4.25 per hour, as the build chat reported (8,156 meter-weekday rates at 1,640 meters). Tract values: 173 values, $1.00 to $8.75, median $2.75. Independent recompute: see below. |
+| 3. Share of curb length metered | Not computed. The build chat waits for Evangelos to choose the denominator. |
+| 4. Rule and policy completeness | Pass. All 3,209 rules have an activity, at least one day, a start and an end time (1,806 priced parking rules, 1,060 goods-loading rules). Every policy has rules. 164 of the 277 regulation policies lack a start date (known). |
+| 5. Rate history for one meter | Fails as a history test. Every one of the 22,946 meter zones with a schedule has exactly one policy; meter policies start between November 13, 2024 and November 23, 2026. The city's extract holds current schedules only, so the graph holds no rate history. |
+| 6. Zones without a segment or source | Pass: 0 of 38,209. 7,661 zones have no policy (7,534 meters missing from the schedule extract, plus blockfaces whose rows did not map). No zone has a paint color, as decided. |
+
+Catalog: F10 moves from "Ontology gap + Data gap" to "Covered + Data gap" (rates covered; metered share waits for the denominator decision). T3-8 moves to "Covered + Data gap" (the terms exist; non-metered white and yellow curbs are missing without the Digital Curb).
+- Catalog after O8: 13 questions fully covered, 22 partly covered, 8 not covered. Job 302 (independent recompute of test 2) was still running at 18:50 Pacific; its result will be added here.
