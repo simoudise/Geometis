@@ -89,3 +89,19 @@ Many meters share identical schedules. The loader stores each distinct policy on
 2. uko:CurbZone is a subclass of uko:AccessPoint.
 3. The blockface regulations are loaded, with the city's accuracy warning attached to their uko:DataSource.
 4. The GKG proceeds with the public DataSF sources now. The Digital Curb is added only if the SFMTA grants reuse.
+
+## 8. Implementation notes and later decisions (November 30, 2026, evening)
+
+The GKG build chat released UKO 15.9.0 (commit a26f732) and loaded the San Francisco curb data (jobs 274 to 278, commit b5f1e31). It reported four deviations from the relay, each forced by an existing rule:
+1. Dates and times use uko:CalendarDate and uko:TimeOfDay, not xsd:date and xsd:time, which lie outside the OWL 2 datatype map.
+2. REO 1.8.6 states the range of uko:ruleDayOfWeek as reo:DayOfWeek, because UKO cannot import REO.
+3. REO 1.8.6 widens the domain of reo:locationPrecision.
+4. Three terms the note needed but did not name: uko:sourceQualityNote on uko:DataSource, and the place variables uko:VAR_METERED_CURB_SHARE and uko:VAR_MEDIAN_WEEKDAY_NOON_METER_RATE.
+
+The audit chat accepts all four: none changes the design's structure.
+
+Decisions by Evangelos (relayed at 17:46 Pacific):
+5. Meters with yellow or red caps carry a commercial goods-loading rule (ACT_LOADING_GOODS for USER_COMMERCIAL), following the SFMTA's definition of those cap colors.
+6. No curb paint color is set on meter zones; uko:curbColor stays empty for them.
+7. Blue Curb Spaces (g69s-9jxr) is not loaded. It is a sign inventory rather than a curb inventory.
+8. "The main business district" for factor 10 and acceptance test 2 is the set of census tracts in the city's Analysis Neighborhood "Financial District/South Beach".
