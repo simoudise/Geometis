@@ -22,7 +22,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - Anthropic API key: ~/.geometis-env on the Mac mini. Runner jobs must `source ~/.geometis-env`.
 - Answer loop: `09-demo/geometis_v0/loop.py` (modes `geometis` and `baseline`), catalog `catalog.md`, old questions `questions.json`.
 - Waymo analyses: `09-demo/waymo/` (H7 service area, H6 urban form).
-- Architecture: Google Doc "GeoMetis Architecture v19"; SPECTRA decisions in the Drive file "v19 patch - SPECTRA review decisions of 11-11-26 and 11-12-26 (draft).md" (id 1IdJA87PJB2ZwhIkR5eg-R6kJoXdn_gm2), edits M1 to M18.
+- Architecture: Google Doc "GeoMetis Architecture v19" (v20 now current); SPECTRA decisions in the Drive file "v19 patch - SPECTRA review decisions of 11-11-26 and 11-12-26 (draft).md" (id 1IdJA87PJB2ZwhIkR5eg-R6kJoXdn_gm2), edits M1 to M18.
 
 ## Known traps
 
@@ -33,7 +33,39 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on December 4, 2026, 11:05 Pacific (update this section at every handoff)
+## State on December 4, 2026, 11:30 Pacific (update this section at every handoff)
+
+DEC 4, LOAD ORDER STEPS 2-5 DONE (Evangelos 11:12 "approved" the design note and the status range s350-s399).
+- Ontology release 2026-12-04 (commit 2d46749): UKO 15.10.0, REO 1.8.7, TKO 8.5.5, FKO 1.2.7, MLO 1.9.2. Catalogue
+  relations 117-123 (countermeasureType, countermeasureOn, hasControlType, bikewayClass, workZoneOn, reportedInPlace,
+  avOperator). check_stack 0 problems; HermiT consistent.
+- Steps 2-4, job 292, relations/citydata.py (commit bafc523). Edge source "DataSF city datasets (PDDL 1.0), loaded
+  2026-12-04". Countermeasures 5,839 (4,206 with an install date); continental crosswalks only where the field says YES,
+  5,892 UNDETERMINED rows skipped. New tables gkg.segment_city_attr and gkg.node_city_attr: city posted speed limits on
+  10,227 segments, school-zone limits 2,119, pavement condition index (PCI) 33,730, bikeway class 7,624; signal control
+  type on 1,226 intersections. Camera counts (measured values per entity): speed cameras 4,285 entities, 865,349
+  citations plus warnings (citations alone 357,753; the dataset mixes both, so outputs must say which); red-light
+  cameras 429 entities, 28,925 citations. Work zones 201,754 (31,771 permits could not be placed). 311 request counts:
+  illegal parking 502,930, blocked driveway 318,711, abandoned vehicle 161,124, street defect 118,592, sidewalk
+  obstruction 57,778. gkg.edge 80,395,482; database 19 GB.
+- Step 5, job 296, relations/avreports.py: NHTSA Standing General Order (SGO) automated driving system crash reports,
+  current file plus Archive-2021-2025, fetched with curl (NHTSA refuses urllib with 403). 1,371 San Francisco reports
+  reduce to 1,169 records (latest version per report, one per same-incident id). Waymo 951, Cruise 118, Zoox 92, others
+  8. By year: 2021 42, 2022 98, 2023 153, 2024 243, 2025 366, 2026 267. Injuries: 1 fatality, 5 serious. NHTSA
+  redacts location ("[MAY CONTAIN PERSONALLY IDENTIFIABLE INFORMATION]"), so records attach to the city only, through
+  reo:reportedInPlace. VIN, serial number and narrative are not stored. The domain check removed 1,169
+  uko:valueSource edges, because valueSource's domain does not include reo:HistoricalIncidentRecord (GAP, flag for
+  the audit chat). The DMV OL 316 collision page returned 404 to the Mac mini; DMV reports are not loaded.
+  gkg.edge 80,398,989; 753 GiB free.
+- incidents.py now deletes only its own edges (curbs.reset_source) instead of whole relations.
+- 511: FIVEONEONE_API_KEY is present in ~/.geometis-env (status s354, 11:25).
+NEXT (step 6): 511 historic observed arrivals, Bay Wheels trips (read the licence first), taxi trips as aggregates
+only, CPUC AV reports. The approved design note describes a transit running-time variable (6a) and uko:TripFlow (6b),
+but release 2026-12-04 did not add them; a small release must come first. Optional: a second CNN pass with a wider
+buffer for divided roads.
+STATUS LANE: s350-s399 (last s354). Main queue: last job 296.
+
+Earlier state, December 4, 2026, 11:05 Pacific:
 
 DEC 4, LOAD ORDER (Evangelos 10:41: "Proceed with the order you show"). Step 1 DONE (jobs 287-289, relations/cnn.py):
 gkg.cnn_segment_map (36,461 graph segments -> 14,939 of 16,378 active CNN segments, 92 percent of CNN length; names agree
