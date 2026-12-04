@@ -35,7 +35,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 
 ## State on December 4, 2026, 11:30 Pacific (update this section at every handoff)
 
-DEC 4, LOAD ORDER STEPS 2-5 DONE (Evangelos 11:12 "approved" the design note and the status range s350-s399).
+DEC 4, LOAD ORDER STEPS 2-5 DONE (Evangelos: "approved" the design note and the status range s350-s399).
 - Ontology release 2026-12-04 (commit 2d46749): UKO 15.10.0, REO 1.8.7, TKO 8.5.5, FKO 1.2.7, MLO 1.9.2. Catalogue
   relations 117-123 (countermeasureType, countermeasureOn, hasControlType, bikewayClass, workZoneOn, reportedInPlace,
   avOperator). check_stack 0 problems; HermiT consistent.
