@@ -1,0 +1,29 @@
+
+### v1.8.7: San Francisco city datasets (design note of 2026-12-04, approved by Evangelos at 10:51) ###
+
+reo:ORIGIN_AUTOMATED_ENFORCEMENT rdf:type owl:NamedIndividual, reo:RecordOrigin ; rdfs:label "automated enforcement camera"@en ;
+    rdfs:comment "Citations and warnings issued from speed or red-light cameras, kept apart from citations that officers write."@en .
+reo:ORIGIN_SERVICE_REQUEST rdf:type owl:NamedIndividual, reo:RecordOrigin ; rdfs:label "public service request (311)"@en .
+reo:ORIGIN_NHTSA_SGO rdf:type owl:NamedIndividual, reo:RecordOrigin ; rdfs:label "NHTSA Standing General Order crash report"@en .
+reo:ORIGIN_DMV_OL316 rdf:type owl:NamedIndividual, reo:RecordOrigin ; rdfs:label "California DMV autonomous vehicle collision report (OL 316)"@en .
+
+reo:ServiceRequestCategory rdf:type owl:Class ;
+    rdfs:subClassOf reo:NonCollisionCategory ;
+    rdfs:label "Street or curb service request"@en ;
+    rdfs:comment "A request from the public (San Francisco 311) about a street, sidewalk or curb condition. Requests report what callers saw; they are not enforcement records."@en .
+reo:SR_ILLEGAL_PARKING rdf:type owl:NamedIndividual, reo:ServiceRequestCategory ; rdfs:label "illegal parking reported"@en ;
+    rdfs:comment "Includes parking on a sidewalk, double parking, blocking a bike lane, oversized vehicles and other illegal parking."@en .
+reo:SR_BLOCKED_DRIVEWAY rdf:type owl:NamedIndividual, reo:ServiceRequestCategory ; rdfs:label "blocked driveway reported"@en .
+reo:SR_ABANDONED_VEHICLE rdf:type owl:NamedIndividual, reo:ServiceRequestCategory ; rdfs:label "abandoned vehicle reported"@en .
+reo:SR_STREET_DEFECT rdf:type owl:NamedIndividual, reo:ServiceRequestCategory ; rdfs:label "street, sidewalk or curb defect reported"@en ;
+    rdfs:comment "Pavement defects, sidewalk defects and curb or curb-ramp defects."@en .
+reo:SR_SIDEWALK_OBSTRUCTION rdf:type owl:NamedIndividual, reo:ServiceRequestCategory ; rdfs:label "blocked street or sidewalk reported"@en .
+
+reo:reportedInPlace rdf:type owl:ObjectProperty ;
+    rdfs:domain reo:ReportedTrafficIncident ;
+    rdfs:range uko:SpatialEntity ;
+    rdfs:label "reported in place"@en ;
+    rdfs:comment "The place a report names when it gives no street location, for example the city of an NHTSA Standing General Order report. Records with a street location use reo:atIntersectionNode or reo:onRoadSegment. Crash-derived when its subject is a collision record."@en ;
+    uko:derivedFromCrashData "true"^^xsd:boolean ;
+    uko:crashDerivationBasis "stated" .
+

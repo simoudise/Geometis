@@ -261,6 +261,9 @@ reo:RouteEvent	reo:RouteEvent
 reo:SecurityEvent	reo:Event
 reo:SecurityEvent	reo:RouteEvent
 reo:SecurityEvent	reo:SecurityEvent
+reo:ServiceRequestCategory	reo:NonCollisionCategory
+reo:ServiceRequestCategory	reo:ServiceRequestCategory
+reo:ServiceRequestCategory	sosa:ObservableProperty
 reo:SevereCongestionEvent	reo:CongestionEvent
 reo:SevereCongestionEvent	reo:Event
 reo:SevereCongestionEvent	reo:RouteEvent
@@ -594,6 +597,7 @@ uko:BikeTrail	uko:GeographicFeature
 uko:BikeTrail	uko:LinearFeature
 uko:BikeTrail	uko:SpatialEntity
 uko:BikeTrail	uko:Trail
+uko:BikewayClass	uko:BikewayClass
 uko:BoardingArea	geo:Feature
 uko:BoardingArea	uko:BoardingArea
 uko:BoardingArea	uko:GeographicFeature
@@ -1681,6 +1685,10 @@ uko:InformalNeighborhood	uko:Neighborhood
 uko:InformalNeighborhood	uko:SpatialEntity
 uko:InfrastructureEffect	uko:InfrastructureEffect
 uko:InfrastructureInterventionType	uko:InfrastructureInterventionType
+uko:InstalledCountermeasure	geo:Feature
+uko:InstalledCountermeasure	uko:GeographicFeature
+uko:InstalledCountermeasure	uko:InstalledCountermeasure
+uko:InstalledCountermeasure	uko:SpatialEntity
 uko:Intersection	geo:Feature
 uko:Intersection	uko:GeographicFeature
 uko:Intersection	uko:Intersection
@@ -3221,6 +3229,10 @@ uko:Wetland	uko:NaturalArea
 uko:Wetland	uko:PointOfInterest
 uko:Wetland	uko:SpatialEntity
 uko:Wetland	uko:Wetland
+uko:WorkZone	geo:Feature
+uko:WorkZone	uko:GeographicFeature
+uko:WorkZone	uko:SpatialEntity
+uko:WorkZone	uko:WorkZone
 uko:YieldSignLocation	geo:Feature
 uko:YieldSignLocation	uko:ADASFeature
 uko:YieldSignLocation	uko:ADASTrafficControl

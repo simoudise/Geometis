@@ -35,7 +35,7 @@ TIMS_DIR = Path.home() / "Geometis-mini/tims-incoming"
 GEOFENCES = ["us-ca-contra-costa-5", "us-ca-san-francisco"]
 URN_NS = uuid.UUID("6f1c2a5e-3b7d-4e8a-9c41-0d2b7e5f9a10")
 CODE_VERSION = os.environ.get("GKG_CODE_VERSION", "gkg-full")
-ONTO_VERSION = "UKO 15.9.0 / REO 1.8.6 / MLO 1.9.1 (release 2026-11-30)"
+ONTO_VERSION = "UKO 15.10.0 / REO 1.8.7 / MLO 1.9.2 (release 2026-12-04)"
 
 LANDMARK = ["Museum", "Theater", "ConcertHall", "OperaHouse", "CityHall", "Courthouse", "Library",
             "GovernmentBuilding", "Stadium", "Arena"]
@@ -202,6 +202,14 @@ RELATIONS = [
     ("uko:curbActivity", False, False, "curb rule to the activity it allows or forbids"),
     ("uko:curbUserClass", False, False, "curb rule to each class of users it admits or excludes"),
     ("uko:ruleDayOfWeek", False, False, "curb rule to each day of the week it applies, local time"),
+    # Added Dec 4 (UKO 15.10.0 and REO 1.8.7, design note on the San Francisco city datasets approved by Evangelos).
+    ("uko:countermeasureType", False, False, "installed countermeasure to its intervention type"),
+    ("uko:countermeasureOn", False, False, "installed countermeasure to the road segment or intersection node it sits on (city CNN crosswalk)"),
+    ("uko:hasControlType", False, False, "intersection node to its control type (city signal inventory through the CNN crosswalk)"),
+    ("uko:bikewayClass", False, False, "road segment to each California bikeway class on it (city bike network through the CNN crosswalk)"),
+    ("uko:workZoneOn", False, False, "work zone to the road segment it occupies"),
+    ("reo:reportedInPlace", True, False, "report located only to a place (NHTSA SGO reports to the City); crash-derived"),
+    ("reo:avOperator", True, False, "crash report to the operator of the automated vehicle involved; crash-derived"),
 ]
 
 DDL = """
@@ -286,11 +294,11 @@ def step_schema():
 
 
 def catalogue_from_ontology(out_dir):
-    """Write relation_type.tsv and class_closure.tsv from UKO 15.9.0 + REO 1.8.6 + MLO 1.9.1 + SOSA (run where rdflib is installed)."""
+    """Write relation_type.tsv and class_closure.tsv from UKO 15.10.0 + REO 1.8.7 + MLO 1.9.2 + SOSA (run where rdflib is installed)."""
     import rdflib
     from rdflib.namespace import RDF, RDFS, OWL
     g = rdflib.Graph()
-    for f in ["uko_ontology_v15_9_0.ttl", "reo_ontology_v1_8_6.ttl", "mlo_ontology_v1_9_1.ttl", "external/sosa.ttl"]:
+    for f in ["uko_ontology_v15_10_0.ttl", "reo_ontology_v1_8_7.ttl", "mlo_ontology_v1_9_2.ttl", "external/sosa.ttl"]:
         g.parse(ONTO / f)
     nm = g.namespace_manager
     q = lambda x: x.n3(nm)

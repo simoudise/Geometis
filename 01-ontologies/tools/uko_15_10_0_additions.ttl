@@ -1,0 +1,117 @@
+#################################################################
+#    UKO 15.10.0 (2026-12-04): San Francisco city datasets
+#    Design note docs/design-note-sf-city-datasets-2026-12-04.md, approved by Evangelos on 2026-12-04 at 10:51.
+#################################################################
+
+### Installed countermeasures (note item 2a) ###
+
+uko:InstalledCountermeasure rdf:type owl:Class ;
+    rdfs:subClassOf uko:GeographicFeature ;
+    rdfs:label "Installed Countermeasure"@en ;
+    rdfs:comment "One countermeasure that an agency installed (or plans to install) on a road segment or at an intersection, with its type and install date, so that a query can compare a street before and after the change. The type comes from uko:InfrastructureInterventionType, the same vocabulary the Causal Effect Library uses."@en .
+
+uko:countermeasureType rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:InstalledCountermeasure ;
+    rdfs:range uko:InfrastructureInterventionType ;
+    rdfs:label "countermeasure type"@en .
+
+uko:countermeasureOn rdf:type owl:ObjectProperty ;
+    rdfs:domain uko:InstalledCountermeasure ;
+    rdfs:range [ rdf:type owl:Class ; owl:unionOf ( uko:RoadSegment uko:IntersectionNode ) ] ;
+    rdfs:label "countermeasure on"@en ;
+    rdfs:comment "The road segment or intersection node where the countermeasure sits."@en .
+
+uko:installDate rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:InstalledCountermeasure ;
+    rdfs:range uko:CalendarDate ;
+    rdfs:label "install date"@en ;
+    rdfs:comment "The date the countermeasure was installed. When the source gives only a month or a year, the loader records that precision in uko:installDatePrecision."@en .
+
+uko:installDatePrecision rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:InstalledCountermeasure ;
+    rdfs:range xsd:string ;
+    rdfs:label "install date precision"@en ;
+    rdfs:comment "\"day\", \"month\" or \"year\": how precisely the source states the install date."@en .
+
+uko:countermeasureStatus rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:InstalledCountermeasure ;
+    rdfs:range xsd:string ;
+    rdfs:label "countermeasure status"@en ;
+    rdfs:comment "The source's status value, for example \"completed\", \"pending construction\" or \"on hold\"."@en .
+
+uko:SpeedHump rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "speed hump"@en .
+uko:SpeedCushion rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "speed cushion"@en .
+uko:RaisedCrosswalk rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "raised crosswalk"@en .
+uko:TrafficIsland rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "traffic island"@en .
+uko:Chicane rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "chicane"@en .
+uko:TrafficCircle rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "traffic circle"@en .
+uko:MedianExtension rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "median extension"@en .
+uko:LeftTurnTrafficCalming rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "left-turn traffic calming"@en .
+uko:ContinentalCrosswalk rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "continental (high-visibility) crosswalk"@en .
+uko:PaintedSafetyZone rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "painted safety zone"@en .
+uko:SlowStreet rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "slow street"@en .
+uko:GreenwaveBicycleSignal rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "green-wave bicycle signal timing"@en .
+uko:OtherTrafficCalming rdf:type owl:NamedIndividual, uko:InfrastructureInterventionType ; rdfs:label "other traffic calming"@en ;
+    rdfs:comment "A traffic-calming measure the source names but no other individual covers; the source's own name stays on the countermeasure."@en .
+
+### Official speed limits and school zones (note item 2b) ###
+
+uko:cityPostedSpeedLimit rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:RoadSegment ;
+    rdfs:range xsd:integer ;
+    rdfs:label "city posted speed limit (mph)"@en ;
+    rdfs:comment "The posted speed limit in miles per hour as the city's own speed-limit file states it. Kept separate from uko:speedLimit, which holds the limit from the road network source."@en .
+
+uko:schoolZoneSpeedLimit rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:RoadSegment ;
+    rdfs:range xsd:integer ;
+    rdfs:label "school zone speed limit (mph)"@en ;
+    rdfs:comment "The speed limit in miles per hour that applies when the school-zone limit is in force, where the city marks the segment as a school zone."@en .
+
+### Bikeways (note item 2d) ###
+
+uko:BikewayClass rdf:type owl:Class ;
+    rdfs:label "Bikeway Class"@en ;
+    rdfs:comment "California bikeway classes (Streets and Highways Code section 890.4)."@en .
+uko:BIKEWAY_CLASS_I rdf:type owl:NamedIndividual, uko:BikewayClass ; rdfs:label "Class I shared-use path"@en .
+uko:BIKEWAY_CLASS_II rdf:type owl:NamedIndividual, uko:BikewayClass ; rdfs:label "Class II bike lane"@en .
+uko:BIKEWAY_CLASS_III rdf:type owl:NamedIndividual, uko:BikewayClass ; rdfs:label "Class III bike route"@en .
+uko:BIKEWAY_CLASS_IV rdf:type owl:NamedIndividual, uko:BikewayClass ; rdfs:label "Class IV separated bikeway"@en .
+
+uko:bikewayClass rdf:type owl:ObjectProperty ;
+    rdfs:domain uko:RoadSegment ;
+    rdfs:range uko:BikewayClass ;
+    rdfs:label "bikeway class"@en ;
+    rdfs:comment "A bikeway class present on the segment; a segment with different facilities in the two directions can carry two values."@en .
+
+uko:bikewayInstallDate rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:RoadSegment ;
+    rdfs:range uko:CalendarDate ;
+    rdfs:label "bikeway install date"@en ;
+    rdfs:comment "When the bikeway on the segment was installed (first day of the month or year the source gives)."@en .
+
+### Work zones (note item 4a) ###
+
+uko:WorkZone rdf:type owl:Class ;
+    rdfs:subClassOf uko:GeographicFeature ;
+    rdfs:label "Work Zone"@en ;
+    rdfs:comment "A permitted temporary occupation of the roadway or the parking lane, for construction, excavation, a closure or an event, between two dates."@en .
+
+uko:workZoneOn rdf:type owl:ObjectProperty ;
+    rdfs:domain uko:WorkZone ;
+    rdfs:range uko:RoadSegment ;
+    rdfs:label "work zone on"@en .
+
+uko:workZoneStart rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:WorkZone ; rdfs:range uko:CalendarDate ;
+    rdfs:label "work zone start"@en .
+
+uko:workZoneEnd rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:WorkZone ; rdfs:range uko:CalendarDate ;
+    rdfs:label "work zone end"@en .
+
+uko:workZonePurpose rdf:type owl:DatatypeProperty ;
+    rdfs:domain uko:WorkZone ; rdfs:range xsd:string ;
+    rdfs:label "work zone purpose"@en ;
+    rdfs:comment "The permit type or purpose as the source states it."@en .
+

@@ -1,0 +1,19 @@
+# Synthetic witnesses for the 2026-12-04 terms (no real data).
+@prefix uko: <urn:urban-kg:> .
+@prefix reo: <urn:route-event-kg:> .
+@prefix w: <urn:witness:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+w:src a uko:DataSource .
+w:seg a uko:RoadSegment ; uko:cityPostedSpeedLimit 25 ; uko:schoolZoneSpeedLimit 15 ;
+    uko:bikewayClass uko:BIKEWAY_CLASS_IV ; uko:bikewayInstallDate "2021-06-01" .
+w:node a uko:IntersectionNode ; uko:hasControlType uko:CONTROL_SIGNAL .
+w:cm a uko:InstalledCountermeasure ; uko:countermeasureType uko:SpeedHump ; uko:countermeasureOn w:seg ;
+    uko:installDate "2019-03-01" ; uko:installDatePrecision "month" ; uko:countermeasureStatus "completed" ; uko:valueSource w:src .
+w:cm2 a uko:InstalledCountermeasure ; uko:countermeasureType uko:ContinentalCrosswalk ; uko:countermeasureOn w:node .
+w:wz a uko:WorkZone ; uko:workZoneOn w:seg ; uko:workZoneStart "2026-01-05" ; uko:workZoneEnd "2026-02-05" ;
+    uko:workZonePurpose "excavation" ; uko:valueSource w:src .
+w:cnt a reo:IncidentCount ; reo:countCategory reo:NC_SPEEDING ; reo:recordOrigin reo:ORIGIN_AUTOMATED_ENFORCEMENT ; reo:countPlace w:seg .
+w:sr a reo:IncidentCount ; reo:countCategory reo:SR_BLOCKED_DRIVEWAY ; reo:recordOrigin reo:ORIGIN_SERVICE_REQUEST ; reo:countPlace w:seg .
+w:city a uko:City .
+w:av a reo:HistoricalIncidentRecord ; reo:recordOrigin reo:ORIGIN_NHTSA_SGO ; reo:involvesAutomatedVehicle true ; reo:reportedInPlace w:city .
+w:av2 a reo:HistoricalIncidentRecord ; reo:recordOrigin reo:ORIGIN_DMV_OL316 ; reo:involvesAutomatedVehicle true .
