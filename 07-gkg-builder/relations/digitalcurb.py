@@ -30,7 +30,8 @@ Mapping (the layer 2 description defines every field; it follows the Curb Data S
   end of the day and becomes "24:00". RATE is in cents; hourlyRateUSD is set when RATE_UNIT is hour. MAX_STAY is
   converted to minutes.
 - Rules limited to certain weeks of the month, days of the month or months (street cleaning) are not loaded: the
-  policy stays without a rule until UKO has terms for those limits (Evangelos, 2026-12-04 08:54).
+  policy stays without a rule until UKO has terms for those limits (Evangelos, 2026-12-04 08:54). A rule that lists all
+  five weeks applies every week and is loaded as a weekly rule (Evangelos, 2026-12-04 09:00).
 - Other fields UKO 15.9.0 cannot express stay in the rule's properties and are counted in the check: DAYS_OF_MONTH, MONTHS,
   WEEKS_OF_MONTH (street cleaning), DESIGNATED_PERIOD and its exception (holidays), NO_RETURN, VEHICLE_TYPE_EXCEPT,
   VEHICLE_PROPERTY, PURPOSE, rates per unit other than an hour.
@@ -203,7 +204,10 @@ def _rule(row):
         users = [USERMAP[veh]]
     else:
         notes.append(f"vehicle type without class: {veh}")
-    held = [k.lower() for k in ("WEEKS_OF_MONTH", "DAYS_OF_MONTH", "MONTHS") if p[k] not in (None, "", "None", "[]")]
+    # A rule that lists all five weeks of the month applies every week (Evangelos, 2026-12-04 09:00: restore those).
+    allweeks = set(re.findall(r"\d", p["WEEKS_OF_MONTH"] or "")) == {"1", "2", "3", "4", "5"}
+    held = [k.lower() for k in ("WEEKS_OF_MONTH", "DAYS_OF_MONTH", "MONTHS") if p[k] not in (None, "", "None", "[]")
+            and not (k == "WEEKS_OF_MONTH" and allweeks)]
     if held:
         # Evangelos, 2026-12-04 08:54: take these rules out until UKO can say which weeks, days or months they apply;
         # stored without that limit they would claim to apply every week. The policy stays, without a rule.
@@ -228,7 +232,7 @@ def _rule(row):
             rate = str(round(float(p["RATE"]) / 100, 2))
         elif float(p["RATE"]) > 0:
             notes.append(f"rate unit {p['RATE_UNIT']}")
-    for k in ("DAYS_OF_MONTH", "MONTHS", "WEEKS_OF_MONTH", "DESIGNATED_PERIOD", "NO_RETURN", "VEHICLE_PROPERTY"):
+    for k in ("DAYS_OF_MONTH", "MONTHS", "DESIGNATED_PERIOD", "NO_RETURN", "VEHICLE_PROPERTY"):
         v = p[k]
         if v not in (None, "", "None", "NONE", "0", "[]"):
             notes.append(k.lower())

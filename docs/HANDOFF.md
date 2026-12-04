@@ -33,7 +33,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on December 4, 2026, 09:00 Pacific (update this section at every handoff)
+## State on December 4, 2026, 09:05 Pacific (update this section at every handoff)
 
 DEC 4, DIGITAL CURB LOADED AND METERED SHARE (Evangelos, 07:37: "yes and yes" to loading the Digital Curb and to the
 denominator). Jobs 280-284; code relations/digitalcurb.py (new) and relations/curbs.py (step f10share; step edges now
@@ -71,7 +71,10 @@ rules limited to weeks of the month; the 307 policies stay without a rule (428 p
 9,598; no-parking rules 628; gkg.edge 73,218,503. Status s293: the 307 policies cover 81,893 zones (854 km of curb);
 175 of them list all five weeks ("1,2,3,4,5"), which means every week, so only 132 truly skip weeks (weeks 2,4: 45;
 1,3: 41; 1,2,3,4: 24; 1,3,5: 18; 1: 4). 419 street-cleaning policies without a week limit (8,445 zones) stay loaded.
-Asked Evangelos whether to restore the 175 all-weeks policies as weekly rules.
+09:00 Evangelos: "yes" to restoring them. Job 286: the 175 all-weeks policies load as weekly rules (172 distinct rules,
+on 29,996 zones); only the 132 week-skipping policies stay without a rule. Totals: rules 9,770 (no parking 800);
+policies without a rule 253 (132 week-skipping street cleaning, 121 loading for no named vehicle type); gkg.edge
+73,219,348; 758 GiB free.
 NEXT: no tests requested. The audit chat gets the gap list (Evangelos relays) and may write a design note; tests 1 and 3
 wait for his word.
 
@@ -276,7 +279,7 @@ Earlier state, November 24, 2026, 10:55 Pacific:
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-285; status s200-s293.
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-286; status s200-s293.
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`
