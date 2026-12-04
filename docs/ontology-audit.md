@@ -157,3 +157,14 @@ The build chat applied Evangelos's four decisions in job 279 (commit 7646175): n
 
 Catalog: F10 moves from "Ontology gap + Data gap" to "Covered + Data gap" (rates covered; metered share waits for the denominator decision). T3-8 moves to "Covered + Data gap" (the terms exist; non-metered white and yellow curbs are missing without the Digital Curb).
 - Catalog after O8: 13 questions fully covered, 22 partly covered, 8 not covered. Job 302 (independent recompute of test 2, finished 18:54 Pacific) gives the same median, $4.25 per hour, from 7,786 meter-weekday rates at 1,559 meters, against the build chat's 8,156 at 1,640. The recompute assigns a meter to the business district when its curb zone line intersects one of the ten tracts; the build chat's assignment rule is not stated in HANDOFF.md, so the 5 percent difference in counts is unexplained but does not move the median.
+
+## Digital Curb loaded, December 4, 2026 (status relayed by Evangelos, 09:04 Pacific)
+
+The SFMTA confirmed that the Digital Curb carries no restrictions on use. The build chat loaded it on December 4 (branch gkg-full, commit f36bcac; HANDOFF.md section "DEC 4"): 351,981 curb zones, 19,834 policies, 9,770 rules. No paint colors are set, because the source records regulation types rather than paint. The metered curb share is now stored (business district 33.2 percent).
+
+New ontology gaps (O8 follow-ups, not yet designed). UKO 15.9.0 cannot express these, so the build chat left them out:
+- O8a: rules that recur on some weeks of the month only (132 street-cleaning policies).
+- O8b: loading open to any vehicle (121 loading zones); UKO has passenger loading and goods loading only.
+The build chat kept the following in rule properties, outside the ontology: user classes such as passenger vehicle and car share, holiday exceptions, excepted vehicle classes, and rule purposes (O8c).
+
+Acceptance test 1 (loading rules on segments with loading-zone citations) and test 3 (metered curb share) wait for Evangelos's go-ahead. Catalog rows T3-8 and F10 stay unchanged until those tests run.
