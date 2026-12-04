@@ -1,0 +1,15 @@
+# Synthetic witness for release 2026-12-04c (no real data).
+@prefix uko: <urn:urban-kg:> .
+@prefix tko: <urn:trip-kg:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix w: <urn:witness:2026-12-04c:> .
+w:stA a uko:BikeShareStation .
+w:stB a uko:BikeShareStation .
+w:t1 a uko:CensusTract .
+w:t2 a uko:CensusTract .
+w:src a uko:DataSource .
+w:f1 a tko:TripFlow ; tko:flowOrigin w:stA ; tko:flowDestination w:stB ; tko:flowMode uko:MODE_BICYCLE ; tko:flowSource w:src ;
+    tko:tripCount 37 ; tko:flowPeriodStart "2026-10-01" ; tko:flowPeriodEnd "2026-10-31" ;
+    tko:flowHourStart 7 ; tko:flowHourEnd 10 ; tko:flowDayType "weekday" .
+w:f2 a tko:TripFlow ; tko:flowOrigin w:t1 ; tko:flowDestination w:t2 ; tko:flowMode uko:MODE_TAXI ;
+    tko:tripCount 112 ; tko:flowDayType "all days" .

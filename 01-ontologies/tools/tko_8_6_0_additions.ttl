@@ -1,0 +1,68 @@
+
+###############################################################################
+#    TKO 8.6.0 ADDITIONS (release 2026-12-04c)
+#    Design note of 2026-12-04 on the San Francisco city datasets, item 6b, approved by Evangelos; placed in TKO, as a
+#    kind of tko:TemporalTripAggregate, by his decision of 2026-12-04 14:56.
+#    A trip flow is an aggregate only: it never names a trip, a vehicle, a driver or a rider.
+###############################################################################
+
+tko:TripFlow rdf:type owl:Class ;
+    rdfs:subClassOf tko:TemporalTripAggregate ;
+    rdfs:label "Trip Flow"@en ;
+    rdfs:comment "The number of trips by one mode from an origin area or station to a destination area or station, over a period and, where stated, an hour band and a service-day type. The count is in tko:tripCount."@en .
+
+tko:flowOrigin rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:TripFlow ;
+    rdfs:range uko:GeographicFeature ;
+    rdfs:label "flow origin"@en ;
+    rdfs:comment "Where the counted trips start: a census tract, a bike-share station or another area."@en .
+
+tko:flowDestination rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:TripFlow ;
+    rdfs:range uko:GeographicFeature ;
+    rdfs:label "flow destination"@en ;
+    rdfs:comment "Where the counted trips end."@en .
+
+tko:flowMode rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:TripFlow ;
+    rdfs:range uko:TravelMode ;
+    rdfs:label "flow mode"@en ;
+    rdfs:comment "The mode of the counted trips, as a uko:TravelMode individual (uko:MODE_BICYCLE for bike share, uko:MODE_TAXI for taxi)."@en .
+
+tko:flowSource rdf:type owl:ObjectProperty ;
+    rdfs:domain tko:TripFlow ;
+    rdfs:range uko:DataSource ;
+    rdfs:label "flow source"@en ;
+    rdfs:comment "The data source release the counted trips come from."@en .
+
+tko:flowPeriodStart rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:TripFlow ;
+    rdfs:range uko:CalendarDate ;
+    rdfs:label "flow period start"@en ;
+    rdfs:comment "First day of the period the count covers."@en .
+
+tko:flowPeriodEnd rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:TripFlow ;
+    rdfs:range uko:CalendarDate ;
+    rdfs:label "flow period end"@en ;
+    rdfs:comment "Last day of the period the count covers."@en .
+
+tko:flowHourStart rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:TripFlow ;
+    rdfs:range [ rdf:type rdfs:Datatype ; owl:onDatatype xsd:integer ;
+                 owl:withRestrictions ( [ xsd:minInclusive 0 ] [ xsd:maxInclusive 23 ] ) ] ;
+    rdfs:label "flow hour start"@en ;
+    rdfs:comment "First hour of the band, local time (0-23), by trip start time. Absent when the count covers whole days."@en .
+
+tko:flowHourEnd rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:TripFlow ;
+    rdfs:range [ rdf:type rdfs:Datatype ; owl:onDatatype xsd:integer ;
+                 owl:withRestrictions ( [ xsd:minInclusive 1 ] [ xsd:maxInclusive 24 ] ) ] ;
+    rdfs:label "flow hour end"@en ;
+    rdfs:comment "Hour at which the band ends, local time (1-24), exclusive."@en .
+
+tko:flowDayType rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:TripFlow ;
+    rdfs:range [ rdf:type rdfs:Datatype ; owl:oneOf ( "weekday"^^xsd:string "weekend"^^xsd:string "all days"^^xsd:string ) ] ;
+    rdfs:label "flow day type"@en ;
+    rdfs:comment "'weekday' (Monday to Friday), 'weekend' (Saturday and Sunday) or 'all days'."@en .

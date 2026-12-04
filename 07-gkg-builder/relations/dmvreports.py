@@ -17,8 +17,12 @@ Rules:
   describe the same crash in both sources are NOT linked yet (decision pending with Evangelos).
 - Place: when the form marks "Occurred @ Intersection" and names two streets, and the two names meet at exactly one
   city street-centerline (CNN) intersection, the record attaches to the graph intersection node mapped to that CNN node
-  (gkg.cnn_node_map) through reo:atIntersectionNode. Every other record attaches to the City through
-  reo:reportedInPlace, with the street names kept as properties. Names are compared after normalization (case,
+  (gkg.cnn_node_map) through reo:atIntersectionNode.
+- When the form does not mark an intersection but names a street and a cross street that meet at exactly one mapped
+  CNN intersection, the record attaches to that node through reo:reportedInPlace (not reo:atIntersectionNode), with
+  locationPrecision 'near intersection': the crash happened on the first street near the cross street, on a block the
+  form does not identify. Rule chosen by Claude at Evangelos's request ("where ever you suggest", 2026-12-04 14:56).
+- Every other record attaches to the City through reo:reportedInPlace, with the street names kept as properties. Names are compared after normalization (case,
   punctuation, suffix words, leading zeros of numbered streets).
 - Operators are the existing av-operator organizations where the name matches (Waymo LLC, Cruise LLC incl. "GM Cruise"
   and "Cruise Automation", Zoox, Inc.), otherwise a new organization.
@@ -122,31 +126,32 @@ def step_load(path):
     nodes, bases = street_index()
     cnn2node = dict(Q("select cnn, node_eid from gkg.cnn_node_map"))
     X(f"create schema if not exists {W}; drop table if exists {W}.rec")
-    X(f"create table {W}.rec (urn text, operator text, node bigint)")
+    X(f"create table {W}.rec (urn text, operator text, node bigint, near bigint)")
     tally, aux = {}, []
     for r in rows:
         u = f"{R}HistoricalIncidentRecord:ca-dmv-ol316:sf-{r['Year']}-{int(float(r['Month'] or 0)):02d}-{int(float(r['Day'] or 0)):02d}-row{r['row']}"
         a, ha = resolve(r["First Street Name"], r["First Street Suffix"], nodes, bases)
         b, hb = resolve(r["Second Street Name"], r["Second Street Suffix"], nodes, bases)
         at_int = (r["Occurred @ Intersection"] or "").strip().upper() == "X"
-        node, how = None, None
-        if not at_int:
-            how = "not at an intersection (city level)"
-        elif not (r["Second Street Name"] or "").strip():
-            how = "intersection without a cross street (city level)"
+        node, near, how = None, None, None
+        pre = "" if at_int else "not at an intersection: "
+        if not (r["Second Street Name"] or "").strip():
+            how = pre + ("intersection without a cross street" if at_int else "no cross street") + " (city level)"
         elif not a or not b:
-            how = f"street name not resolved: {ha if not a else hb} (city level)"
+            how = pre + f"street name not resolved: {ha if not a else hb} (city level)"
         else:
             common = nodes[a] & nodes[b]
             mapped = {cnn2node[c] for c in common if c in cnn2node}
             if len(common) == 0:
-                how = "streets do not meet (city level)"
+                how = pre + "streets do not meet (city level)"
             elif len(common) > 1:
-                how = "streets meet more than once (city level)"
+                how = pre + "streets meet more than once (city level)"
             elif not mapped:
-                how = "CNN intersection not mapped to a graph node (city level)"
-            else:
+                how = pre + "CNN intersection not mapped to a graph node (city level)"
+            elif at_int:
                 node, how = next(iter(mapped)), "intersection node"
+            else:
+                near, how = next(iter(mapped)), "near intersection node (reportedInPlace)"
         tally[how] = tally.get(how, 0) + 1
         op = opname(r["V1_Manufacturer"])
         props = dict(source="ca_dmv_ol316", table_row=int(r["row"]), permit=r["Permit #"], operator=op,
@@ -154,7 +159,7 @@ def step_load(path):
                      time=r["Time of Collision"], first_street=f"{r['First Street Name']} {r['First Street Suffix']}".strip(),
                      second_street=f"{r['Second Street Name']} {r['Second Street Suffix']}".strip(), zip=r["Zip"],
                      at_intersection=at_int, place_rule=how,
-                     locationPrecision="intersection" if node else "city",
+                     locationPrecision="intersection" if node else ("near intersection" if near else "city"),
                      av_mode=r["V1_Mode_Reported_at_Time_of_Collision"], vehicles=r["# of Vehicles involved"],
                      moving=r["_Moving__V1_or_V2_or_Both_"], stopped=r["_Stopped__V1_or_V2_"], involved=r["Involved"],
                      v1=dict(make=r["V1_Vehicle Make"], model=r["V1_Vehicle Model"], year=r["V1_Vehicle Year"],
@@ -164,7 +169,7 @@ def step_load(path):
                      other=dict(condition=r["OtherCondition"], road=r["OtherRoadCondition"]),
                      flags={k: r[k] for k in FLAGS if (r.get(k) or "").strip()})
         aux.append((u, props))
-        X(f"insert into {W}.rec values (%(u)s, %(o)s, %(n)s)", {"u": u, "o": op, "n": node})
+        X(f"insert into {W}.rec values (%(u)s, %(o)s, %(n)s, %(m)s)", {"u": u, "o": op, "n": node, "m": near})
     with B.conn.cursor().copy("copy gkg.entity (urn, geofence_id, uko_class, src) from stdin") as cp:
         for u, _ in aux:
             cp.write_row((u, G, "reo:HistoricalIncidentRecord", SRC))
@@ -192,7 +197,8 @@ def step_edges(path=None):
     edges("reo:atIntersectionNode", *sm, f"select s.eid, x.node, null::real from {W}.rec x {e} where x.node is not null")
     city = Q("select urn from gkg.entity where geofence_id=%(g)s and uko_class='uko:City' order by eid limit 1", {"g": G})[0][0]
     edges("reo:reportedInPlace", *sm, f"""select s.eid, c.eid, null::real from {W}.rec x {e} join gkg.entity c on c.geofence_id='{G}'
-          and c.urn='{city}' where x.node is null""")
+          and c.urn='{city}' where x.node is null and x.near is null
+          union all select s.eid, x.near, null::real from {W}.rec x {e} where x.near is not null""")
     edges("reo:recordOrigin", *sm, f"""select s.eid, o.eid, null::real from {W}.rec x {e} join gkg.entity o on o.geofence_id='{G}'
           and o.urn='{R}ORIGIN_DMV_OL316'""")
     edges("reo:avOperator", *sm, f"""select s.eid, o.eid, null::real from {W}.rec x {e} join gkg.entity o on o.geofence_id='{G}'
