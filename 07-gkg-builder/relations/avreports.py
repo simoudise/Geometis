@@ -20,9 +20,8 @@ Rules:
 - Not stored: VIN, serial number, narrative text.
 The California DMV OL 316 reports are not loaded here: the DMV collision-report page returned HTTP 404 to the Mac mini on
 2026-12-04.
-DEVIATION from the approved design note (step 5a): the note says NHTSA reports load as monthly counts on the City entity
-by crash partner. This loader stores one record per crash instead (job 296). Raised with Evangelos on 2026-12-04; keep
-or convert per his decision.
+Design note step 5a said NHTSA reports load as monthly counts on the City entity by crash partner. This loader stores one
+record per crash instead (job 296); Evangelos approved keeping the records on 2026-12-04 at 12:30 ("Keep the records").
 """
 import csv, io, json, re, sys, time, urllib.request
 from datetime import date

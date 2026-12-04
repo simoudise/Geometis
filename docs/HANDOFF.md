@@ -33,7 +33,47 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on December 4, 2026, 11:30 Pacific (update this section at every handoff)
+## State on December 4, 2026, 13:15 Pacific (update this section at every handoff)
+
+DEC 4 AFTERNOON.
+- NHTSA records (job 296): design note 5a said monthly counts on the City by crash partner; job 296 loaded one record per
+  crash instead. Evangelos, 12:30: "Keep the records". avreports.py docstring records this.
+- DMV OL 316 reports (jobs 297-298, relations/dmvreports.py, commit 5c77ffe and later): Evangelos supplied the table
+  "DMV_AV_Testing_Collisions_Data.xlsx" (983 reports, Oct 2014 - Apr 2026) downloaded from UC Berkeley SafeTREC's AV
+  Crash Dashboard (https://experience.arcgis.com/experience/1b9086155cda48d697bf40ec67962196/page/Help); 12:32: leave out
+  the written account; correct the year typo (20255 -> 2025, a Daly City row, so outside the load; corrected copy sent
+  to him). No terms of use found on the dashboard pages. The input CSV (679 SF rows, no "Summary of Collision" column)
+  sits on the Mac mini in transfer/r3015a. Records: src 'reo:av_crash_report_dmv', kind 'av_crash_report_dmv'
+  (separate from NHTSA's src). Waymo 265, Cruise 238, Zoox 158, others 18. Place: 190 at an intersection node (form
+  marks an intersection and the two streets meet at exactly one CNN node mapped to a graph node); city level 489 (405
+  not at an intersection, 57 no cross street, 16 unknown street name, 7 streets meet more than once, 3 never meet, 1
+  node not mapped). Edges atIntersectionNode 190, reportedInPlace 489, recordOrigin 679, avOperator 679; no domain or
+  range rejection. gkg.edge 80,401,026; 753 GiB free. Two Uber organization spellings remain (merge next pass).
+  OPEN for Evangelos: (1) link DMV and NHTSA records of the same crash (proposal: same company, date and crash type);
+  (2) rule for the 405 non-intersection crashes (city level, or block next to the named cross street, marked
+  approximate); (3) new main-queue range (proposal 400-449; 299 is the last number of 200-299).
+- Release 2026-12-04b (commit a37f0d2; tools/make_release_2026_12_04b.py, tools/uko_15_11_0_additions.ttl): UKO
+  15.11.0 adds design note item 6a: uko:TransitStopSegment (segmentFromStop, segmentToStop, segmentOfRoute),
+  uko:TransitRunningTimeObservation (a MeasuredValue; runningTimeOf, runningTimeRoute, hourBandStart 0-23,
+  hourBandEnd 1-24, serviceDayType 'weekday'/'weekend', observationCount), uko:TransitTimeVariable with
+  VAR_RUNNING_TIME_MEDIAN and VAR_RUNNING_TIME_P90, uko:PROC_OBSERVED_ARRIVALS. TKO 8.5.6, FKO 1.2.8, MLO 1.9.3, REO
+  1.8.8 import alignment. check_stack 0 problems; HermiT consistent alone and with witnesses
+  (tools/witness_2026_12_04b_runningtime.ttl, witness_2026_12_04_city.ttl); negative controls (hour 25, day type
+  'holiday') inconsistent. NOT YET: builder pins (gkg/config.py, build.py ONTO_VERSION and catalogue relations for
+  6a) wait for the 6a loader.
+- Item 6b (trip flows) NOT built: TKO already has tko:TemporalTripAggregate with tko:tripCount, tko:aggregateTimePeriod,
+  tko:aggregateLocation and tko:TravelModality, so the note's uko:TripFlow would duplicate it. Decision for Evangelos:
+  a TKO subclass of tko:TemporalTripAggregate with origin and destination areas, or uko:TripFlow as the note says.
+- Bay Wheels licence read (https://s3.amazonaws.com/baywheels-assets/data-license-agreement.html; Lyft Bikes and
+  Scooters, LLC; the system is now named Lyft Bike): perpetual royalty-free licence for any lawful purpose, but 2(b)
+  allows publishing the data in analyses only "for non-commercial purposes", 2(e) bars "data mining or other
+  extraction methods in connection with ... the Data", and Lyft may terminate at any time. Not loaded; decision for
+  Evangelos.
+- Missed check-ins: the 11:59 and 13:01 check-ins fired before the promised release work was done; the release was
+  built after the 13:01 check-in.
+STATUS LANE: s350-s399 (last s355). Main queue: last job 298 (one number left in 200-299).
+
+Earlier state, December 4, 2026, 11:30 Pacific:
 
 DEC 4, LOAD ORDER STEPS 2-5 DONE (Evangelos: "approved" the design note and the status range s350-s399).
 - Ontology release 2026-12-04 (commit 2d46749): UKO 15.10.0, REO 1.8.7, TKO 8.5.5, FKO 1.2.7, MLO 1.9.2. Catalogue
