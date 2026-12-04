@@ -33,7 +33,25 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on November 30, 2026, 17:55 Pacific (update this section at every handoff)
+## State on December 4, 2026, 07:45 Pacific (update this section at every handoff)
+
+DEC 4, SFMTA DIGITAL CURB PERMISSION: Evangelos relayed the SFMTA's reply to his reuse request (received by Dec 4,
+07:33 Pacific): "There are no restrictions on the use of the Digital Curb data. We'd certainly appreciate attribution,
+but it's technically not required." This removes the blocker in design note O8, section 7 ("Digital Curb only with
+SFMTA permission"). The Digital Curb page (sfmta.com/digital-curb) says the data covers general parking regulations,
+metered parking and rates, and commercial loading (yellow) zones, served through a public Curb Data Specification API
+(documentation at SFMTA.com/DigitalCurb/API; not yet read by this chat). Nothing is loaded yet: the Nov 30 relay said not
+to load it, so loading waits for Evangelos's go. Proposed: load it as a fourth uko:DataSource with the SFMTA's reply as
+its reuse basis and "SFMTA Digital Curb" attribution; give its color-curb zones their paint color; keep the DataSF zones
+and record where the two overlap; the audit chat then reruns test 1 (loading rules on loading-citation segments).
+The audit chat's O8 acceptance results (Nov 30, docs/ontology-audit.md on branch ontology-audit, 157fc52 and 6962020):
+tests 2, 4 and 6 pass; test 1 finds a loading rule on 1,198 of 8,110 loading-citation segments (14.8 percent; the
+non-metered curb gap); test 3 waits for the metered-share denominator; test 5 fails as a history test because the
+city's schedule extract holds current schedules only. The audit chat notes that HANDOFF does not state how meters are
+assigned to the business district: a meter belongs to the tract that contains its point (msnap.geoid); the audit's
+recompute used the zone line instead and got the same median ($4.25) from 1,559 meters against 1,640.
+
+Earlier state, November 30, 2026, 17:55 Pacific:
 
 NOV 30, O8 CURBS (relay from the ontology audit chat, approved by Evangelos at 13:03 Pacific; docs/relay-uko-curbs-o8.md
 and docs/ontology-design-note-o8-curbs.md on branch ontology-audit, commit b2b395f).
