@@ -33,7 +33,20 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on December 4, 2026, 10:50 Pacific (update this section at every handoff)
+## State on December 4, 2026, 11:05 Pacific (update this section at every handoff)
+
+DEC 4, LOAD ORDER (Evangelos 10:41: "Proceed with the order you show"). Step 1 DONE (jobs 287-289, relations/cnn.py):
+gkg.cnn_segment_map (36,461 graph segments -> 14,939 of 16,378 active CNN segments, 92 percent of CNN length; names agree
+on 32,499 of 35,180 named pairs) and gkg.cnn_node_map (7,010 of 7,710 CNN intersections, median 1.9 m). Unmatched:
+mostly service roads; 1,174 primary/secondary segments (likely divided roads more than 10 m from the city centerline).
+Steps 2-6 need ontology terms: docs/design-note-sf-city-datasets-2026-12-04.md lists them with recommendations; waiting
+for Evangelos's approval. Found: uko:hasControlType (UKO 15.7, O2) was never built; the 2024 HIN is already loaded.
+511 token: Evangelos adds FIVEONEONE_API_KEY to ~/.geometis-env himself (instructions sent 10:47).
+STATUS LANE: s200-s299 is used up (last s299). Two empty scripts named s29a-cnnmeta.sh and s300x-cnn.sh were written to
+status-inbox by mistake and could not be removed (no delete permission); they are empty. Main-queue jobs serve as checks
+until Evangelos assigns a new status range (proposed s350-s399; the audit chat uses s300-s349).
+
+Earlier state, December 4, 2026, 10:50 Pacific:
 
 DEC 4, SOURCE CHECK (Evangelos, 10:25 "go"): availability, licence and fields of candidate San Francisco sources,
 nothing loaded (status s294-s299). Report docs/sf-source-check-2026-12-04.md (also Drive GKG FULL). Main findings:
@@ -291,7 +304,7 @@ Earlier state, November 24, 2026, 10:55 Pacific:
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-286; status s200-s299.
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-289; status s200-s299 (exhausted).
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`
