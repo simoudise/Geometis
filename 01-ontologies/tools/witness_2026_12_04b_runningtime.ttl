@@ -1,0 +1,22 @@
+@prefix uko: <urn:urban-kg:> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix w: <urn:witness:2026-12-04b:> .
+
+# Witness for release 2026-12-04b: one stop-to-stop segment of a bus route with a weekday 7-9 median running time.
+w:stopA a uko:BusStop .
+w:stopB a uko:BusStop .
+w:route a uko:BusRoute .
+w:seg a uko:TransitStopSegment ; uko:segmentFromStop w:stopA ; uko:segmentToStop w:stopB ; uko:segmentOfRoute w:route .
+w:src a uko:DataSource .
+w:obs a uko:TransitRunningTimeObservation ;
+    uko:runningTimeOf w:seg ; uko:runningTimeRoute w:route ;
+    sosa:observedProperty uko:VAR_RUNNING_TIME_MEDIAN ; sosa:usedProcedure uko:PROC_OBSERVED_ARRIVALS ;
+    uko:numericValue "94"^^xsd:decimal ; uko:valueUnit "seconds" ;
+    uko:hourBandStart "7"^^xsd:integer ; uko:hourBandEnd "9"^^xsd:integer ; uko:serviceDayType "weekday"^^xsd:string ;
+    uko:observationCount "412"^^xsd:nonNegativeInteger ; uko:valueSource w:src .
+w:obs90 a uko:TransitRunningTimeObservation ;
+    uko:runningTimeOf w:seg ; sosa:observedProperty uko:VAR_RUNNING_TIME_P90 ;
+    uko:numericValue "131"^^xsd:decimal ; uko:hourBandStart "16"^^xsd:integer ; uko:hourBandEnd "24"^^xsd:integer ;
+    uko:serviceDayType "weekend"^^xsd:string .

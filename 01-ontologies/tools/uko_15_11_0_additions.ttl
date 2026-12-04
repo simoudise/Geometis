@@ -1,0 +1,94 @@
+
+###############################################################################
+#    UKO 15.11.0 ADDITIONS (release 2026-12-04b)
+#    Design note of 2026-12-04 on the San Francisco city datasets, item 6a, approved by Evangelos.
+#    Observed transit running times follow the traffic-volume pattern: a measured value on a feature, with a variable.
+###############################################################################
+
+### Stop-to-stop segments of a transit route ###
+
+uko:TransitStopSegment rdf:type owl:Class ;
+    rdfs:subClassOf uko:PublicTransitInfrastructure ;
+    rdfs:label "Transit Stop Segment"@en ;
+    rdfs:comment "The part of a transit route between two consecutive stops, in the direction of travel. Observed running times describe it."@en .
+
+uko:segmentFromStop rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:TransitStopSegment ;
+    rdfs:range uko:TransitStop ;
+    rdfs:label "segment from stop"@en ;
+    rdfs:comment "The stop where the segment starts."@en .
+
+uko:segmentToStop rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:TransitStopSegment ;
+    rdfs:range uko:TransitStop ;
+    rdfs:label "segment to stop"@en ;
+    rdfs:comment "The next stop, where the segment ends."@en .
+
+uko:segmentOfRoute rdf:type owl:ObjectProperty ;
+    rdfs:domain uko:TransitStopSegment ;
+    rdfs:range uko:TransitRoute ;
+    rdfs:label "segment of route"@en ;
+    rdfs:comment "A route whose trips run between the two stops in this order. Several routes can share a segment."@en .
+
+### Observed running times ###
+
+uko:TransitRunningTimeObservation rdf:type owl:Class ;
+    rdfs:subClassOf uko:MeasuredValue ;
+    rdfs:label "Transit Running Time Observation"@en ;
+    rdfs:comment "A running time between two consecutive stops computed from observed arrivals (for example the 511 historic GTFS with observed arrivals), for one hour band and one service-day type over the period given by uko:periodStart and uko:periodEnd. The variable says which statistic of the running times the value is."@en .
+
+uko:runningTimeOf rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:subPropertyOf sosa:hasFeatureOfInterest ;
+    rdfs:domain uko:TransitRunningTimeObservation ;
+    rdfs:range uko:TransitStopSegment ;
+    rdfs:label "running time of"@en .
+
+uko:runningTimeRoute rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:TransitRunningTimeObservation ;
+    rdfs:range uko:TransitRoute ;
+    rdfs:label "running time route"@en ;
+    rdfs:comment "The route whose trips the value summarizes, when the value is computed per route rather than over every route that uses the segment."@en .
+
+uko:TransitTimeVariable rdf:type owl:Class ;
+    rdfs:subClassOf sosa:ObservableProperty ;
+    rdfs:label "Transit Time Variable"@en ;
+    rdfs:comment "What a transit running-time value measures. The individuals are values of sosa:observedProperty."@en .
+
+uko:VAR_RUNNING_TIME_MEDIAN rdf:type owl:NamedIndividual, uko:TransitTimeVariable ;
+    rdfs:label "median observed running time"@en ;
+    rdfs:comment "Median of the observed running times between the two stops, in seconds."@en .
+
+uko:VAR_RUNNING_TIME_P90 rdf:type owl:NamedIndividual, uko:TransitTimeVariable ;
+    rdfs:label "90th percentile of observed running time"@en ;
+    rdfs:comment "90th percentile of the observed running times between the two stops, in seconds. With the median it shows how reliable the segment is."@en .
+
+uko:hourBandStart rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:TransitRunningTimeObservation ;
+    rdfs:range [ rdf:type rdfs:Datatype ; owl:onDatatype xsd:integer ;
+                 owl:withRestrictions ( [ xsd:minInclusive 0 ] [ xsd:maxInclusive 23 ] ) ] ;
+    rdfs:label "hour band start"@en ;
+    rdfs:comment "First hour of the band, local time (0-23). Departures from the first stop at or after this hour count."@en .
+
+uko:hourBandEnd rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:TransitRunningTimeObservation ;
+    rdfs:range [ rdf:type rdfs:Datatype ; owl:onDatatype xsd:integer ;
+                 owl:withRestrictions ( [ xsd:minInclusive 1 ] [ xsd:maxInclusive 24 ] ) ] ;
+    rdfs:label "hour band end"@en ;
+    rdfs:comment "Hour at which the band ends, local time (1-24), exclusive."@en .
+
+uko:serviceDayType rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:TransitRunningTimeObservation ;
+    rdfs:range [ rdf:type rdfs:Datatype ; owl:oneOf ( "weekday"^^xsd:string "weekend"^^xsd:string ) ] ;
+    rdfs:label "service day type"@en ;
+    rdfs:comment "'weekday' (Monday to Friday) or 'weekend' (Saturday and Sunday). Holidays follow the source's service calendar."@en .
+
+uko:observationCount rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:TransitRunningTimeObservation ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "observation count"@en ;
+    rdfs:comment "How many observed stop-to-stop runs the value summarizes."@en .
+
+uko:PROC_OBSERVED_ARRIVALS rdf:type owl:NamedIndividual, uko:EstimationProcedure ;
+    rdfs:label "statistic of running times from observed arrivals"@en ;
+    rdfs:comment "Running time = observed arrival at the next stop minus observed arrival (or departure, where given) at the stop, per trip; the statistic is taken over every trip in the hour band and day type."@en .
+
