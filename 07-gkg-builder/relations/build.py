@@ -35,7 +35,7 @@ TIMS_DIR = Path.home() / "Geometis-mini/tims-incoming"
 GEOFENCES = ["us-ca-contra-costa-5", "us-ca-san-francisco"]
 URN_NS = uuid.UUID("6f1c2a5e-3b7d-4e8a-9c41-0d2b7e5f9a10")
 CODE_VERSION = os.environ.get("GKG_CODE_VERSION", "gkg-full")
-ONTO_VERSION = "UKO 15.10.0 / REO 1.8.7 / MLO 1.9.2 (release 2026-12-04)"
+ONTO_VERSION = "UKO 15.11.0 / TKO 8.6.0 / REO 1.8.9 / MLO 1.9.4 (release 2026-12-04c)"
 
 LANDMARK = ["Museum", "Theater", "ConcertHall", "OperaHouse", "CityHall", "Courthouse", "Library",
             "GovernmentBuilding", "Stadium", "Arena"]
@@ -166,7 +166,7 @@ RELATIONS = [
     ("reo:hasKABCOSeverity", True, False, "crash record to its KABCO level through the SWITRS COLLISION_SEVERITY mapping rows (1 K, 2 A, 3 B, 4 C, 0 O)"),
     # Added Nov 22 (UKO 15.8 / REO 1.8.0, design note O4 O5 incidents). Built by relations/stats_build.py.
     ("uko:hasPlaceStatistic", False, False, "area (tract, city, grid cell) to each of its place statistics"),
-    ("sosa:observedProperty", False, False, "place statistic to its variable (uko:PlaceVariable)"),
+    ("sosa:observedProperty", False, False, "measured value to its variable (place statistic, running time)"),
     ("uko:valueSource", False, False, "measured value, curb zone or curb policy to the data source release it comes from"),
     ("sosa:usedProcedure", False, False, "measured value to its estimation procedure"),
     ("uko:travelMode", False, False, "mode-specific statistic (commute share, jobs reachable) to its mode"),
@@ -208,8 +208,18 @@ RELATIONS = [
     ("uko:hasControlType", False, False, "intersection node to its control type (city signal inventory through the CNN crosswalk)"),
     ("uko:bikewayClass", False, False, "road segment to each California bikeway class on it (city bike network through the CNN crosswalk)"),
     ("uko:workZoneOn", False, False, "work zone to the road segment it occupies"),
-    ("reo:reportedInPlace", True, False, "report located only to a place (NHTSA SGO reports to the City); crash-derived"),
+    ("reo:reportedInPlace", True, False, "report located only to a place: the City (NHTSA, DMV) or the intersection a DMV report names as near; crash-derived"),
     ("reo:avOperator", True, False, "crash report to the operator of the automated vehicle involved; crash-derived"),
+    # release 2026-12-04b/c, design note items 6a and 6b
+    ("uko:segmentFromStop", False, False, "transit stop segment to the stop where it starts (511 observed arrivals)"),
+    ("uko:segmentToStop", False, False, "transit stop segment to the next stop"),
+    ("uko:segmentOfRoute", False, False, "transit stop segment to a route whose trips run it"),
+    ("uko:runningTimeOf", False, False, "running-time value to its transit stop segment"),
+    ("uko:runningTimeRoute", False, False, "running-time value to the route it summarizes"),
+    ("tko:flowOrigin", False, False, "trip flow to the station or tract where its trips start"),
+    ("tko:flowDestination", False, False, "trip flow to the station or tract where its trips end"),
+    ("tko:flowMode", False, False, "trip flow to its uko:TravelMode individual"),
+    ("tko:flowSource", False, False, "trip flow to its data source"),
 ]
 
 DDL = """
@@ -294,11 +304,11 @@ def step_schema():
 
 
 def catalogue_from_ontology(out_dir):
-    """Write relation_type.tsv and class_closure.tsv from UKO 15.10.0 + REO 1.8.7 + MLO 1.9.2 + SOSA (run where rdflib is installed)."""
+    """Write relation_type.tsv and class_closure.tsv from UKO 15.11.0 + TKO 8.6.0 + REO 1.8.9 + MLO 1.9.4 + SOSA (run where rdflib is installed)."""
     import rdflib
     from rdflib.namespace import RDF, RDFS, OWL
     g = rdflib.Graph()
-    for f in ["uko_ontology_v15_10_0.ttl", "reo_ontology_v1_8_7.ttl", "mlo_ontology_v1_9_2.ttl", "external/sosa.ttl"]:
+    for f in ["uko_ontology_v15_11_0.ttl", "tko_ontology_v8_6_0.ttl", "reo_ontology_v1_8_9.ttl", "mlo_ontology_v1_9_4.ttl", "external/sosa.ttl"]:
         g.parse(ONTO / f)
     nm = g.namespace_manager
     q = lambda x: x.n3(nm)

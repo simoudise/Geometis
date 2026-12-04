@@ -81,7 +81,7 @@
 81	reo:onRoadSegment	reo:ReportedTrafficIncident	uko:RoadSegment	True	False		crash record to the road segment stage 4 attached it to (value_m = snap distance)
 82	reo:hasKABCOSeverity	reo:HistoricalIncidentRecord	reo:KABCOSeverity	True	False		crash record to its KABCO level through the SWITRS COLLISION_SEVERITY mapping rows (1 K, 2 A, 3 B, 4 C, 0 O)
 83	uko:hasPlaceStatistic	uko:SpatialEntity	uko:PlaceStatistic	False	False	uko:statisticOf	area (tract, city, grid cell) to each of its place statistics
-84	sosa:observedProperty			False	False		place statistic to its variable (uko:PlaceVariable)
+84	sosa:observedProperty			False	False		measured value to its variable (place statistic, running time)
 85	uko:valueSource	uko:MeasuredValue,uko:CurbZone,uko:CurbPolicy,uko:InstalledCountermeasure,uko:WorkZone	uko:DataSource	False	False		measured value, curb zone or curb policy to the data source release it comes from
 86	sosa:usedProcedure			False	False		measured value to its estimation procedure
 87	uko:travelMode	uko:MeasuredValue	uko:TravelMode	False	False		mode-specific statistic (commute share, jobs reachable) to its mode
@@ -119,5 +119,14 @@
 119	uko:hasControlType	uko:IntersectionNode,uko:Intersection	uko:IntersectionControlType	False	False		intersection node to its control type (city signal inventory through the CNN crosswalk)
 120	uko:bikewayClass	uko:RoadSegment	uko:BikewayClass	False	False		road segment to each California bikeway class on it (city bike network through the CNN crosswalk)
 121	uko:workZoneOn	uko:WorkZone	uko:RoadSegment	False	False		work zone to the road segment it occupies
-122	reo:reportedInPlace	reo:ReportedTrafficIncident	uko:SpatialEntity	True	False		report located only to a place (NHTSA SGO reports to the City); crash-derived
+122	reo:reportedInPlace	reo:ReportedTrafficIncident	uko:SpatialEntity	True	False		report located only to a place: the City (NHTSA, DMV) or the intersection a DMV report names as near; crash-derived
 123	reo:avOperator	reo:ReportedTrafficIncident	uko:Organization	True	False		crash report to the operator of the automated vehicle involved; crash-derived
+124	uko:segmentFromStop	uko:TransitStopSegment	uko:TransitStop	False	False		transit stop segment to the stop where it starts (511 observed arrivals)
+125	uko:segmentToStop	uko:TransitStopSegment	uko:TransitStop	False	False		transit stop segment to the next stop
+126	uko:segmentOfRoute	uko:TransitStopSegment	uko:TransitRoute	False	False		transit stop segment to a route whose trips run it
+127	uko:runningTimeOf	uko:TransitRunningTimeObservation	uko:TransitStopSegment	False	False		running-time value to its transit stop segment
+128	uko:runningTimeRoute	uko:TransitRunningTimeObservation	uko:TransitRoute	False	False		running-time value to the route it summarizes
+129	tko:flowOrigin	tko:TripFlow	uko:GeographicFeature	False	False		trip flow to the station or tract where its trips start
+130	tko:flowDestination	tko:TripFlow	uko:GeographicFeature	False	False		trip flow to the station or tract where its trips end
+131	tko:flowMode	tko:TripFlow	uko:TravelMode	False	False		trip flow to its uko:TravelMode individual
+132	tko:flowSource	tko:TripFlow	uko:DataSource	False	False		trip flow to its data source
