@@ -33,7 +33,42 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on December 4, 2026, 07:45 Pacific (update this section at every handoff)
+## State on December 4, 2026, 08:35 Pacific (update this section at every handoff)
+
+DEC 4, DIGITAL CURB LOADED AND METERED SHARE (Evangelos, 07:37: "yes and yes" to loading the Digital Curb and to the
+denominator). Jobs 280-284; code relations/digitalcurb.py (new) and relations/curbs.py (step f10share; step edges now
+deletes only its own provenance, through curbs.reset_source, so the Digital Curb's edges of the same relations survive).
+- Metered curb share (job 281; variable VAR_METERED_CURB_SHARE, src 'stat:curbshare', 242 values): metered length is
+  6 m per snapped meter (all cap colors, tract = tract containing the meter point); curb length is twice the length of
+  the eligible road segments inside the area. Financial District/South Beach: 31.0 km metered of 93.5 km curb = 33.2
+  percent. 241 tracts: minimum 0, median 3.1 percent, maximum 53.3 percent. Output
+  work/gkg-full/curbs/curbs-f10share-2026-12-04.json.
+- Digital Curb source: the SFMTA map service https://services.sfmta.com/arcgis/rest/services/Parking/digitalcurb/MapServer
+  (layer 1 zones, 354,462 lines; layer 2 zone-policy rows, 960,474; daily updates; custodian named in the layer
+  description: SFMTA Streets Division Data Analytics, DigitalCurb@sfmta.com). The CDS endpoint
+  https://services.sfmta.com/streets/curbs (CDS 1.1.0) serves zones but returned no policies on Dec 4, so the loader
+  reads the map service. Reuse basis: the SFMTA reply above; uko:DataSource urn:urban-kg:DataSource:sfmta-digitalcurb
+  carries it and the SFMTA's own data notes. Outputs that use it say "Source: SFMTA Digital Curb".
+- The Digital Curb records regulation categories, not paint, so no zone has a paint color (as told to Evangelos at 08:12).
+- Loaded (job 284): 351,981 zones (2,481 not snapped within 20 m, in 93 tracts; largest 06075021000 with 149 of 1,503;
+  list in work/gkg-full/curbs/dc/digitalcurb-check-2026-12-04.json); 19,834 policies (one per SFMTA CURB_POLICY_ID;
+  Residential Permit Parking 10,254, General Parking 3,953, Commercial Loading 2,374, General/Passenger Loading 1,402,
+  No Parking 1,231, Special Use 566, Transit Vehicle Loading 47, others 7); 9,902 distinct rules (parking 5,540, goods
+  loading 2,086, passenger loading 1,344, no parking 932); 7,315 zones carry a loading rule. Edges with source "SFMTA
+  Digital Curb ...": curbZoneOnSegment 351,981, hasCurbPolicy 634,220, hasCurbRule 19,713, curbActivity 9,902,
+  curbUserClass 8,673, ruleDayOfWeek 29,334, valueSource 371,815; no domain or range rejection. gkg.edge 73,219,896 rows;
+  database 16 GB; 761 GiB free. Entity kinds dc_curb_zone, dc_curb_policy, dc_curb_rule (src uko:dc_curb_*); the DataSF
+  zones stay. Overlap (same segment and side, at least half the shorter zone): 10,405 Digital Curb zones overlap a DataSF
+  meter zone and 74,570 a DataSF blockface zone; both are kept.
+- Not loaded or not expressed: 121 policies are loading for no named vehicle type (no UKO activity fits; policy kept
+  without a rule); 1,281 policies for vehicle type "passenger" and 60 for car share, valet, patrons, university permit,
+  authorized, bikeshare, bicycle or electric carry no user class; 5 policies have per-minute rates. UKO 15.9.0 GAPS
+  (flag for the audit chat): no term for weeks of the month (street cleaning, 307 policies), days of the month, months,
+  holiday periods, no-return times, excepted user classes, vehicle properties or purposes (910 policies). These values
+  sit in each rule's props.not_in_uko.
+NEXT: the audit chat reruns test 1 (loading rules on loading-citation segments) and runs test 3 (metered share).
+
+Earlier state, December 4, 2026, 07:45 Pacific:
 
 DEC 4, SFMTA DIGITAL CURB PERMISSION: Evangelos relayed the SFMTA's reply to his reuse request (received by Dec 4,
 07:33 Pacific): "There are no restrictions on the use of the Digital Curb data. We'd certainly appreciate attribution,
@@ -234,7 +269,7 @@ Earlier state, November 24, 2026, 10:55 Pacific:
 CURRENT WORK: GeoMetis-GKG, the full geospatial knowledge graph build for San Francisco and the five Contra Costa
 cities (brief from Evangelos, Nov 20). Three steps, each stopping for his approval: (1) relation inventory, (2) feasibility
 and timing, (3) build. Branch `gkg-full`, made from `a2-stage1-loader` at 9f9ee50. GeoMetis 1 has stopped; this work
-has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-279; status s200-s283.
+has the Mac mini. Job numbers for this work: main queue 200-299, status lane s200-s299. Used so far: main 200-284; status s200-s292.
 
 Step 1 (done, awaiting Evangelos's approval): inventory of all 285 object properties in UKO 15.5, TKO 8.4, MLO 1.7,
 REO 1.6.1 and FKO 1.2.1. Code: `07-gkg-builder/relations/dump_object_properties.py` and `classify_inventory.py`

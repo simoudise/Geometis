@@ -37,7 +37,11 @@ Parameters this loader sets (recorded in the check report, not in the relay):
   Neighborhood "Financial District/South Beach" (sevw-6tgi; Evangelos, 2026-11-30 17:45). The median weekday noon
   rate uses priced general-parking rules (ACT_PARKING with a rate) of policies in force on the run date, one value per
   meter and weekday (Monday to Friday) at 12:00; loading meters are left out because their price is not a parking
-  price. The metered curb share waits for Evangelos's choice of denominator.
+  price.
+- Metered curb share (step f10share; denominator approved by Evangelos, 2026-12-04 07:37): metered curb length (6 m
+  per snapped meter, every cap color, assigned to the tract that contains the meter point) divided by total curb
+  length, taken as twice the length of the eligible road segments inside the area (both sides of every street;
+  segments split at tract boundaries).
 Distances in EPSG:3310 (California Albers).
 """
 import hashlib, json, re, sys, time, urllib.parse, urllib.request
@@ -552,13 +556,22 @@ CURB_REL = ["uko:curbZoneOnSegment", "uko:curbColor", "uko:hasCurbPolicy", "uko:
             "uko:curbActivity", "uko:curbUserClass", "uko:ruleDayOfWeek"]
 
 
+def reset_source(curie, source, method):
+    """Delete only the edges and provenance row of one (relation, source, method), so that other loaders' edges of the
+    same relation (for example the SFMTA Digital Curb's) survive a rebuild."""
+    r = B.rid(curie)
+    X("delete from gkg.edge where pid in (select pid from gkg.provenance where rid=%(r)s and source=%(s)s and method=%(m)s)",
+      {"r": r, "s": source, "m": method})
+    X("delete from gkg.provenance where rid=%(r)s and source=%(s)s and method=%(m)s", {"r": r, "s": source, "m": method})
+    for k in [k for k in B._pid if k == (curie, source, method)]:
+        del B._pid[k]
+
+
 def step_edges():
-    for c in CURB_REL:
-        B.reset(c)
-    curb = f"(select eid from gkg.entity where geofence_id='{G}' and src in ('uko:curb_zone','uko:curb_policy'))"
-    X(f"delete from gkg.edge where rid=%(r)s and subj in {curb}", {"r": B.rid("uko:valueSource")})
     src = "DataSF hi6h-neyh, 8vzz-qzz9, qq7v-hds4 (PDDL 1.0)"
     meth = "curb zones, meters, policies and rules (relations/curbs.py)"
+    for c in CURB_REL + ["uko:valueSource"]:
+        reset_source(c, src, meth)
     a = f"gkg.aux_entity a join gkg.entity s on s.geofence_id=a.geofence_id and s.urn=a.urn"
     e = lambda col: f"join gkg.entity o on o.geofence_id='{G}' and o.urn={col}"
     edges("uko:curbZoneOnSegment", src, meth, f"""select s.eid, o.eid, null::real from {a} {e("a.props->>'segment'")}
@@ -719,7 +732,53 @@ def step_f10():
         district_meters=dist[2], tract_values=out["tracts_with_value"])
 
 
-STEPS = {"f10": step_f10, "schema": step_schema, "individuals": step_individuals, "download": step_download, "snap": step_snap,
+def step_f10share():
+    """Factor 10, share of curb length that is metered, per tract and for the business district."""
+    from relations import stats_build as S
+    X(f"drop table if exists {W}.tract_curb")
+    X(f"""create table {W}.tract_curb as
+          select t.geoid, sum(ST_Length(ST_Intersection(s.g, t.g))) * 2 curb_m
+          from {W}.segs s join (select geoid, ST_Transform(geom, 3310) g from gkg.census_tract
+                                where geofence_id='{G}' and geoid like '06075%%') t on ST_Intersects(s.g, t.g)
+          group by 1""")
+    met = {g: float(v) for g, v in Q(f"select geoid, count(*) * {SPACE_M} from {W}.msnap where seg is not null and geoid is not null group by 1")}
+    curb = {g: float(v) for g, v in Q(f"select geoid, curb_m from {W}.tract_curb")}
+    district = [g for g, n in Q(f"select geoid, nbhd from {W}.tract_nbhd") if n == NBHD]
+    nb = Q("""select e.eid from gkg.aux_entity a join gkg.entity e using (geofence_id, urn)
+              where a.geofence_id=%(g)s and a.kind='neighborhood' and a.name=%(n)s and a.urn like '%%datasf-j2bu-swwd%%'""",
+           {"g": G, "n": NBHD})
+    tract_eid = dict(Q("""select t.geoid, e.eid from gkg.census_tract t join gkg.entity e on e.geofence_id=t.geofence_id
+                          and e.urn=t.urn where t.geofence_id=%(g)s""", {"g": G}))
+    X("delete from gkg.edge where subj in (select eid from gkg.entity where src='stat:curbshare') "
+      "or obj in (select eid from gkg.entity where src='stat:curbshare')")
+    S.drop_src("stat:curbshare")
+    src = S.eid(f"{U}DataSource:datasf-8vzz-qzz9")
+    base = dict(cls="uko:PlaceStatistic", variable="VAR_METERED_CURB_SHARE", unit="share 0-1", p0=TODAY, p1=TODAY, source=src)
+    vals = []
+    for geoid, c in curb.items():
+        if geoid in tract_eid and c > 0:
+            m = met.get(geoid, 0.0)
+            vals.append(dict(base, feature=tract_eid[geoid], urn=S.murn("PlaceStatistic", G, geoid, "meteredshare", TODAY),
+                             value=m / c, table=f"8vzz-qzz9; {m:.0f} m metered (6 m per meter) / {c:.0f} m curb (2 x eligible street length)"))
+    dm, dc = sum(met.get(g, 0.0) for g in district), sum(curb.get(g, 0.0) for g in district)
+    vals.append(dict(base, feature=nb[0][0], urn=S.murn("PlaceStatistic", G, "fidi-south-beach-tracts", "meteredshare", TODAY),
+                     value=dm / dc, table=f"8vzz-qzz9; tracts of Analysis Neighborhood {NBHD} (sevw-6tgi); {dm:.0f} m metered / {dc:.0f} m curb"))
+    S.add_values("place_statistic", "stat:curbshare", vals)
+    mine = "(select eid from gkg.entity where src='stat:curbshare')"
+    sm = ("DataSF 8vzz-qzz9, sevw-6tgi (PDDL 1.0)", "factor 10 metered curb share (relations/curbs.py f10share)")
+    edges("uko:hasPlaceStatistic", *sm, f"select feature_eid, eid, null::real from gkg.measured_value where eid in {mine}")
+    edges("sosa:observedProperty", *sm, f"""select v.eid, i.eid, null::real from gkg.measured_value v join gkg.entity i
+          on i.geofence_id='{G}' and i.urn='urn:urban-kg:'||v.variable where v.eid in {mine}""")
+    edges("uko:valueSource", *sm, f"select eid, source_eid, null::real from gkg.measured_value where eid in {mine}")
+    sh = sorted(v["value"] for v in vals[:-1])
+    out = dict(reference_date=TODAY, district=dict(metered_m=dm, curb_m=dc, share=dm / dc), tracts=len(vals) - 1,
+               tract_share_min=sh[0], tract_share_median=sh[len(sh) // 2], tract_share_max=sh[-1],
+               tracts_over_1=[v["table"] for v in vals[:-1] if v["value"] > 1])
+    json.dump(out, open(f"curbs-f10share-{TODAY}.json", "w"), indent=1, default=str)
+    log(step="f10share", **{k: v for k, v in out.items() if k != "tracts_over_1"}, tracts_over_1=len(out["tracts_over_1"]))
+
+
+STEPS = {"f10share": step_f10share, "f10": step_f10, "schema": step_schema, "individuals": step_individuals, "download": step_download, "snap": step_snap,
          "load": step_load, "edges": step_edges, "check": step_check}
 
 if __name__ == "__main__":
