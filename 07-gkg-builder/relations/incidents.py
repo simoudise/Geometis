@@ -345,11 +345,12 @@ def step_load():
 def step_edges():
     """reo:countCategory, reo:countPlace, reo:recordOrigin, reo:countDayOfWeek, uko:valueSource and sosa:usedProcedure."""
     sub = "(select eid from gkg.measured_value where kind='incident_count')"
-    for c in ["reo:countCategory", "reo:countPlace", "reo:recordOrigin", "reo:countDayOfWeek"]:
-        B.reset(c)                                  # these four relations hold incident counts only
-    for c in ["uko:valueSource", "sosa:usedProcedure"]:  # shared relations: remove only the incident counts' edges
-        X(f"delete from gkg.edge where rid=%(r)s and subj in {sub}", {"r": B.rid(c)})
     src, meth = "DataSF wg3w-h783, 2zdj-bwza, ab4h-6ztd (PDDL 1.0)", "monthly incident counts (relations/incidents.py)"
+    # Dec 4: the count relations are shared with relations/citydata.py (camera and 311 counts), so remove only this
+    # loader's edges (by provenance) instead of resetting the relations.
+    from relations import curbs as C
+    for c in ["reo:countCategory", "reo:countPlace", "reo:recordOrigin", "reo:countDayOfWeek", "uko:valueSource", "sosa:usedProcedure"]:
+        C.reset_source(c, src, meth)
     j = f"join gkg.entity i on i.geofence_id='{G}' and i.urn="
     edges("reo:countCategory", src, meth, f"""select v.eid, i.eid, null::real from gkg.measured_value v
           {j}'urn:route-event-kg:'||substr(v.category, 5) where v.kind='incident_count'""")
