@@ -29,7 +29,9 @@ Mapping (the layer 2 description defines every field; it follows the Curb Data S
 - Days from DAYS_OF_WEEK (ISO numbering, Monday 1). Times from TIME_OF_DAY_START and TIME_OF_DAY_END; "23:59" means the
   end of the day and becomes "24:00". RATE is in cents; hourlyRateUSD is set when RATE_UNIT is hour. MAX_STAY is
   converted to minutes.
-- Fields UKO 15.9.0 cannot express stay in the rule's properties and are counted in the check: DAYS_OF_MONTH, MONTHS,
+- Rules limited to certain weeks of the month, days of the month or months (street cleaning) are not loaded: the
+  policy stays without a rule until UKO has terms for those limits (Evangelos, 2026-12-04 08:54).
+- Other fields UKO 15.9.0 cannot express stay in the rule's properties and are counted in the check: DAYS_OF_MONTH, MONTHS,
   WEEKS_OF_MONTH (street cleaning), DESIGNATED_PERIOD and its exception (holidays), NO_RETURN, VEHICLE_TYPE_EXCEPT,
   VEHICLE_PROPERTY, PURPOSE, rates per unit other than an hour.
 - The DataSF zones from relations/curbs.py stay. The check reports how many Digital Curb zones overlap a DataSF zone on
@@ -201,6 +203,11 @@ def _rule(row):
         users = [USERMAP[veh]]
     else:
         notes.append(f"vehicle type without class: {veh}")
+    held = [k.lower() for k in ("WEEKS_OF_MONTH", "DAYS_OF_MONTH", "MONTHS") if p[k] not in (None, "", "None", "[]")]
+    if held:
+        # Evangelos, 2026-12-04 08:54: take these rules out until UKO can say which weeks, days or months they apply;
+        # stored without that limit they would claim to apply every week. The policy stays, without a rule.
+        return None, ["held back until UKO has a term: " + "+".join(held)]
     days = sorted({DOW[d] for d in re.findall(r"[a-z]{3}", (p["DAYS_OF_WEEK"] or "").lower()) if d in DOW})
     s, e = _time(p["TIME_OF_DAY_START"]), _time(p["TIME_OF_DAY_END"])
     if not days or not s or not e:
