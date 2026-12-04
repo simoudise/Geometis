@@ -33,7 +33,42 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on December 4, 2026, 13:15 Pacific (update this section at every handoff)
+## State on December 4, 2026, 15:15 Pacific (update this section at every handoff)
+
+DEC 4, 14:56 DECISIONS (Evangelos): (1) main-queue range 400-449 for this chat; (2) DMV and NHTSA records of the same
+crash are NOT linked; (3) DMV crashes away from an intersection go "where ever you suggest"; (4) trip flows in TKO;
+(5) load Bay Wheels.
+- DMV placement (job 400): a crash the form does not mark as at an intersection, but whose street and cross street meet
+  at exactly one mapped CNN node, attaches to that node through reo:reportedInPlace (not atIntersectionNode),
+  locationPrecision 'near intersection'. Result: 190 at an intersection, 265 near one, 224 at city level.
+- Release 2026-12-04c (commit 55f9bca; tools/make_release_2026_12_04c.py, tools/tko_8_6_0_additions.ttl): TKO 8.6.0
+  adds tko:TripFlow (a tko:TemporalTripAggregate) with flowOrigin, flowDestination (uko:GeographicFeature),
+  flowMode (uko:TravelMode), flowSource, flowPeriodStart/End, flowHourStart 0-23, flowHourEnd 1-24, flowDayType
+  ('weekday', 'weekend', 'all days'); count in tko:tripCount. FKO 1.2.9, MLO 1.9.4, REO 1.8.9 import alignment; UKO
+  stays 15.11.0. check_stack 0; HermiT consistent with all witnesses; negative controls inconsistent.
+- Builder pinned to 2026-12-04c (gkg/config.py; build.py ONTO_VERSION; the catalogue now also parses TKO, so the
+  closure has 4,095 rows). Relations 124-132: segmentFromStop, segmentToStop, segmentOfRoute, runningTimeOf,
+  runningTimeRoute, flowOrigin, flowDestination, flowMode, flowSource. Job 402 loaded the catalogue.
+- 511 download (job 401): ~/geometis-data/gkg/public/2026-12-04-511/2026-10-so.zip (624 MB; 3.5 GB unzipped;
+  stop_observations.txt 26.6 million rows, SF 10.1 million). October chosen because November holds Thanksgiving week.
+- Observed Muni running times (job 402, relations/transit_rt.py): rules in the docstring (hour bands 0-6, 6-9, 9-15,
+  15-19, 19-24; weekday/weekend by service date; 1-1,800 s; at least 5 runs; stops matched to graph SFMTA stops
+  within 30 m). 9.72 million stop-to-stop runs, 9.53 million kept; stops 3,182 of 3,240 mapped (median 0.3 m; the
+  511 stop id is '1' + the SFMTA stop_id for 3,130); routes 65 of 68 (30X, FBUS and L are not in the 2024 graph
+  feed). 3,565 uko:TransitStopSegment entities; 77,814 values (median and 90th percentile, 38,907 each; kind
+  'transit_running_time'); 1,098 groups left out for an unmapped stop. No domain or range rejection. Outputs that
+  use these values must say "data provided by 511.org".
+- Bay Wheels trip flows (job 403, relations/baywheels.py): October 2026 file (677,900 trips, whole system). 398 of 655
+  Bay Wheels stations map to a graph GBFS station (median 0 m; the unmapped ones are mostly outside San Francisco).
+  Station-to-station flows 164,584 (412,118 trips); tract-to-tract flows for the rest 41,366 (193,250 trips);
+  72,532 trips left out (an end outside San Francisco or no coordinates). Same hour bands; weekday/weekend. ride_id
+  and member/casual are not read; the trip table is dropped. No domain or range rejection. Licence conditions in
+  the uko:DataSource row (non-commercial publication, termination at will).
+- gkg.edge 81,624,672; 748 GiB free.
+NEXT: taxi trips as aggregates (step 6b, approved in the design note); CPUC AV reports (6c: read the files first);
+merge the two Uber organization spellings. Main queue: last job 403. Status lane: last s361.
+
+Earlier state, December 4, 2026, 13:15 Pacific:
 
 DEC 4 AFTERNOON.
 - NHTSA records (job 296): design note 5a said monthly counts on the City by crash partner; job 296 loaded one record per
