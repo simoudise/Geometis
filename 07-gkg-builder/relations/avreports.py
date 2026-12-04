@@ -19,7 +19,10 @@ Rules:
   src 'reo:av_crash_report' so that queries about human-driven crashes (src of the TIMS records) can exclude them.
 - Not stored: VIN, serial number, narrative text.
 The California DMV OL 316 reports are not loaded here: the DMV collision-report page returned HTTP 404 to the Mac mini on
-2026-12-04, and the NHTSA reports already carry coordinates.
+2026-12-04.
+DEVIATION from the approved design note (step 5a): the note says NHTSA reports load as monthly counts on the City entity
+by crash partner. This loader stores one record per crash instead (job 296). Raised with Evangelos on 2026-12-04; keep
+or convert per his decision.
 """
 import csv, io, json, re, sys, time, urllib.request
 from datetime import date
