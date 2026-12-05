@@ -33,7 +33,27 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on December 4, 2026, 16:55 Pacific (update this section at every handoff)
+## State on December 4, 2026, 17:20 Pacific (update this section at every handoff)
+
+DEC 4, 17:09 (Evangelos): yes to audit items O13 and O14; apply the audit chat's recommendation on Waymo's
+contradictory CPUC file. The audit chat (docs/ontology-audit.md, commit c38a17c on branch ontology-audit) logged O13,
+O14 and gap (c) (operator link, to be designed in O9).
+- Release 2026-12-04e (commit e4f4d1f): UKO 15.12.0 adds uko:SourcedRecord to the domain of uko:valueSource (UKO cannot
+  name REO classes) and tightens uko:CalendarDate's pattern to [0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]);
+  REO 1.8.11 states reo:ReportedTrafficIncident rdfs:subClassOf uko:SourcedRecord; TKO 8.6.1, FKO 1.2.10, MLO 1.9.5
+  import alignment. tools/check_stack.py gains --data files and a calendar check (rejects dates such as February 30;
+  dates the builder keeps in PostgreSQL date columns are already calendar-checked by PostgreSQL). check_stack 0 problems
+  with all witnesses as --data; HermiT consistent with all witnesses; a month-13 date is now inconsistent.
+- Job 410: builder pinned to 2026-12-04e (catalogue 132 relations, 4,101 closure rows); uko:valueSource edges for the
+  1,169 NHTSA records and the 679 DMV records (dmvreports.py now builds them); no domain or range rejection. CPUC:
+  the 390 counts from Waymo's deployment file for Sep-Nov 2024 keep the reported values and carry quality_note and
+  exclude_from_rates true (props of the aux_entity rows); the DataSource note says so. Crash-prediction view
+  66,044,825 rows (unchanged); gkg.edge 82,550,282; 745 GiB free.
+- READY for the audit chat's three read-only checks (Evangelos decides): leak check against the corrected view;
+  every NHTSA, DMV and CPUC collision value crash-derived; record origins of the 311 and camera counts.
+Main queue: last job 410. Nothing is running or queued.
+
+Earlier state, December 4, 2026, 16:55 Pacific:
 
 - Job 409: the DMV loader merges the two Uber spellings ("UATC, LLC (Uber)", 3 records; one organization entity).
   Load order steps 1-6 are complete. Open: tell the audit chat (through Evangelos) about releases 2026-12-04b/c/d and the
