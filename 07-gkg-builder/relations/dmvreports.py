@@ -190,7 +190,7 @@ def step_load(path):
 
 
 def step_edges(path=None):
-    rels = ["reo:atIntersectionNode", "reo:reportedInPlace", "reo:recordOrigin", "reo:avOperator"]
+    rels = ["reo:atIntersectionNode", "reo:reportedInPlace", "reo:recordOrigin", "reo:avOperator", "uko:valueSource"]
     for c in rels:
         C.reset_source(c, EDGE_SRC, EDGE_METH)
     sm = (EDGE_SRC, EDGE_METH)
@@ -204,6 +204,9 @@ def step_edges(path=None):
           and o.urn='{R}ORIGIN_DMV_OL316'""")
     edges("reo:avOperator", *sm, f"""select s.eid, o.eid, null::real from {W}.rec x {e} join gkg.entity o on o.geofence_id='{G}'
           and o.urn=x.operator""")
+    # O13 (release 2026-12-04e): reported incidents may name their data source.
+    edges("uko:valueSource", *sm, f"""select s.eid, d.eid, null::real from {W}.rec x {e} join gkg.entity d on d.geofence_id='{G}'
+          and d.urn='{SRC_URN}'""")
     removed = {}
     for c in rels:
         r = B.rid(c)

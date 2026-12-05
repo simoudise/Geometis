@@ -159,6 +159,7 @@ reo:HighWindEvent	reo:RouteEvent
 reo:HighWindEvent	reo:WeatherEvent
 reo:HistoricalIncidentRecord	reo:HistoricalIncidentRecord
 reo:HistoricalIncidentRecord	reo:ReportedTrafficIncident
+reo:HistoricalIncidentRecord	uko:SourcedRecord
 reo:IceFormationEvent	reo:Event
 reo:IceFormationEvent	reo:IceFormationEvent
 reo:IceFormationEvent	reo:RouteEvent
@@ -204,6 +205,7 @@ reo:NonCollisionCategory	reo:NonCollisionCategory
 reo:NonCollisionCategory	sosa:ObservableProperty
 reo:NonCollisionIncident	reo:NonCollisionIncident
 reo:NonCollisionIncident	reo:ReportedTrafficIncident
+reo:NonCollisionIncident	uko:SourcedRecord
 reo:ObjectOnRoadwayEvent	reo:Event
 reo:ObjectOnRoadwayEvent	reo:ObjectOnRoadwayEvent
 reo:ObjectOnRoadwayEvent	reo:RoadHazardEvent
@@ -246,6 +248,7 @@ reo:ReducedVisibilityEvent	reo:ReducedVisibilityEvent
 reo:ReducedVisibilityEvent	reo:RouteEvent
 reo:ReducedVisibilityEvent	reo:WeatherEvent
 reo:ReportedTrafficIncident	reo:ReportedTrafficIncident
+reo:ReportedTrafficIncident	uko:SourcedRecord
 reo:RoadClosureEvent	reo:Event
 reo:RoadClosureEvent	reo:RoadClosureEvent
 reo:RoadClosureEvent	reo:RouteEvent
@@ -3580,6 +3583,7 @@ uko:SingleFamilyHome	uko:PointOfInterest
 uko:SingleFamilyHome	uko:ResidentialBuilding
 uko:SingleFamilyHome	uko:SingleFamilyHome
 uko:SingleFamilyHome	uko:SpatialEntity
+uko:SourcedRecord	uko:SourcedRecord
 uko:Spa	geo:Feature
 uko:Spa	uko:Building
 uko:Spa	uko:GeographicFeature

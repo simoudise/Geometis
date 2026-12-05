@@ -82,7 +82,7 @@
 82	reo:hasKABCOSeverity	reo:HistoricalIncidentRecord	reo:KABCOSeverity	True	False		crash record to its KABCO level through the SWITRS COLLISION_SEVERITY mapping rows (1 K, 2 A, 3 B, 4 C, 0 O)
 83	uko:hasPlaceStatistic	uko:SpatialEntity	uko:PlaceStatistic	False	False	uko:statisticOf	area (tract, city, grid cell) to each of its place statistics
 84	sosa:observedProperty			False	False		measured value to its variable (place statistic, running time)
-85	uko:valueSource	uko:MeasuredValue,uko:CurbZone,uko:CurbPolicy,uko:InstalledCountermeasure,uko:WorkZone	uko:DataSource	False	False		measured value, curb zone or curb policy to the data source release it comes from
+85	uko:valueSource	uko:MeasuredValue,uko:CurbZone,uko:CurbPolicy,uko:InstalledCountermeasure,uko:WorkZone,uko:SourcedRecord	uko:DataSource	False	False		measured value, curb zone or curb policy to the data source release it comes from
 86	sosa:usedProcedure			False	False		measured value to its estimation procedure
 87	uko:travelMode	uko:MeasuredValue	uko:TravelMode	False	False		mode-specific statistic (commute share, jobs reachable) to its mode
 88	uko:fingerprintOf	uko:Fingerprint	uko:SpatialEntity	False	False		fingerprint to the area it describes

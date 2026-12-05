@@ -22,6 +22,9 @@ Rules (set by this loader):
 - One reo:IncidentCount per carrier, program, operation, period, place and category (reo:CC_AV_COLLISION from
   CollisionsAll, reo:CC_AV_COLLISION_PUDO from CollisionsPUDO), zero counts included (a zero row means the carrier
   reported the tract and had no collision there). Blank or redacted counts are counted and left out.
+- Waymo's deployment file for September-November 2024 reports 0 collisions in total but 17 during pickup or drop-off;
+  the counts keep the reported values, carry quality_note and exclude_from_rates true (audit chat recommendation,
+  applied at Evangelos's request on 2026-12-04 17:09) until the CPUC or Waymo explains them.
 - Every count is crash-derived (measured_value.crash_derived true); gkg.edge_for_crash_prediction leaves every
   reo:IncidentCount out by class.
 """
@@ -131,7 +134,9 @@ def step_load():
                         "licence": "public records of the California Public Utilities Commission",
                         "sourceQualityNote": "Counts as the carriers report them; carriers redact fields they claim as "
                                              "confidential; older files use 2010 census tracts; file Year/Quarter columns "
-                                             "give the filing quarter in older files."})})
+                                             "give the filing quarter in older files. Waymo deployment Sep-Nov 2024: "
+                                             "0 collisions in total but 17 during pickup or drop-off (source inconsistency; "
+                                             "counts flagged exclude_from_rates)."})})
     C.ent(SRC_URN, "uko:DataSource", "aux:data_source")
     for i, cls in (("CC_AV_COLLISION", "reo:CollisionCountCategory"), ("CC_AV_COLLISION_PUDO", "reo:CollisionCountCategory"),
                    ("ORIGIN_CPUC_AV_REPORT", "reo:RecordOrigin"), ("PROC_CARRIER_REPORTED_COUNT", "uko:EstimationProcedure")):
@@ -152,7 +157,11 @@ def step_load():
     X(f"insert into gkg.entity (urn, geofence_id, uko_class, src) select urn, '{G}', 'reo:IncidentCount', '{SRC}' from {W}.v")
     X(f"""insert into gkg.aux_entity (geofence_id, urn, uko_class, kind, name, props, geom)
           select '{G}', urn, 'reo:IncidentCount', '{KIND}', carrier, jsonb_build_object('carrier', carrier, 'tcpid', tcpid,
-                 'program', program, 'operation', operation, 'tract_reported', tract, 'archive', archive, 'file', file), null from {W}.v""")
+                 'program', program, 'operation', operation, 'tract_reported', tract, 'archive', archive, 'file', file)
+                 || case when carrier='Waymo LLC' and program='deployment' and period_start='2024-09-01' then jsonb_build_object(
+                    'quality_note', 'Source inconsistency: this file reports 0 collisions in total but 17 during pickup or drop-off '
+                    'in San Francisco; values kept as reported; leave this period out of rate calculations until the CPUC or '
+                    'Waymo explains it.', 'exclude_from_rates', true) else '{{}}'::jsonb end, null from {W}.v""")
     X(f"""insert into gkg.measured_value (eid, kind, feature_eid, variable, value, unit, period_start, period_end, procedure,
           source_table, source_eid, crash_derived, category, origin, location_precision)
           select e.eid, '{KIND}', v.place, 'reo:'||v.cat, v.n, 'collisions', v.period_start, v.period_end, 'reo:PROC_CARRIER_REPORTED_COUNT',
