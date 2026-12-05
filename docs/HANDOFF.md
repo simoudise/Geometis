@@ -33,7 +33,26 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on December 4, 2026, 15:15 Pacific (update this section at every handoff)
+## State on December 4, 2026, 16:10 Pacific (update this section at every handoff)
+
+- Taxi trip flows (job 404, relations/taxi.py): DataSF m8hk-2ipk (PDDL), period 2023-06-01 to 2024-05-31 (last twelve
+  complete months). The download requested only start time and pickup/drop-off coordinates ($select); driver id and
+  vehicle placard were never requested. 2,897,586 trips; 1,926,593 with both ends in San Francisco tracts; 218,353
+  tract-to-tract tko:TripFlow entities (src 'tko:trip_flow_taxi', mode uko:MODE_TAXI; same hour bands and day types).
+  Pickup outside the city or missing 771,469; drop-off 574,665. Coordinates are truncated to 3 decimals by SFMTA.
+  Trip table dropped. No domain or range rejection. gkg.edge 82,498,084; 746 GiB free.
+- CPUC AV quarterly reports (item 6c, read only, nothing loaded): Waymo Deployment 2026Q2 archive
+  (~/geometis-data/gkg/public/2026-12-04-cpuc/waymo-deployment-2026q2.zip, 64 MB; 2.7 GB unzipped). Trip-level file:
+  dates, tracts, ZIPs, VIN and mileage are "Redacted". Monthly_Tract (trips starting and ending per tract): every one
+  of the 723 San Francisco rows is redacted. Incidents_Location (per tract and quarter: CollisionsAll, CollisionsPUDO;
+  PUDOTravelLane redacted): NOT redacted; San Francisco Q2 2026: 142 collisions in 82 of 241 tracts, 33 during pickup or
+  drop-off (297 collisions in all tracts). Month file: statewide monthly totals (trips, VMT, passengers). Loading the
+  tract collision counts needs REO terms (a CPUC record origin; categories for AV collision and AV collision during
+  pickup/drop-off) and Evangelos's approval; they are crash-derived.
+NEXT: Evangelos's decision on the CPUC tract collision counts; merge the two Uber organization spellings. Main queue:
+last job 404. Status lane: last s366.
+
+Earlier state, December 4, 2026, 15:15 Pacific:
 
 DEC 4, 14:56 DECISIONS (Evangelos): (1) main-queue range 400-449 for this chat; (2) DMV and NHTSA records of the same
 crash are NOT linked; (3) DMV crashes away from an intersection go "where ever you suggest"; (4) trip flows in TKO;
