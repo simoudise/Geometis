@@ -168,3 +168,20 @@ New ontology gaps (O8 follow-ups, not yet designed). UKO 15.9.0 cannot express t
 The build chat kept the following in rule properties, outside the ontology: user classes such as passenger vehicle and car share, holiday exceptions, excepted vehicle classes, and rule purposes (O8c).
 
 Acceptance test 1 (loading rules on segments with loading-zone citations) and test 3 (metered curb share) wait for Evangelos's go-ahead. Catalog rows T3-8 and F10 stay unchanged until those tests run.
+
+## Build chat status, December 4, 2026, 16:55 Pacific (relayed by Evangelos; no tests requested)
+
+Recorded from HANDOFF.md on gkg-full (commit 2b42404):
+- **Crash-prediction view leak, now fixed.** From job 292 to job 408, about 6.4 million edges from 311 counts, camera counts and the NHTSA and DMV crash records reached gkg.edge_for_crash_prediction, because the view excluded incident entities by a fixed list of source labels. The view now excludes by class (reo:IncidentCount, reo:ReportedTrafficIncident and their subclasses): 72,444,032 rows down to 66,044,825. Exports taken from the view between those jobs must be redone. The audit chat took no exports from the view. The audit's leak check of November 30 (s305 to s307) passed under the old view and predates job 292.
+- **Releases:** UKO 15.10.0 and 15.11.0, REO 1.8.7 to 1.8.10, TKO 8.6.0, MLO 1.9.4; HermiT consistent with witnesses for each; catalogue 132 relations.
+- **New San Francisco data:** countermeasures, speed limits, signals, bikeways, pavement, work zones, camera and 311 counts; NHTSA automated-vehicle crash records (1,169, city level); DMV OL 316 reports (679; 455 at or near an intersection); Muni running times (October 2026); Bay Wheels and taxi trip flows (aggregates); CPUC automated-vehicle collision counts per tract and period (10,070).
+
+**Gaps reported by the build chat, with the audit chat's assessment:**
+- (a) uko:valueSource's domain excludes reo:HistoricalIncidentRecord, so 1,169 NHTSA source links were dropped. Ontology fix: widen the domain to reo:ReportedTrafficIncident. Recorded as O13.
+- (b) uko:CalendarDate is a lexical pattern only, so "2026-13-01" passes. A pattern can restrict months to 01 to 12 and days to 01 to 31, but it cannot reject dates such as February 30. Recommended: tighten the pattern and add a calendar check to check_stack. Recorded as O14.
+- (c) No relation links an incident count to the automated-vehicle operator; the CPUC loader keeps the carrier as a property. This belongs in the O9 design (automated-vehicle service areas), which needs an operator class anyway.
+- (d) Waymo's CPUC file for September to November 2024 reports 17 pickup or drop-off collisions but 0 collisions in total. This is a source error, not a loader error. Recommended: keep the values as reported, attach a quality note to that record, and exclude that period from any rate calculation until the CPUC or Waymo explains it.
+
+**Audit checks to run when Evangelos allows** (not run): the class-based leak check against the new view; that every NHTSA, DMV and CPUC collision value carries the crash-derived flag; that 311 and camera counts carry the right record origins.
+
+The automated-vehicle incident layer recorded as a data gap on November 30 now has sources, but all of them report collisions, so they are crash-derived. Non-collision automated-vehicle incidents still have no source.
