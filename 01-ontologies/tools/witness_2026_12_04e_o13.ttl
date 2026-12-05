@@ -1,0 +1,7 @@
+# Synthetic witness for release 2026-12-04e (no real data): a crash record names its data source (O13).
+@prefix uko: <urn:urban-kg:> .
+@prefix reo: <urn:route-event-kg:> .
+@prefix w: <urn:witness:2026-12-04e:> .
+w:src a uko:DataSource .
+w:rec a reo:HistoricalIncidentRecord ; uko:valueSource w:src .
+w:cm a uko:InstalledCountermeasure ; uko:installDate "2024-02-29" .

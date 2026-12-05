@@ -1,0 +1,9 @@
+
+###############################################################################
+#    UKO 15.12.0 ADDITIONS (release 2026-12-04e)
+#    Audit item O13 (ontology audit chat, 2026-12-04; approved by Evangelos at 17:09).
+###############################################################################
+
+uko:SourcedRecord rdf:type owl:Class ;
+    rdfs:label "Sourced Record"@en ;
+    rdfs:comment "A record that one data source release supplies, such as a reported incident. It exists so that uko:valueSource can describe classes of companion ontologies that UKO cannot import: REO states reo:ReportedTrafficIncident rdfs:subClassOf uko:SourcedRecord."@en .

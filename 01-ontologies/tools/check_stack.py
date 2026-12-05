@@ -1,8 +1,12 @@
 """Consistency checks across the ontology stack (no reasoner).
 
-Usage: python tools/check_stack.py uko.ttl tko.ttl mlo.ttl reo.ttl fko.ttl [--ext external/sosa.ttl ...]
+Usage: python tools/check_stack.py uko.ttl tko.ttl mlo.ttl reo.ttl fko.ttl [--ext external/sosa.ttl ...] [--data w.ttl ...]
 Files after --ext are external modules (for example SOSA): they count as declared terms and satisfy imports of
-their ontology IRI, but their own terms are not checked.
+their ontology IRI, but their own terms are not checked. Files after --data (witnesses, exported instance data) are
+checked only by the calendar check.
+Calendar check (audit item O14, 2026-12-04): every value of a property whose range is uko:CalendarDate must be a real
+date (YYYY-MM-DD that exists in the Gregorian calendar); the datatype's pattern rejects month 13 or day 32 but cannot
+reject February 30. Dates the builder stores in PostgreSQL columns of type date are already calendar-checked there.
 Reports, per namespace: terms used but never declared, object/datatype properties without domain or range,
 terms with more than one label, datatypes outside the OWL 2 datatype map, and imports that point at versions not
 in the file set.
@@ -18,8 +22,19 @@ NS = {"uko": "urn:urban-kg:", "tko": "urn:trip-kg:", "mlo": "urn:mobility-label-
       "fko": "urn:freight-kg:"}
 
 args = sys.argv[1:]
-files = args[:args.index("--ext")] if "--ext" in args else args
-ext = args[args.index("--ext") + 1:] if "--ext" in args else []
+def opt(flag):
+    if flag not in args:
+        return []
+    out = []
+    for a in args[args.index(flag) + 1:]:
+        if a.startswith("--"):
+            break
+        out.append(a)
+    return out
+first = min([args.index(f) for f in ("--ext", "--data") if f in args] or [len(args)])
+files = args[:first]
+ext = opt("--ext")
+data = opt("--data")
 G = rdflib.Graph()
 per = {}
 for f in files:
@@ -67,4 +82,23 @@ for f, g in per.items():
     missing = [i for i in imp if i not in versions]
     print(f"imports {f}: {imp}" + (f"  NOT IN SET: {missing}" if missing else ""))
     problems += len(missing)
+import datetime, re
+CAL = rdflib.URIRef("urn:urban-kg:CalendarDate")
+D = rdflib.Graph()
+D += G
+for f in data:
+    D.parse(f)
+date_props = {p for p in D.subjects(RDFS.range, CAL)}
+baddates = []
+for p in date_props:
+    for s_, o in D.subject_objects(p):
+        v = str(o)
+        try:
+            ok = bool(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", v)) and datetime.date.fromisoformat(v) is not None
+        except ValueError:
+            ok = False
+        if not ok:
+            baddates.append((nm(s_), nm(p), v))
+print(f"calendar check: {len(date_props)} date properties; invalid dates {len(baddates)}" + (f": {baddates[:20]}" if baddates else ""))
+problems += len(baddates)
 print("TOTAL PROBLEMS:", problems)
