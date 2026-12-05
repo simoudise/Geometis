@@ -15,7 +15,7 @@ OVERTURE_BASE = f"s3://overturemaps-us-west-2/release/{OVERTURE_RELEASE}/theme=t
 
 # Ontology release the builder classifies and labels against (coordinated release 2026-12-04). Every build records
 # these versions in gkg.build.source_versions. UKO 15.5 stays in 01-ontologies for the frozen Tests 1 and 2.
-ONTOLOGY_RELEASE = {"uko": "15.11.0", "tko": "8.6.0", "mlo": "1.9.4", "reo": "1.8.9", "fko": "1.2.9"}
+ONTOLOGY_RELEASE = {"uko": "15.11.0", "tko": "8.6.0", "mlo": "1.9.4", "reo": "1.8.10", "fko": "1.2.9"}
 ONTOLOGY_DIR = Path(__file__).resolve().parents[2] / "01-ontologies"
 UKO_TTL = ONTOLOGY_DIR / "uko_ontology_v15_11_0.ttl"
 

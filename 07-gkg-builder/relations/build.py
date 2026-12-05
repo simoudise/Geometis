@@ -35,7 +35,7 @@ TIMS_DIR = Path.home() / "Geometis-mini/tims-incoming"
 GEOFENCES = ["us-ca-contra-costa-5", "us-ca-san-francisco"]
 URN_NS = uuid.UUID("6f1c2a5e-3b7d-4e8a-9c41-0d2b7e5f9a10")
 CODE_VERSION = os.environ.get("GKG_CODE_VERSION", "gkg-full")
-ONTO_VERSION = "UKO 15.11.0 / TKO 8.6.0 / REO 1.8.9 / MLO 1.9.4 (release 2026-12-04c)"
+ONTO_VERSION = "UKO 15.11.0 / TKO 8.6.0 / REO 1.8.10 / MLO 1.9.4 (release 2026-12-04d)"
 
 LANDMARK = ["Museum", "Theater", "ConcertHall", "OperaHouse", "CityHall", "Courthouse", "Library",
             "GovernmentBuilding", "Stadium", "Arena"]
@@ -304,11 +304,11 @@ def step_schema():
 
 
 def catalogue_from_ontology(out_dir):
-    """Write relation_type.tsv and class_closure.tsv from UKO 15.11.0 + TKO 8.6.0 + REO 1.8.9 + MLO 1.9.4 + SOSA (run where rdflib is installed)."""
+    """Write relation_type.tsv and class_closure.tsv from UKO 15.11.0 + TKO 8.6.0 + REO 1.8.10 + MLO 1.9.4 + SOSA (run where rdflib is installed)."""
     import rdflib
     from rdflib.namespace import RDF, RDFS, OWL
     g = rdflib.Graph()
-    for f in ["uko_ontology_v15_11_0.ttl", "tko_ontology_v8_6_0.ttl", "reo_ontology_v1_8_9.ttl", "mlo_ontology_v1_9_4.ttl", "external/sosa.ttl"]:
+    for f in ["uko_ontology_v15_11_0.ttl", "tko_ontology_v8_6_0.ttl", "reo_ontology_v1_8_10.ttl", "mlo_ontology_v1_9_4.ttl", "external/sosa.ttl"]:
         g.parse(ONTO / f)
     nm = g.namespace_manager
     q = lambda x: x.n3(nm)
@@ -1484,11 +1484,16 @@ def step_views():
          join gkg.entity s on s.eid=x.subj join gkg.entity o on o.eid=x.obj""")
     X("""create or replace view gkg.rel_very_near as select x.subj, x.obj, x.value_m, x.pid from gkg.edge x
          where x.rid=(select rid from gkg.relation_type where curie='uko:near') and x.value_m <= 50""")
+    # Non-collision incident counts never enter crash prediction (design note O4 O5 incidents, approved 2026-11-22; REO's
+    # definition of reo:IncidentCount). Dec 4: the exclusion goes by class as well as by src, because the camera, 311 and
+    # CPUC counts and the NHTSA and DMV crash records carry their own src values: every entity whose class is (a subclass
+    # of) reo:IncidentCount or reo:ReportedTrafficIncident is left out, whichever loader made it.
     X("""create or replace view gkg.edge_for_crash_prediction as select x.* from gkg.edge x join gkg.relation_type t using (rid)
          join gkg.entity s on s.eid=x.subj join gkg.entity o on o.eid=x.obj
          where not t.crash_derived and s.src not in ('tims_crash','aux:risk_profile','aux:hin_feature','aux:hin_network','reo:incident_count')
-           and o.src not in ('tims_crash','aux:risk_profile','aux:hin_feature','aux:hin_network','reo:incident_count')""")
-    # Non-collision incident counts never enter crash prediction (design note O4 O5 incidents, approved 2026-11-22).
+           and o.src not in ('tims_crash','aux:risk_profile','aux:hin_feature','aux:hin_network','reo:incident_count')
+           and not exists (select 1 from gkg.class_closure k where k.uko_class in (s.uko_class, o.uko_class)
+                           and k.ancestor in ('reo:IncidentCount','reo:ReportedTrafficIncident'))""")
     log(step="views", views=3)
 
 

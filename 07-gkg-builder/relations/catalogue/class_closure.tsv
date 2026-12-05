@@ -56,6 +56,8 @@ reo:CheckpointEvent	reo:Event
 reo:CheckpointEvent	reo:LawEnforcementEvent
 reo:CheckpointEvent	reo:RouteEvent
 reo:CollisionCausationFactor	reo:CollisionCausationFactor
+reo:CollisionCountCategory	reo:CollisionCountCategory
+reo:CollisionCountCategory	sosa:ObservableProperty
 reo:CollisionType	reo:CollisionType
 reo:CompoundConditionHazardEvent	reo:CompoundConditionHazardEvent
 reo:CompoundConditionHazardEvent	reo:Event
