@@ -185,3 +185,25 @@ Recorded from HANDOFF.md on gkg-full (commit 2b42404):
 **Audit checks to run when Evangelos allows** (not run): the class-based leak check against the new view; that every NHTSA, DMV and CPUC collision value carries the crash-derived flag; that 311 and camera counts carry the right record origins.
 
 The automated-vehicle incident layer recorded as a data gap on November 30 now has sources, but all of them report collisions, so they are crash-derived. Non-collision automated-vehicle incidents still have no source.
+
+## Three read-only checks after release 2026-12-04e, December 4, 2026, 17:25 Pacific
+
+Requested by Evangelos at 17:16. Status job s313 (discovery) and main-queue job 303 (checks), both read-only.
+
+**1. Leak check against the corrected crash-prediction view: pass.**
+- Every incident source sits under an excluded class in gkg.class_closure: NHTSA, DMV and TIMS crash records under reo:ReportedTrafficIncident; police, call, citation, 311, camera and CPUC counts under reo:IncidentCount.
+- No row of gkg.edge_for_crash_prediction touches an entity from any of those sources (0 rows across all eight source labels).
+- The view holds 66,044,825 rows, as the build chat reported.
+
+**2. Crash-derived marking: pass for the CPUC counts; by class and relation, not by flag, for the NHTSA and DMV records.**
+- All 10,070 CPUC collision counts carry crash_derived true.
+- The 1,169 NHTSA records and 679 DMV records hold no measured values, so no value-level flag exists for them. Their crash status comes from their class (reo:HistoricalIncidentRecord, a subclass of reo:ReportedTrafficIncident), which the view excludes. Their place and operator relations (reo:reportedInPlace, reo:atIntersectionNode, reo:avOperator) are flagged crash-derived in gkg.relation_type; reo:recordOrigin and uko:valueSource are not, which is correct for provenance links. This is the same pattern the TIMS crash records already follow.
+- Consequence: any export that reads gkg.edge or gkg.entity directly, rather than through the view, must apply the same class rule. The audit chat recommends no change, but the export code should state this.
+
+**3. Record origins: pass.**
+- 311 counts: all 1,061,584 carry reo:ORIGIN_SERVICE_REQUEST, in the origin column and in a reo:recordOrigin edge.
+- Camera counts: all 4,285 speed and 429 red-light counts carry reo:ORIGIN_AUTOMATED_ENFORCEMENT, both ways.
+- CPUC counts: all 10,070 carry reo:ORIGIN_CPUC_AV_REPORT, both ways.
+- No count of these kinds lacks an origin edge. Every NHTSA and DMV record has one origin edge.
+
+Note carried from HANDOFF: the speed-camera counts mix citations and warnings (865,349 together; 357,753 citations), so any output must say which it uses.
