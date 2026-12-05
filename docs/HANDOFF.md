@@ -33,7 +33,36 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on December 4, 2026, 16:10 Pacific (update this section at every handoff)
+## State on December 4, 2026, 16:40 Pacific (update this section at every handoff)
+
+DEC 4, 16:20 (Evangelos): "Load per tract for all available quarters. Perform the necessary REO addition."
+- Release 2026-12-04d (commit 36805af): REO 1.8.10 only (nothing imports REO). reo:CollisionCountCategory with
+  reo:CC_AV_COLLISION and reo:CC_AV_COLLISION_PUDO; reo:countCategory range widened to the union of
+  reo:NonCollisionCategory and reo:CollisionCountCategory; reo:ORIGIN_CPUC_AV_REPORT; reo:PROC_CARRIER_REPORTED_COUNT.
+  check_stack 0; HermiT consistent with all witnesses; an hour-24 control is inconsistent. GAP (UKO): uko:CalendarDate
+  is a pattern only, so "2026-13-01" passes; loaders must validate dates in code.
+- Builder pinned to REO 1.8.10 (catalogue 132 relations, 4,097 closure rows).
+- CPUC archives (job 405): 36 archives (18 deployment, 18 pilot, Mar 2022 - Jun 2026) in
+  ~/geometis-data/gkg/public/2026-12-04-cpuc/zips with MANIFEST.tsv. 46 Incidents Location tables (one layout:
+  TCPID, Year, Quarter, Tract, CollisionsAll, CollisionsPUDO, PUDOTravelLane); pilot archives before 2025Q2 have none.
+- Loader relations/cpuc.py (jobs 407 failed on the reserved word 'precision', 408 ok); rules in the docstring.
+  10,070 reo:IncidentCount entities (src 'reo:cpuc_collision_count', kind 'cpuc_collision_count', crash_derived true),
+  zero counts included: 9,515 on 2020 tracts, 555 on the City (older files use 2010 tracts; 67 collisions among
+  them). Left out: 160 rows with a redacted tract (all Zoox), 364 blank CollisionsAll and 386 blank CollisionsPUDO
+  (Waymo Sep 2023 - Feb 2024 resubmissions). Waymo deployment collisions in SF per period: 2022 Mar-May 17, Jun-Aug 3,
+  Sep-Nov 0; Dec-Feb 2; 2023 Mar-May 3, Jun-Aug 0, Sep-Nov 15 (14 tracts reported), Dec-Feb 13 (12 tracts); 2024
+  Mar-May 23, Jun-Aug 47, Sep-Nov 0 with 17 during pickup/drop-off (SOURCE INCONSISTENCY: the pickup subset exceeds
+  the total), Dec 33; 2025 Q1 86, Q2 112, Q3 100, Q4 135; 2026 Q1 144, Q2 142. Waymo pilot 2025 Q2-2026 Q2: 5, 9, 14,
+  12 (10 driverless + 2 drivered), 14. Cruise 2022 Jun - 2023 Nov: 1, 1, 3, 3, 9, 8. No domain or range rejection.
+- CRASH-PREDICTION VIEW FIX: gkg.edge_for_crash_prediction now also drops every edge that touches an entity whose class
+  is (a subclass of) reo:IncidentCount or reo:ReportedTrafficIncident. Rows 72,444,032 -> 66,044,825: about 6.4
+  million edges from the 311 and camera counts (job 292, this morning) and the NHTSA/DMV records had passed the
+  src-based filter. Any crash-prediction export made from the view between job 292 and job 408 must be redone.
+- gkg.edge 82,548,434; 745 GiB free. Main queue: last job 408. Status lane: last s367.
+NEXT: merge the two Uber organization spellings; the audit chat should hear (through Evangelos) about releases
+2026-12-04b/c/d and the view fix.
+
+Earlier state, December 4, 2026, 16:10 Pacific:
 
 - Taxi trip flows (job 404, relations/taxi.py): DataSF m8hk-2ipk (PDDL), period 2023-06-01 to 2024-05-31 (last twelve
   complete months). The download requested only start time and pickup/drop-off coordinates ($select); driver id and
