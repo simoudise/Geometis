@@ -1,0 +1,27 @@
+
+###############################################################################
+#    REO 1.8.10 ADDITIONS (release 2026-12-04d)
+#    CPUC autonomous-vehicle program reports, collision counts per census tract and quarter (design note of 2026-12-04,
+#    item 6c; Evangelos approved loading them for all available quarters on 2026-12-04 at 16:20).
+###############################################################################
+
+reo:CollisionCountCategory rdf:type owl:Class ;
+    rdfs:subClassOf sosa:ObservableProperty ;
+    rdfs:label "Collision Count Category"@en ;
+    rdfs:comment "The kind of collision a reo:IncidentCount counts, where a source publishes collision counts rather than collision records. Every count in such a category is crash-derived (uko:valueCrashDerived true) and never an input to crash prediction."@en .
+
+reo:CC_AV_COLLISION rdf:type owl:NamedIndividual, reo:CollisionCountCategory ;
+    rdfs:label "collision involving an automated vehicle"@en ;
+    rdfs:comment "Collisions of a carrier's autonomous vehicles, as the carrier counts them for the CPUC (column CollisionsAll of the Incidents_Location report)."@en .
+
+reo:CC_AV_COLLISION_PUDO rdf:type owl:NamedIndividual, reo:CollisionCountCategory ;
+    rdfs:label "collision involving an automated vehicle during passenger pickup or drop-off"@en ;
+    rdfs:comment "The subset of reo:CC_AV_COLLISION that happened during a pickup or drop-off (column CollisionsPUDO)."@en .
+
+reo:ORIGIN_CPUC_AV_REPORT rdf:type owl:NamedIndividual, reo:RecordOrigin ;
+    rdfs:label "CPUC autonomous-vehicle program quarterly report"@en ;
+    rdfs:comment "A count a passenger carrier in a California Public Utilities Commission autonomous-vehicle program reports to the Commission each quarter (Decision 20-11-046 as modified by D.21-05-017 and D.24-11-002)."@en .
+
+reo:PROC_CARRIER_REPORTED_COUNT rdf:type owl:NamedIndividual, uko:EstimationProcedure ;
+    rdfs:label "count as reported by the carrier"@en ;
+    rdfs:comment "The number the carrier reported for the place and period, taken as published; the individual records behind it are not public."@en .

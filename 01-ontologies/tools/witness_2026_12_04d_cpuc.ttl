@@ -1,0 +1,12 @@
+# Synthetic witness for release 2026-12-04d (no real data).
+@prefix uko: <urn:urban-kg:> .
+@prefix reo: <urn:route-event-kg:> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix w: <urn:witness:2026-12-04d:> .
+w:tract a uko:CensusTract .
+w:src a uko:DataSource .
+w:c1 a reo:IncidentCount ; reo:countCategory reo:CC_AV_COLLISION ; reo:countPlace w:tract ; reo:recordOrigin reo:ORIGIN_CPUC_AV_REPORT ;
+    sosa:usedProcedure reo:PROC_CARRIER_REPORTED_COUNT ; uko:numericValue "3"^^xsd:decimal ; uko:valueCrashDerived true ;
+    uko:periodStart "2026-04-01" ; uko:periodEnd "2026-06-30" ; uko:valueSource w:src .
+w:c2 a reo:IncidentCount ; reo:countCategory reo:NC_SPEEDING ; reo:countPlace w:tract .
