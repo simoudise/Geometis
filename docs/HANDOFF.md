@@ -33,7 +33,13 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
 
-## State on December 4, 2026, 16:40 Pacific (update this section at every handoff)
+## State on December 4, 2026, 16:55 Pacific (update this section at every handoff)
+
+- Job 409: the DMV loader merges the two Uber spellings ("UATC, LLC (Uber)", 3 records; one organization entity).
+  Load order steps 1-6 are complete. Open: tell the audit chat (through Evangelos) about releases 2026-12-04b/c/d and the
+  crash-prediction view fix. Main queue: last job 409. Nothing is running or queued.
+
+Earlier state, December 4, 2026, 16:40 Pacific:
 
 DEC 4, 16:20 (Evangelos): "Load per tract for all available quarters. Perform the necessary REO addition."
 - Release 2026-12-04d (commit 36805af): REO 1.8.10 only (nothing imports REO). reo:CollisionCountCategory with
@@ -59,7 +65,7 @@ DEC 4, 16:20 (Evangelos): "Load per tract for all available quarters. Perform th
   million edges from the 311 and camera counts (job 292, this morning) and the NHTSA/DMV records had passed the
   src-based filter. Any crash-prediction export made from the view between job 292 and job 408 must be redone.
 - gkg.edge 82,548,434; 745 GiB free. Main queue: last job 408. Status lane: last s367.
-NEXT: merge the two Uber organization spellings; the audit chat should hear (through Evangelos) about releases
+NEXT (done 16:50: Uber spellings merged); the audit chat should hear (through Evangelos) about releases
 2026-12-04b/c/d and the view fix.
 
 Earlier state, December 4, 2026, 16:10 Pacific:

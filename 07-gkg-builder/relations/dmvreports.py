@@ -77,7 +77,8 @@ def opname(v):
         return "Waymo LLC"
     if "zoox" in k:
         return "Zoox, Inc."
-    for key, canon in (("weride", "WeRide"), ("apollo", "Apollo Autonomous Driving USA"), ("beep", "Beep, Inc.")):
+    for key, canon in (("weride", "WeRide"), ("apollo", "Apollo Autonomous Driving USA"), ("beep", "Beep, Inc."),
+                       ("uatc", "UATC, LLC (Uber)")):
         if key in k:
             return canon   # names of the organizations the NHTSA loader created
     return (v or "").strip() or None
