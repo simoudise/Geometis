@@ -1,0 +1,137 @@
+
+###############################################################################
+#    MLO 1.10.0 ADDITIONS (release 2026-12-06)
+#    Comfort trade-off labels (Evangelos's brief of 2026-12-06): what a walked or cycled route gave up or gained
+#    against the shortest route. The TLP fills them later from observed walking and cycling trips.
+#    PRIVACY RULE (stated in the brief): these labels attach to trips and to aggregates of trips only. They never
+#    attach to a traveler, a device, a driver, a vehicle or a persona, and nothing in the System may label a person
+#    with a health condition or a mobility impairment, inferred or otherwise. The class axiom below enforces the
+#    attachment rule: a comfort trade-off label definition whose granularity is anything other than a trip or a
+#    temporal aggregate makes the ontology inconsistent.
+###############################################################################
+
+[] rdf:type owl:AllDifferent ;
+    owl:distinctMembers ( mlo:GRANULARITY_TRIP mlo:GRANULARITY_LEG mlo:GRANULARITY_STOP mlo:GRANULARITY_SEGMENT
+                          mlo:GRANULARITY_ROUTE mlo:GRANULARITY_EVENT mlo:GRANULARITY_VEHICLE mlo:GRANULARITY_DRIVER
+                          mlo:GRANULARITY_FLEET mlo:GRANULARITY_TRAVELER mlo:GRANULARITY_TEMPORAL_AGGREGATE ) .
+
+mlo:ComfortTradeOffFamily rdf:type owl:NamedIndividual, mlo:LabelFamily ;
+    rdfs:label "Comfort Trade-off Labels"@en ;
+    rdfs:comment "Labels that compare the route a walker or cyclist took with the shortest route between the same ends: extra distance, climb avoided, shade gained, steps avoided, noise avoided. They describe trips and aggregates of trips, never people."@en .
+
+mlo:ComfortTradeOffLabelDefinition rdf:type owl:Class ;
+    rdfs:subClassOf mlo:LabelDefinition ,
+        [ rdf:type owl:Restriction ; owl:onProperty mlo:hasAttachmentGranularity ;
+          owl:allValuesFrom [ rdf:type owl:Class ; owl:oneOf ( mlo:GRANULARITY_TRIP mlo:GRANULARITY_TEMPORAL_AGGREGATE ) ] ] ,
+        [ rdf:type owl:Restriction ; owl:onProperty mlo:hasLabelFamily ; owl:hasValue mlo:ComfortTradeOffFamily ] ;
+    rdfs:label "Comfort Trade-off Label Definition"@en ;
+    rdfs:comment "A label definition in the comfort trade-off family. Its attachment granularity can only be a trip or a temporal aggregate of trips."@en .
+
+mlo:ld_walk_detour_ratio rdf:type owl:NamedIndividual, mlo:ComfortTradeOffLabelDefinition ;
+    mlo:labelName "walk_detour_ratio" ;
+    mlo:labelDescription "Length of the walked or cycled route divided by the length of the shortest network route between the same origin and destination."@en ;
+    mlo:hasLabelFamily mlo:ComfortTradeOffFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:NUMERIC_INDEX ;
+    mlo:permittedValues "1.0 or more" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "Observed route length from the trip's matched pedestrian or cycling edges; shortest route on the same network and mode."@en ;
+    mlo:gkgDependency "pedestrian and cycling network lengths" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "observed walking or cycling trajectories" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_walk_climb_avoided_m rdf:type owl:NamedIndividual, mlo:ComfortTradeOffLabelDefinition ;
+    mlo:labelName "walk_climb_avoided_m" ;
+    mlo:labelDescription "Total climb (metres of ascent) of the shortest route minus total climb of the route taken; positive when the traveller avoided climbing."@en ;
+    mlo:hasLabelFamily mlo:ComfortTradeOffFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:NUMERIC_INDEX ;
+    mlo:permittedValues "metres, any sign" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "Sum of positive signed grades times length along each route, in the direction of travel, from uko:VAR_SIGNED_GRADE_PCT."@en ;
+    mlo:gkgDependency "uko:VAR_SIGNED_GRADE_PCT on pedestrian and cycling edges" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "observed walking or cycling trajectories" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_walk_shade_gain rdf:type owl:NamedIndividual, mlo:ComfortTradeOffLabelDefinition ;
+    mlo:labelName "walk_shade_gain" ;
+    mlo:labelDescription "Length-weighted shade fraction of the route taken minus that of the shortest route, at the trip's hour and nearest reference date."@en ;
+    mlo:hasLabelFamily mlo:ComfortTradeOffFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:NUMERIC_INDEX ;
+    mlo:permittedValues "-1 to 1" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "From uko:VAR_SHADE_FRACTION on each edge at the trip's local hour."@en ;
+    mlo:gkgDependency "uko:VAR_SHADE_FRACTION" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "observed walking or cycling trajectories; weather on the trip date" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_walk_steps_avoided rdf:type owl:NamedIndividual, mlo:ComfortTradeOffLabelDefinition ;
+    mlo:labelName "walk_steps_avoided" ;
+    mlo:labelDescription "Number of stairs edges on the shortest route minus the number on the route taken."@en ;
+    mlo:hasLabelFamily mlo:ComfortTradeOffFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:NUMERIC_INDEX ;
+    mlo:permittedValues "integer, any sign" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "Count of uko:Stairs edges on each route."@en ;
+    mlo:gkgDependency "uko:Stairs edges" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "observed walking trajectories" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_walk_noise_avoided_db rdf:type owl:NamedIndividual, mlo:ComfortTradeOffLabelDefinition ;
+    mlo:labelName "walk_noise_avoided_db" ;
+    mlo:labelDescription "Length-weighted modelled noise level of the shortest route minus that of the route taken, in dBA."@en ;
+    mlo:hasLabelFamily mlo:ComfortTradeOffFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:NUMERIC_INDEX ;
+    mlo:permittedValues "dBA, any sign" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "From uko:VAR_TRANSPORT_NOISE_LAEQ24_DBA on each edge."@en ;
+    mlo:gkgDependency "uko:VAR_TRANSPORT_NOISE_LAEQ24_DBA" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "observed walking or cycling trajectories" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_area_comfort_tradeoff_share rdf:type owl:NamedIndividual, mlo:ComfortTradeOffLabelDefinition ;
+    mlo:labelName "area_comfort_tradeoff_share" ;
+    mlo:labelDescription "For an area and period, the share of observed walking trips whose route was longer than the shortest route and avoided climb, steps or noise; an aggregate of trips, never of a person."@en ;
+    mlo:hasLabelFamily mlo:ComfortTradeOffFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TEMPORAL_AGGREGATE ;
+    mlo:hasValueType mlo:PROBABILITY ;
+    mlo:permittedValues "0 to 1" ;
+    mlo:hasGenerationMechanism mlo:TEMPORAL_AGGREGATION ;
+    mlo:generationDescription "Share of trips in the area and period with walk_detour_ratio above 1 and a positive walk_climb_avoided_m, walk_steps_avoided or walk_noise_avoided_db."@en ;
+    mlo:gkgDependency "trip-level comfort trade-off labels" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "observed walking trajectories" ;
+    mlo:hasPipelineStage mlo:BATCH_AGGREGATE ;
+    mlo:hasTemporality mlo:HISTORICAL_AGGREGATE ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean ;
+    mlo:requiredInputLabel mlo:ld_walk_detour_ratio, mlo:ld_walk_climb_avoided_m, mlo:ld_walk_steps_avoided, mlo:ld_walk_noise_avoided_db .

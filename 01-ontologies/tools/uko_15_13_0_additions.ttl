@@ -1,0 +1,221 @@
+
+###############################################################################
+#    UKO 15.13.0 ADDITIONS (release 2026-12-06)
+#    Walking and cycling comfort attributes (Evangelos's brief of 2026-12-06). The gap check found that UKO already
+#    has uko:maxGradePercent, uko:elevation, uko:elevationGradient, uko:sidewalkWidth, uko:surfaceType,
+#    uko:streetlightCoverage, uko:CurbRamp, uko:hasCurbRamp(s), uko:wheelchairAccessible (on uko:Building) and
+#    uko:StationEntrance; this release adds what is missing and leaves those terms unchanged.
+#    Design: every new comfort value is a uko:ComfortObservation, a uko:MeasuredValue (a sosa:Observation), so each
+#    value carries its feature, variable, number or category, date or period, method (sosa:usedProcedure), source
+#    (uko:valueSource) and whether it was observed or computed (uko:valueDerivation). The existing datatype
+#    properties stay as query shortcuts.
+###############################################################################
+
+### Provenance: observed or computed, and source dates ###
+
+uko:ValueDerivation rdf:type owl:Class ;
+    rdfs:label "Value Derivation"@en ;
+    rdfs:comment "Whether a value was observed in a source (a tagged bench, a measured sidewalk width) or computed from other data (shade from heights and sun position, grade from an elevation model)."@en .
+
+uko:DERIVATION_OBSERVED rdf:type owl:NamedIndividual, uko:ValueDerivation ;
+    rdfs:label "observed"@en ;
+    rdfs:comment "The source records the value directly for this feature."@en .
+
+uko:DERIVATION_COMPUTED rdf:type owl:NamedIndividual, uko:ValueDerivation ;
+    rdfs:label "computed"@en ;
+    rdfs:comment "The value is calculated from other data by the procedure named in sosa:usedProcedure."@en .
+
+[] rdf:type owl:AllDifferent ;
+    owl:distinctMembers ( uko:DERIVATION_OBSERVED uko:DERIVATION_COMPUTED ) .
+
+uko:valueDerivation rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:MeasuredValue ;
+    rdfs:range uko:ValueDerivation ;
+    rdfs:label "value derivation"@en ;
+    rdfs:comment "Whether the value was observed or computed."@en .
+
+uko:sourceDate rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:DataSource ;
+    rdfs:range uko:CalendarDate ;
+    rdfs:label "source date"@en ;
+    rdfs:comment "The date the source's content describes or was last updated by its publisher (for example the OSM snapshot date or the date a city dataset was last updated)."@en .
+
+uko:retrievedOn rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:DataSource ;
+    rdfs:range uko:CalendarDate ;
+    rdfs:label "retrieved on"@en ;
+    rdfs:comment "The date Synapse downloaded the source."@en .
+
+uko:sourceLicense rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:DataSource ;
+    rdfs:range xsd:string ;
+    rdfs:label "source license"@en ;
+    rdfs:comment "The license under which the source is used, for example 'ODbL 1.0', 'PDDL 1.0', 'CC BY 4.0' or 'public domain (US government work)'."@en .
+
+uko:spatialResolutionM rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:DataSource ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "spatial resolution in meters"@en ;
+    rdfs:comment "The cell size of a raster source, or the stated positional accuracy of a vector source, in meters."@en .
+
+### Comfort observations ###
+
+uko:ComfortObservation rdf:type owl:Class ;
+    rdfs:subClassOf uko:MeasuredValue ;
+    rdfs:label "Comfort Observation"@en ;
+    rdfs:comment "A value that describes how comfortable or effortful a street, path, crossing or entrance is to walk or cycle: grade, sidewalk width, surface, lighting, shade, noise or curb-ramp condition. The variable (sosa:observedProperty, a uko:ComfortVariable) says which. Comfort observations describe places only; they never describe a person."@en .
+
+uko:comfortValueOf rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:subPropertyOf sosa:hasFeatureOfInterest ;
+    rdfs:domain uko:ComfortObservation ;
+    rdfs:range uko:GeographicFeature ;
+    rdfs:label "comfort value of"@en ;
+    rdfs:comment "The road segment, pedestrian edge, cycleway, stairs, curb ramp or entrance the value describes."@en .
+
+uko:ComfortVariable rdf:type owl:Class ;
+    rdfs:subClassOf sosa:ObservableProperty ;
+    rdfs:label "Comfort Variable"@en ;
+    rdfs:comment "What a comfort observation measures. The individuals are values of sosa:observedProperty."@en .
+
+uko:VAR_SIGNED_GRADE_PCT rdf:type owl:NamedIndividual, uko:ComfortVariable ;
+    rdfs:label "signed grade (percent)"@en ;
+    rdfs:comment "Rise over run of the whole feature in percent, positive when the feature climbs from its first vertex to its last vertex as stored (the from-node to the to-node of the segment or edge). A walker or cyclist travelling the other way meets the same grade with the opposite sign."@en .
+
+uko:VAR_MAX_GRADE_PCT rdf:type owl:NamedIndividual, uko:ComfortVariable ;
+    rdfs:label "maximum absolute grade (percent)"@en ;
+    rdfs:comment "The steepest absolute grade between elevation samples along the feature, in percent; the same quantity as uko:maxGradePercent, here with its source and method."@en .
+
+uko:VAR_SIDEWALK_WIDTH_M rdf:type owl:NamedIndividual, uko:ComfortVariable ;
+    rdfs:label "sidewalk width (meters)"@en ;
+    rdfs:comment "Width of the sidewalk on one side of a street segment (uko:streetSide says which), in meters."@en .
+
+uko:VAR_SURFACE rdf:type owl:NamedIndividual, uko:ComfortVariable ;
+    rdfs:label "surface"@en ;
+    rdfs:comment "The walking or riding surface, given in uko:categoryValue as the source's own term (for example OSM 'concrete', 'paving_stones', 'gravel')."@en .
+
+uko:VAR_LIT rdf:type owl:NamedIndividual, uko:ComfortVariable ;
+    rdfs:label "lit at night"@en ;
+    rdfs:comment "1 if the source states that the feature is lit at night, 0 if it states that it is not; features without a statement get no value."@en .
+
+uko:VAR_SHADE_FRACTION rdf:type owl:NamedIndividual, uko:ComfortVariable ;
+    rdfs:label "shade fraction"@en ;
+    rdfs:comment "Share (0 to 1) of the feature's length that lies in the shadow of buildings or tree canopy at the local hour (uko:atLocalHour) on the reference date (uko:onReferenceDate). Computed; the sun position follows the reference date and the feature's location."@en .
+
+uko:VAR_TRANSPORT_NOISE_LAEQ24_DBA rdf:type owl:NamedIndividual, uko:ComfortVariable ;
+    rdfs:label "modelled transportation noise, 24-hour equivalent level (dBA)"@en ;
+    rdfs:comment "A-weighted 24-hour equivalent sound level from road, rail and aviation sources along the feature, as modelled in a national noise map; a model of potential exposure, not a measurement."@en .
+
+uko:VAR_CURB_RAMP_CONDITION_SCORE rdf:type owl:NamedIndividual, uko:ComfortVariable ;
+    rdfs:label "curb-ramp condition score"@en ;
+    rdfs:comment "The condition score the city's curb-ramp inventory gives a curb ramp, on the inventory's own scale."@en .
+
+uko:atLocalHour rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:ComfortObservation ;
+    rdfs:range [ rdf:type rdfs:Datatype ; owl:onDatatype xsd:integer ;
+                 owl:withRestrictions ( [ xsd:minInclusive 0 ] [ xsd:maxInclusive 23 ] ) ] ;
+    rdfs:label "at local hour"@en ;
+    rdfs:comment "Local clock hour (0-23) the value refers to, for values that change through the day such as shade."@en .
+
+uko:onReferenceDate rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:ComfortObservation ;
+    rdfs:range uko:CalendarDate ;
+    rdfs:label "on reference date"@en ;
+    rdfs:comment "The date a time-of-year-dependent value refers to, for example the solstice or equinox date used for the sun position."@en .
+
+uko:streetSide rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:ComfortObservation ;
+    rdfs:range [ rdf:type rdfs:Datatype ; owl:oneOf ( "left"^^xsd:string "right"^^xsd:string ) ] ;
+    rdfs:label "street side"@en ;
+    rdfs:comment "Side of the segment the value describes, relative to the direction from the segment's first vertex to its last vertex."@en .
+
+uko:categoryValue rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:ComfortObservation ;
+    rdfs:range xsd:string ;
+    rdfs:label "category value"@en ;
+    rdfs:comment "The value of a categorical comfort variable, such as a surface term."@en .
+
+### Seating ###
+
+uko:StreetFurniture rdf:type owl:Class ;
+    rdfs:subClassOf uko:PhysicalStructure, uko:GeographicFeature ;
+    rdfs:label "Street Furniture"@en ;
+    rdfs:comment "Fixed objects in the public right of way that serve people on foot, such as seating."@en .
+
+uko:Seating rdf:type owl:Class ;
+    rdfs:subClassOf uko:StreetFurniture ;
+    rdfs:label "Seating"@en ;
+    rdfs:comment "A public place to sit: a bench, a seat or a picnic table in the public right of way or a public open space."@en .
+
+uko:seatingNear rdf:type owl:ObjectProperty ;
+    rdfs:domain [ rdf:type owl:Class ; owl:unionOf ( uko:RoadSegment uko:PedestrianNetworkEdge uko:Cycleway uko:Stairs ) ] ;
+    rdfs:range uko:Seating ;
+    rdfs:label "seating near"@en ;
+    rdfs:comment "Seating within the builder's set distance (stated in the relation's provenance method) of the feature; the edge weight is the distance in meters."@en .
+
+### Curb ramps at intersections ###
+
+uko:curbRampAt rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:CurbRamp ;
+    rdfs:range uko:IntersectionNode ;
+    rdfs:label "curb ramp at"@en ;
+    rdfs:comment "The intersection whose corner holds the curb ramp."@en .
+
+### Entrances ###
+
+uko:BuildingEntrance rdf:type owl:Class ;
+    rdfs:subClassOf uko:PhysicalStructure, uko:GeographicFeature ;
+    rdfs:label "Building Entrance"@en ;
+    rdfs:comment "A door or gate through which people on foot enter a building or a point of interest."@en .
+
+uko:entranceOf rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain uko:BuildingEntrance ;
+    rdfs:range uko:PointOfInterest ;
+    rdfs:label "entrance of"@en ;
+    rdfs:comment "The building or point of interest the entrance serves."@en .
+
+uko:stepFreeAccess rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain [ rdf:type owl:Class ; owl:unionOf ( uko:BuildingEntrance uko:StationEntrance ) ] ;
+    rdfs:range [ rdf:type rdfs:Datatype ; owl:oneOf ( "yes"^^xsd:string "limited"^^xsd:string "no"^^xsd:string ) ] ;
+    rdfs:label "step-free access"@en ;
+    rdfs:comment "Whether a person can pass the entrance without steps: 'yes', 'limited' (for example a steep ramp or a narrow door) or 'no', as the source states it. This is a property of the entrance, never of a person."@en .
+
+### Weather stations (weather on trip dates) ###
+
+uko:WeatherStation rdf:type owl:Class ;
+    rdfs:subClassOf uko:GeographicFeature ;
+    rdfs:label "Weather Station"@en ;
+    rdfs:comment "A station whose records give weather for trip dates, such as a NOAA Integrated Surface Database station. Its records are uko:MeasuredValue entities whose variable is a uko:WeatherVariable."@en .
+
+uko:WeatherVariable rdf:type owl:Class ;
+    rdfs:subClassOf sosa:ObservableProperty ;
+    rdfs:label "Weather Variable"@en ;
+    rdfs:comment "What a weather record measures."@en .
+
+uko:VAR_AIR_TEMPERATURE_C rdf:type owl:NamedIndividual, uko:WeatherVariable ;
+    rdfs:label "air temperature (degrees Celsius)"@en .
+
+uko:VAR_PRECIPITATION_MM rdf:type owl:NamedIndividual, uko:WeatherVariable ;
+    rdfs:label "precipitation (millimeters)"@en .
+
+uko:VAR_WIND_SPEED_MS rdf:type owl:NamedIndividual, uko:WeatherVariable ;
+    rdfs:label "wind speed (meters per second)"@en .
+
+uko:VAR_RELATIVE_HUMIDITY_PCT rdf:type owl:NamedIndividual, uko:WeatherVariable ;
+    rdfs:label "relative humidity (percent)"@en .
+
+uko:PROC_DEM_PROFILE_GRADE rdf:type owl:NamedIndividual, uko:EstimationProcedure ;
+    rdfs:label "grade from a digital elevation model profile"@en ;
+    rdfs:comment "Elevation sampled along the feature from a bare-earth digital elevation model; bridges and tunnels take the straight line between their ends."@en .
+
+uko:PROC_SHADOW_CASTING rdf:type owl:NamedIndividual, uko:EstimationProcedure ;
+    rdfs:label "shadows cast by buildings and tree canopy"@en ;
+    rdfs:comment "A surface model (ground elevation plus building heights plus canopy height) is tested for shadow at the sun position of the reference date and hour; the shade fraction is the share of sample points along the feature that lie in shadow."@en .
+
+uko:PROC_SOURCE_TAG rdf:type owl:NamedIndividual, uko:EstimationProcedure ;
+    rdfs:label "value read from a source attribute or tag"@en ;
+    rdfs:comment "The value is the source's own attribute or tag for the feature, matched to the graph feature by the method named in the relation or value provenance."@en .
+
+uko:PROC_RASTER_ALONG_FEATURE rdf:type owl:NamedIndividual, uko:EstimationProcedure ;
+    rdfs:label "raster sampled along the feature"@en ;
+    rdfs:comment "Mean of raster cells sampled at a fixed spacing along the feature."@en .
+

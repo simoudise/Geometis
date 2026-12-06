@@ -1,0 +1,24 @@
+# Synthetic witness for release 2026-12-06 (no real data): a shade observation on a road segment with provenance,
+# a bench near the segment, a curb ramp at an intersection, an entrance with step-free access, and a comfort
+# trade-off label definition attached to trips.
+@prefix uko: <urn:urban-kg:> .
+@prefix mlo: <urn:mobility-label-kg:> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix w: <urn:witness:2026-12-06:> .
+w:src a uko:DataSource ; uko:sourceDate "2020-06-30" ; uko:retrievedOn "2026-12-06" ;
+    uko:sourceLicense "CC BY 4.0" ; uko:spatialResolutionM 1.0 .
+w:seg a uko:RoadSegment .
+w:obs a uko:ComfortObservation ; uko:comfortValueOf w:seg ; sosa:observedProperty uko:VAR_SHADE_FRACTION ;
+    uko:numericValue 0.42 ; uko:valueUnit "share 0-1" ; uko:atLocalHour 15 ; uko:onReferenceDate "2026-06-21" ;
+    uko:streetSide "left" ; uko:valueDerivation uko:DERIVATION_COMPUTED ; sosa:usedProcedure uko:PROC_SHADOW_CASTING ;
+    uko:valueSource w:src .
+w:lit a uko:ComfortObservation ; uko:comfortValueOf w:seg ; sosa:observedProperty uko:VAR_LIT ;
+    uko:numericValue 1 ; uko:valueDerivation uko:DERIVATION_OBSERVED ; sosa:usedProcedure uko:PROC_SOURCE_TAG .
+w:bench a uko:Seating .
+w:seg uko:seatingNear w:bench .
+w:x a uko:IntersectionNode .
+w:ramp a uko:CurbRamp ; uko:curbRampAt w:x .
+w:poi a uko:PointOfInterest .
+w:door a uko:BuildingEntrance ; uko:entranceOf w:poi ; uko:stepFreeAccess "limited" .
+w:ld a mlo:ComfortTradeOffLabelDefinition ; mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP .
