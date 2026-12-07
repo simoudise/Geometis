@@ -32,8 +32,40 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - Long jobs run in the main queue in the foreground; launchd kills processes a job leaves behind.
 - `symmetric` is a reserved word in PostgreSQL; the relation table uses `is_symmetric`.
 - A job script must end with `|| exit 1` after the Python call, or the runner logs exit 0 for a failed step.
+- osmium's geojsonseq export writes a closed way twice; deduplicate before adding a primary key.
+- ST_DWithin on ST_Transform(...) of both sides uses no index; materialize transformed geometries with a GiST index.
+- `x not in (...)` is NULL when x is NULL; wrap nullable columns in coalesce.
 
-## State on December 4, 2026, 17:20 Pacific (update this section at every handoff)
+## State on December 7, 2026, 13:05 Pacific (update this section at every handoff)
+
+COMFORT BRIEF (Evangelos, Dec 6 12:50): walking and cycling comfort in the San Francisco GKG (slope, shade, lighting,
+noise, seating, curb ramps, step-free entrances, bicycling level of traffic stress), with provenance on every value;
+privacy rule: never label a device, persona or person with a health condition or mobility impairment; comfort
+trade-offs on trips and aggregates only. Public data only; nothing reads trip tables.
+- Release 2026-12-06 (commit b962853): UKO 15.13.0 (uko:ComfortObservation, 8 comfort variables, uko:ValueDerivation,
+  DataSource date/licence/resolution, Seating, BuildingEntrance, curbRampAt, WeatherStation), MLO 1.10.0 (comfort
+  trade-off family restricted to trip and temporal-aggregate granularity; AllDifferent over granularities), TKO 8.6.2,
+  REO 1.8.12, FKO 1.2.11. HermiT: consistent; traveler-granularity, step-free and derivation negative controls
+  inconsistent.
+- Dec 7 13:35 (Evangelos): option 1 for LTS: keep the contracted uko:levelOfTrafficStress, compute it from posted
+  speed, OSM lanes and SFMTA bikeway class by Mekuria, Furth and Nixon (2012) MTI Report 11-19 Tables 2-4.
+- BTS noise: BTS refuses downloads from the Mac mini; Evangelos downloaded CONUS road noise 2022 into transfer/bts;
+  job 415 clipped San Francisco (noise_road_30m.tif) and deleted the 25 GB national copy (he allowed it Dec 7 12:04).
+- Jobs 413-422: downloads (3DEP 1 m CA_SanFrancisco_B23, Meta/WRI CHM California, DataSF 4g86-grxu, ch9w-7kih,
+  tkzw-k3nq) into ~/geometis-data/gkg/public/2026-12-06-comfort (MANIFEST.tsv); relations/comfort.py steps stage,
+  rasters, samples, load, edges, lts, check, export; builder pinned to release 2026-12-06 (catalogue 137 relations,
+  4,131 closure rows). Result: 2,404,726 comfort observations; 4,007 seats, 35,680 curb ramps, 1,817 entrances;
+  seatingNear 253,910, curbRampAt 35,405, entranceOf 230; LTS fixed on 9,261 of 45,306 segments, bounded on 8,457.
+  Check file work/gkg-full/comfort-check-2026-12-07.json; feature table
+  ~/geometis-data/gkg/exports/comfort-features-2026-12-07.parquet; shade spot-check transfer/r3018/out (job 422).
+- Deliverables (Drive GKG FULL and project): comfort report, megapatch C1 (F1 LTS method, F2 privacy rule, F3 ODbL,
+  F4 comfort attributes, F5 companion v4), internal walking-comfort factor proposal (scoring method; internal only).
+- OPEN, decisions for Evangelos: default lane counts for LTS (61% lack OSM lanes); street-tree shade (DataSF crowns
+  or 2023 lidar DSM; the Meta canopy model misses many street trees); PyG export design (no export code exists);
+  uko:Trail in seatingNear domain (UKO patch); counsel on ODbL. Not yet done: NOAA weather load.
+Main queue: last job 422. Status lane: last s389. Nothing is running or queued.
+
+Earlier state, December 4, 2026, 17:20 Pacific:
 
 DEC 4, 17:09 (Evangelos): yes to audit items O13 and O14; apply the audit chat's recommendation on Waymo's
 contradictory CPUC file. The audit chat (docs/ontology-audit.md, commit c38a17c on branch ontology-audit) logged O13,

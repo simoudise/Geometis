@@ -130,3 +130,8 @@
 130	tko:flowDestination	tko:TripFlow	uko:GeographicFeature	False	False		trip flow to the station or tract where its trips end
 131	tko:flowMode	tko:TripFlow	uko:TravelMode	False	False		trip flow to its uko:TravelMode individual
 132	tko:flowSource	tko:TripFlow	uko:DataSource	False	False		trip flow to its data source
+133	uko:comfortValueOf	uko:ComfortObservation	uko:GeographicFeature	False	False		comfort observation to the road segment, pedestrian edge or curb ramp it describes
+134	uko:valueDerivation	uko:MeasuredValue	uko:ValueDerivation	False	False		measured value to whether the source observed it or the builder computed it
+135	uko:seatingNear	uko:RoadSegment,uko:PedestrianNetworkEdge,uko:Cycleway,uko:Stairs	uko:Seating	False	False		road segment or pedestrian edge to each bench or picnic table within 100 m (value_m = meters)
+136	uko:curbRampAt	uko:CurbRamp	uko:IntersectionNode	False	False		curb ramp to its intersection node (CNN map, else nearest within 30 m; value_m = meters)
+137	uko:entranceOf	uko:BuildingEntrance	uko:PointOfInterest	False	False		building entrance to the one place in the one building it touches (within 1 m)
