@@ -50,4 +50,5 @@ The job runs on the Mac mini (main queue, read-only database connection) and wri
 
 ## 8. Changes after the first run
 
-(none yet)
+- December 7, 2026, 13:17 Pacific (job 305 failed in model M1, before any M1 result was seen): the embedding coverage value is empty for every segment in gkg.embedding, so it cannot be a feature. M1 and M3 use the 64 AlphaEarth values only.
+- December 7, 2026, 13:17 Pacific: 2,671 of the 41,399 street segments have no segment_within_tract row, so they cannot be placed in a spatial block. Section 4 did not say what to do with them; they are left out of every model (38,728 segments remain). Of the 13,604 injury crashes in 2022 to 2025, 13,076 attach to a segment and 10,841 lie on the street classes in section 2 (before this exclusion).

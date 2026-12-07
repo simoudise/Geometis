@@ -49,7 +49,7 @@ def main():
     df = pd.read_parquet(os.path.join(OUT, "features.parquet"))
     df = df[df.geoid.notna()].reset_index(drop=True)
     df["rc_code"] = df.rc.astype("category").cat.codes
-    ae = sorted(c for c in df.columns if c.startswith("ae") and c[2:].isdigit()) + ["ae_coverage"]
+    ae = sorted(c for c in df.columns if c.startswith("ae") and c[2:].isdigit())
     curb = sorted(c for c in df.columns if c.startswith("curb_"))
     sets = {"M0": EXPOSURE, "M1": EXPOSURE + ae, "M2": EXPOSURE + STRUCT + curb, "M3": EXPOSURE + STRUCT + curb + ae}
 
