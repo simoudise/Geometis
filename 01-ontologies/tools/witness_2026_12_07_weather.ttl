@@ -1,0 +1,12 @@
+# Synthetic witness for release 2026-12-07 (no real data): a bench near a trail; a station's relative humidity value.
+@prefix uko: <urn:urban-kg:> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix w: <urn:witness:2026-12-07:> .
+w:trail a uko:Trail .
+w:bench a uko:Seating .
+w:trail uko:seatingNear w:bench .
+w:stn a uko:WeatherStation .
+w:rh a uko:MeasuredValue ; sosa:hasFeatureOfInterest w:stn ; sosa:observedProperty uko:VAR_RELATIVE_HUMIDITY_PCT ;
+    uko:numericValue 81.5 ; uko:valueUnit "percent" ; sosa:usedProcedure uko:PROC_DEWPOINT_RELATIVE_HUMIDITY ;
+    uko:valueDerivation uko:DERIVATION_COMPUTED ; sosa:resultTime "2024-06-01T07:56:00Z"^^xsd:dateTime .

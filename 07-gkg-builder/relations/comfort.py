@@ -1,7 +1,7 @@
 """Walking and cycling comfort attributes for San Francisco (Evangelos's comfort brief, 2026-12-06).
 
 python -m relations.comfort STEP     (from 07-gkg-builder/, on the Mac mini, through the job runner)
-Steps: stage rasters samples load edges lts check export
+Steps: stage rasters samples load edges lts check export spectra
 
 Public data only; nothing here reads trip tables. Release 2026-12-06 (UKO 15.13.0, MLO 1.10.0) holds the terms.
 
@@ -22,7 +22,8 @@ Rules (set by this loader; every rule is stated in the report):
 - Grade: elevation sampled bilinearly every 2 m along the feature. Signed grade = (last - first) / length * 100,
   positive when the feature climbs in its stored direction. Maximum grade = largest absolute rise over any 10 m window
   (the whole feature when shorter than 10 m).
-- Shade: surface heights = DEM + max(canopy height, building height). A point every 5 m along the feature, 0.1 m above
+- Shade: surface heights = DEM + the 2023 lidar surface (highest non-noise return per 1 m cell, after a 3x3 minimum
+  filter that removes wires and poles) where the lidar has a value, else DEM + max(canopy height, building height). A point every 5 m along the feature, 0.1 m above
   the ground, is shaded when the canopy or a building at the point is taller than 2.5 m, or when the surface along the
   ray toward the sun rises above the ray within 1,500 m. Shade fraction = shaded points / points. Reference dates
   2026-06-21, 2026-09-22, 2026-12-21; local clock hours 8, 10, 12, 14, 16, 18; positions with the sun lower than 2
@@ -46,7 +47,8 @@ Rules (set by this loader; every rule is stated in the report):
 - Level of traffic stress (Evangelos, 2026-12-07 13:35, option 1): the contracted uko:levelOfTrafficStress on
   gkg.road_segment, by Mekuria, Furth and Nixon (2012), MTI Report 11-19, Tables 2-4, from posted speed, OSM lanes and the
   SFMTA bikeway class. A value is written only when the inputs fix it; otherwise lts_low and lts_high bound it.
-  Motorways (bicycles prohibited), tracks, parking aisles and driveways get none.
+  Motorways (bicycles prohibited), tracks, parking aisles and driveways get none. Residential and living streets without
+  an OSM lanes tag get 2 lanes, or 1 when the way is tagged one-way (Evangelos, 2026-12-07 12:56).
 """
 import json, math, os, sys, time
 from datetime import date, datetime, timedelta, timezone
@@ -73,6 +75,9 @@ SEAT_NEAR_M = 100.0
 DS = {  # data sources: urn suffix -> (name, url, licence, source date, resolution m)
     "usgs-3dep-1m-sf-2023": ("USGS 3DEP 1 m DEM, CA_SanFrancisco_B23", "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_SanFrancisco_B23/",
                              "public domain (USGS)", "2024-08-26", 1.0),
+    "usgs-3dep-lpc-sf-2023": ("USGS 3DEP lidar point cloud CA_SanFrancisco_1_B23 (EPT on AWS usgs-lidar-public)",
+                              "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/CA_SanFrancisco_1_B23/ept.json", "public domain (USGS)",
+                              "2023-12-31", 1.0),
     "meta-wri-chm-ca": ("Meta and WRI High Resolution Canopy Height Maps, California (alsgedi_ca_v5_float)",
                         "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/California/alsgedi_ca_v5_float/", "CC BY 4.0", "2020-12-31", 1.0),
     "overture-buildings": ("Overture Maps buildings (heights) in the GKG build", "https://docs.overturemaps.org/guides/buildings", "ODbL 1.0", None, None),
@@ -95,6 +100,8 @@ DERIV = {"grade": "computed", "maxgrade": "computed", "width": "observed", "surf
 SOURCE = {"grade": "usgs-3dep-1m-sf-2023", "maxgrade": "usgs-3dep-1m-sf-2023", "width": "datasf-sidewalk-widths",
           "surface": "overture-transportation", "lit": "osm-geofabrik-norcal-2026-10-21", "shade": "meta-wri-chm-ca",
           "noise": "bts-ntnm-road-2022", "ramp": "datasf-curb-ramps"}
+if os.path.exists(f"{DIR}/lidar_dsm_1m.tif"):
+    SOURCE["shade"] = "usgs-3dep-lpc-sf-2023"
 
 
 # --------------------------------------------------------------------------- sun position (NOAA solar calculator equations)
@@ -216,13 +223,26 @@ def step_rasters():
     with rasterio.open(f"{DIR}/chm_1m.tif") as r:
         chm = r.read(1, window=rasterio.windows.from_bounds(X0, Y0, X1, Y1, r.transform), out_shape=dem.shape).astype("float32") / 100.0
     obj = np.maximum(chm, bld)
+    lidar_share = 0.0
+    if os.path.exists(f"{DIR}/lidar_dsm_1m.tif"):
+        # Measured surface from the 2023 lidar (highest non-noise return per 1 m cell, job 426) replaces canopy and
+        # building heights wherever it has a value. A 3x3 minimum filter removes objects narrower than about 2 m
+        # (overhead wires, poles), which the lidar classification leaves in class 1; it trims crowns and roofs by 1 m.
+        from scipy.ndimage import minimum_filter
+        with rasterio.open(f"{DIR}/lidar_dsm_1m.tif") as r:
+            lid = r.read(1, window=rasterio.windows.from_bounds(X0, Y0, X1, Y1, r.transform), out_shape=dem.shape).astype("float32")
+        ok = np.isfinite(lid) & (lid > -1000) & np.isfinite(dem)
+        comb = np.where(ok, np.maximum(lid - dem, 0), obj)
+        obj = np.where(ok, minimum_filter(comb, size=3), obj).astype("float32")
+        lidar_share = float(ok.mean())
+        del lid, comb
     dsm = dem + obj
     prof = dict(driver="GTiff", height=dem.shape[0], width=dem.shape[1], count=1, dtype="float32", crs=f"EPSG:{EPSG}", transform=tr,
                 compress="deflate", tiled=True, nodata=np.nan, BIGTIFF="YES")
     for name, a in (("dem_grid.tif", dem), ("obj_1m.tif", obj), ("dsm_1m.tif", dsm)):
         with rasterio.open(f"{DIR}/{name}", "w", **prof) as o:
             o.write(a, 1)
-    log(step="rasters", buildings=len(rows), buildings_without_height=sum(1 for _, h in rows if h <= 0),
+    log(step="rasters", lidar_cell_share=lidar_share, buildings=len(rows), buildings_without_height=sum(1 for _, h in rows if h <= 0),
         dem_nan_share=float(np.isnan(dem).mean()), canopy_over_2_5m_share=float((chm > 2.5).mean()), building_share=float((bld > 0).mean()))
 
 
@@ -496,7 +516,12 @@ def step_lts():
     out = []
     for g, u, eid, sub, mph, lanes, oneway, bw in rows:
         bw = set(bw or [])
-        inp = {"speed_mph": mph, "lanes_total": lanes, "oneway": oneway, "bikeway": sorted(bw), "road_class": sub}
+        lsrc = "OSM lanes tag" if lanes is not None else None
+        if lanes is None and sub in ("residential", "living_street"):
+            # Evangelos, 2026-12-07 12:56: default lane count for residential streets without a lanes tag. A way without
+            # a oneway tag is two-way by OSM convention.
+            lanes, lsrc = (1 if oneway else 2), "default: residential or living street without lanes tag (approved 2026-12-07)"
+        inp = {"speed_mph": mph, "lanes_total": lanes, "lanes_source": lsrc, "oneway": oneway, "bikeway": sorted(bw), "road_class": sub}
         if bw & {"I", "IV"}:
             lo = hi = 1
         elif mph is None or lanes is None:
@@ -591,8 +616,79 @@ def step_export():
     log(step="export", rows=len(out), columns=len(out.columns), path=f"{d}/comfort-features-{TODAY}.parquet")
 
 
+# Columns for the SPECTRA training export (Test 2 layout: one table per node type, keyed by URN, with a lineage
+# manifest). Only attributes that the builder can produce for any geofence from public sources enter; DataSF sidewalk
+# widths and curb ramps exist only for San Francisco and stay out (v20 Section 9.5.4, transfer evaluation).
+SPECTRA_COMMON = {
+    "grade_1m_pct": ("comfort VAR_SIGNED_GRADE_PCT (USGS 3DEP 1 m DEM)", "P"),
+    "max_grade_1m_pct": ("comfort VAR_MAX_GRADE_PCT (USGS 3DEP 1 m DEM)", "P"),
+    "noise_laeq24_dba": ("comfort VAR_TRANSPORT_NOISE_LAEQ24_DBA (BTS noise map); NaN = below 45 dBA or not modeled", "P"),
+    "lit": ("comfort VAR_LIT (OSM lit tag); NaN = untagged", "P"),
+    "surface": ("comfort VAR_SURFACE (Overture surface, from OSM)", "P"),
+    "seats_50m": ("uko:seatingNear edges with distance <= 50 m (OSM benches and picnic tables)", "P"),
+    "seats_100m": ("uko:seatingNear edges (OSM benches and picnic tables)", "P"),
+}
+for _d in DATES:
+    for _h in HOURS:
+        SPECTRA_COMMON[f"shade_{_d.replace('-', '')}_{_h:02d}h"] = (f"comfort VAR_SHADE_FRACTION {_d} {_h:02d}:00 (3DEP DEM, Meta/WRI canopy, Overture buildings); NaN = sun below 2 degrees", "P")
+SPECTRA_FEATURES = {
+    "segment": dict(SPECTRA_COMMON, lts=("road_segment.level_of_traffic_stress (MTI Report 11-19; posted speed, OSM lanes, SFMTA bikeways)", "P"),
+                    lts_low=("road_segment.lts_low", "P"), lts_high=("road_segment.lts_high", "P")),
+    "ped_edge": dict(SPECTRA_COMMON),
+}
+
+
+def step_spectra():
+    """Comfort feature tables beside the Test 2 export: OUT/<geofence>/{segment,ped_edge}_comfort.parquet and
+    comfort_manifest.json. Raw values; no imputation or scaling (anything fitted is fitted per fold)."""
+    import hashlib, pandas as pd
+    out = os.path.expanduser(f"~/Geometis-mini/work/comfort-export/{G}")
+    os.makedirs(out, exist_ok=True)
+    mv = pd.DataFrame(Q(f"""select e.urn, v.variable, v.ref_date, v.local_hour, v.value, v.category_value
+                            from gkg.measured_value v join gkg.entity e on e.eid=v.feature_eid
+                            where v.kind='{KIND}' and v.variable in ('uko:VAR_SIGNED_GRADE_PCT','uko:VAR_MAX_GRADE_PCT',
+                            'uko:VAR_TRANSPORT_NOISE_LAEQ24_DBA','uko:VAR_LIT','uko:VAR_SURFACE','uko:VAR_SHADE_FRACTION')"""),
+                      columns=["urn", "variable", "ref_date", "local_hour", "value", "cat"])
+    name = {"uko:VAR_SIGNED_GRADE_PCT": "grade_1m_pct", "uko:VAR_MAX_GRADE_PCT": "max_grade_1m_pct",
+            "uko:VAR_TRANSPORT_NOISE_LAEQ24_DBA": "noise_laeq24_dba", "uko:VAR_LIT": "lit", "uko:VAR_SURFACE": "surface"}
+    mv["col"] = mv.variable.map(name)
+    sh = mv.variable == "uko:VAR_SHADE_FRACTION"
+    mv.loc[sh, "col"] = ("shade_" + mv.loc[sh, "ref_date"].astype(str).str.replace("-", "") + "_"
+                         + mv.loc[sh, "local_hour"].astype(int).map("{:02d}h".format))
+    num = mv[mv.col != "surface"].pivot_table(index="urn", columns="col", values="value", aggfunc="first")
+    cat = mv[mv.col == "surface"].set_index("urn")["cat"].rename("surface")
+    seats = pd.DataFrame(Q("""select f.urn, count(*) filter (where x.value_m <= 50), count(*) from gkg.edge x
+                              join gkg.relation_type r on r.rid=x.rid and r.curie='uko:seatingNear' join gkg.entity f on f.eid=x.subj group by 1"""),
+                         columns=["urn", "seats_50m", "seats_100m"]).set_index("urn")
+    manifest = {"features": {k: {c: {"source": s_, "tier": t} for c, (s_, t) in v.items()} for k, v in SPECTRA_FEATURES.items()},
+                "ontology": B.ONTO_VERSION, "files": {}}
+    base = {"segment": f"select urn from gkg.road_segment where geofence_id='{G}'",
+            "ped_edge": f"select urn from gkg.pedestrian_edge where geofence_id='{G}'"}
+    for kind, sql in base.items():
+        df = pd.DataFrame(Q(sql), columns=["urn"]).set_index("urn").join(num).join(cat).join(seats)
+        df[["seats_50m", "seats_100m"]] = df[["seats_50m", "seats_100m"]].fillna(0).astype(int)
+        if kind == "segment":
+            lts = pd.DataFrame(Q(f"select urn, level_of_traffic_stress, lts_low, lts_high from gkg.road_segment where geofence_id='{G}'"),
+                               columns=["urn", "lts", "lts_low", "lts_high"]).set_index("urn")
+            df = df.join(lts)
+        for c in SPECTRA_FEATURES[kind]:
+            if c not in df.columns:
+                df[c] = float("nan")
+        extra = [c for c in df.columns if c not in SPECTRA_FEATURES[kind]]
+        if extra:
+            raise SystemExit(f"lineage: {kind} columns not in SPECTRA_FEATURES: {extra}")
+        df = df[list(SPECTRA_FEATURES[kind])].reset_index()
+        p = f"{out}/{kind}_comfort.parquet"
+        df.to_parquet(p, index=False)
+        manifest["files"][p] = {"rows": len(df), "sha256": hashlib.sha256(open(p, "rb").read()).hexdigest(), "tier": "P",
+                                "non_null_share": {c: round(float(df[c].notna().mean()), 3) for c in SPECTRA_FEATURES[kind]}}
+    json.dump(manifest, open(f"{out}/comfort_manifest.json", "w"), indent=1)
+    log(step="spectra", files={k: v["rows"] for k, v in manifest["files"].items()},
+        non_null={k: v["non_null_share"] for k, v in manifest["files"].items()})
+
+
 STEPS = {"stage": step_stage, "rasters": step_rasters, "samples": step_samples, "load": step_load, "edges": step_edges,
-         "lts": step_lts, "check": step_check, "export": step_export}
+         "lts": step_lts, "check": step_check, "export": step_export, "spectra": step_spectra}
 
 if __name__ == "__main__":
     t0 = time.time()

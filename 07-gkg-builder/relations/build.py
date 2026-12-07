@@ -35,7 +35,7 @@ TIMS_DIR = Path.home() / "Geometis-mini/tims-incoming"
 GEOFENCES = ["us-ca-contra-costa-5", "us-ca-san-francisco"]
 URN_NS = uuid.UUID("6f1c2a5e-3b7d-4e8a-9c41-0d2b7e5f9a10")
 CODE_VERSION = os.environ.get("GKG_CODE_VERSION", "gkg-full")
-ONTO_VERSION = "UKO 15.13.0 / TKO 8.6.2 / REO 1.8.12 / MLO 1.10.0 (release 2026-12-06)"
+ONTO_VERSION = "UKO 15.13.1 / TKO 8.6.3 / REO 1.8.13 / MLO 1.10.1 (release 2026-12-07)"
 
 LANDMARK = ["Museum", "Theater", "ConcertHall", "OperaHouse", "CityHall", "Courthouse", "Library",
             "GovernmentBuilding", "Stadium", "Arena"]
@@ -226,6 +226,8 @@ RELATIONS = [
     ("uko:seatingNear", False, False, "road segment or pedestrian edge to each bench or picnic table within 100 m (value_m = meters)"),
     ("uko:curbRampAt", False, False, "curb ramp to its intersection node (CNN map, else nearest within 30 m; value_m = meters)"),
     ("uko:entranceOf", False, False, "building entrance to the one place in the one building it touches (within 1 m)"),
+    # Added Dec 7 (UKO 15.13.1, release 2026-12-07). Built by relations/weather.py.
+    ("sosa:hasFeatureOfInterest", False, False, "weather value to the station it was reported at"),
 ]
 
 DDL = """
@@ -310,11 +312,11 @@ def step_schema():
 
 
 def catalogue_from_ontology(out_dir):
-    """Write relation_type.tsv and class_closure.tsv from UKO 15.13.0 + TKO 8.6.2 + REO 1.8.12 + MLO 1.10.0 + SOSA (run where rdflib is installed)."""
+    """Write relation_type.tsv and class_closure.tsv from UKO 15.13.1 + TKO 8.6.3 + REO 1.8.13 + MLO 1.10.1 + SOSA (run where rdflib is installed)."""
     import rdflib
     from rdflib.namespace import RDF, RDFS, OWL
     g = rdflib.Graph()
-    for f in ["uko_ontology_v15_13_0.ttl", "tko_ontology_v8_6_2.ttl", "reo_ontology_v1_8_12.ttl", "mlo_ontology_v1_10_0.ttl", "external/sosa.ttl"]:
+    for f in ["uko_ontology_v15_13_1.ttl", "tko_ontology_v8_6_3.ttl", "reo_ontology_v1_8_13.ttl", "mlo_ontology_v1_10_1.ttl", "external/sosa.ttl"]:
         g.parse(ONTO / f)
     nm = g.namespace_manager
     q = lambda x: x.n3(nm)
