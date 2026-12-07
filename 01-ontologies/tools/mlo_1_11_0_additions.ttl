@@ -1,0 +1,150 @@
+
+###############################################################################
+#    MLO 1.11.0 ADDITIONS (release 2026-12-07b)
+#    Trip weather labels: one label per TKO 8.7.0 weather dimension (Evangelos's Weather Ontology.xlsx, approved for
+#    TKO on 2026-12-07). Stage 3 of the TLP looks up the station hour nearest the trip in the GKG.
+###############################################################################
+
+mlo:ld_trip_temperature_band rdf:type owl:NamedIndividual, mlo:LabelDefinition ;
+    mlo:labelName "trip_temperature_band" ;
+    mlo:labelDescription "Air temperature category of the trip's hour."@en ;
+    mlo:hasLabelFamily mlo:EventBasedFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:CATEGORICAL ;
+    mlo:permittedValues "tko:TEMP_COLD, tko:TEMP_COOL, tko:TEMP_MILD, tko:TEMP_WARM, tko:TEMP_HOT" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "The station report for the trip's hour (tko:weatherStation) gives the value of uko:VAR_AIR_TEMPERATURE_C; the label is the tko:TemperatureBand whose bounds contain it."@en ;
+    mlo:gkgDependency "uko:VAR_AIR_TEMPERATURE_C" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "NOAA NCEI Global Hourly station reports (loaded into the GKG)" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_trip_apparent_temperature_band rdf:type owl:NamedIndividual, mlo:LabelDefinition ;
+    mlo:labelName "trip_apparent_temperature_band" ;
+    mlo:labelDescription "Apparent ('feels like') temperature category of the trip's hour, by the National Weather Service rule."@en ;
+    mlo:hasLabelFamily mlo:EventBasedFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:CATEGORICAL ;
+    mlo:permittedValues "tko:FEELS_COLD, tko:FEELS_COOL, tko:FEELS_MILD, tko:FEELS_WARM, tko:FEELS_HOT" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "The station report for the trip's hour (tko:weatherStation) gives the value of uko:VAR_APPARENT_TEMPERATURE_C; the label is the tko:ApparentTemperatureBand whose bounds contain it."@en ;
+    mlo:gkgDependency "uko:VAR_APPARENT_TEMPERATURE_C" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "NOAA NCEI Global Hourly station reports (loaded into the GKG)" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_trip_precipitation_band rdf:type owl:NamedIndividual, mlo:LabelDefinition ;
+    mlo:labelName "trip_precipitation_band" ;
+    mlo:labelDescription "Precipitation category of the trip's hour (AMS rain-rate thresholds)."@en ;
+    mlo:hasLabelFamily mlo:EventBasedFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:CATEGORICAL ;
+    mlo:permittedValues "tko:PRECIP_NONE, tko:PRECIP_LIGHT, tko:PRECIP_MODERATE, tko:PRECIP_HEAVY" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "The station report for the trip's hour (tko:weatherStation) gives the value of uko:VAR_PRECIPITATION_MM; the label is the tko:PrecipitationBand whose bounds contain it."@en ;
+    mlo:gkgDependency "uko:VAR_PRECIPITATION_MM" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "NOAA NCEI Global Hourly station reports (loaded into the GKG)" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_trip_wind_band rdf:type owl:NamedIndividual, mlo:LabelDefinition ;
+    mlo:labelName "trip_wind_band" ;
+    mlo:labelDescription "Wind category of the trip's hour."@en ;
+    mlo:hasLabelFamily mlo:EventBasedFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:CATEGORICAL ;
+    mlo:permittedValues "tko:WIND_CALM, tko:WIND_LIGHT_BREEZE, tko:WIND_MODERATE_BREEZE, tko:WIND_STRONG_BREEZE, tko:WIND_HIGH" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "The station report for the trip's hour (tko:weatherStation) gives the value of uko:VAR_WIND_SPEED_MS; the label is the tko:WindBand whose bounds contain it."@en ;
+    mlo:gkgDependency "uko:VAR_WIND_SPEED_MS" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "NOAA NCEI Global Hourly station reports (loaded into the GKG)" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_trip_humidity_band rdf:type owl:NamedIndividual, mlo:LabelDefinition ;
+    mlo:labelName "trip_humidity_band" ;
+    mlo:labelDescription "Relative humidity category of the trip's hour."@en ;
+    mlo:hasLabelFamily mlo:EventBasedFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:CATEGORICAL ;
+    mlo:permittedValues "tko:HUMIDITY_VERY_LOW, tko:HUMIDITY_LOW, tko:HUMIDITY_MODERATE, tko:HUMIDITY_HIGH, tko:HUMIDITY_VERY_HIGH" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "The station report for the trip's hour (tko:weatherStation) gives the value of uko:VAR_RELATIVE_HUMIDITY_PCT; the label is the tko:HumidityBand whose bounds contain it."@en ;
+    mlo:gkgDependency "uko:VAR_RELATIVE_HUMIDITY_PCT" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "NOAA NCEI Global Hourly station reports (loaded into the GKG)" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_trip_cloud_cover_band rdf:type owl:NamedIndividual, mlo:LabelDefinition ;
+    mlo:labelName "trip_cloud_cover_band" ;
+    mlo:labelDescription "Total sky cover category of the trip's hour."@en ;
+    mlo:hasLabelFamily mlo:EventBasedFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:CATEGORICAL ;
+    mlo:permittedValues "tko:CLOUD_CLEAR, tko:CLOUD_PARTLY, tko:CLOUD_MOSTLY, tko:CLOUD_OVERCAST, tko:CLOUD_OBSCURED" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "The station report for the trip's hour (tko:weatherStation) gives the value of uko:VAR_CLOUD_COVER_OKTAS; the label is the tko:CloudCoverBand whose bounds contain it."@en ;
+    mlo:gkgDependency "uko:VAR_CLOUD_COVER_OKTAS" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "NOAA NCEI Global Hourly station reports (loaded into the GKG)" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_trip_visibility_band rdf:type owl:NamedIndividual, mlo:LabelDefinition ;
+    mlo:labelName "trip_visibility_band" ;
+    mlo:labelDescription "Visibility category of the trip's hour."@en ;
+    mlo:hasLabelFamily mlo:EventBasedFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:CATEGORICAL ;
+    mlo:permittedValues "tko:VIS_POOR, tko:VIS_FAIR, tko:VIS_GOOD, tko:VIS_EXCELLENT" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "The station report for the trip's hour (tko:weatherStation) gives the value of uko:VAR_VISIBILITY_M; the label is the tko:VisibilityBand whose bounds contain it."@en ;
+    mlo:gkgDependency "uko:VAR_VISIBILITY_M" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "NOAA NCEI Global Hourly station reports (loaded into the GKG)" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .
+
+mlo:ld_trip_weather_type rdf:type owl:NamedIndividual, mlo:LabelDefinition ;
+    mlo:labelName "trip_weather_type" ;
+    mlo:labelDescription "Weather type of the trip's hour, by the precedence rule of tko:WeatherTypeCategory."@en ;
+    mlo:hasLabelFamily mlo:EventBasedFamily ;
+    mlo:hasAttachmentGranularity mlo:GRANULARITY_TRIP ;
+    mlo:hasValueType mlo:CATEGORICAL ;
+    mlo:permittedValues "tko:WX_SUNNY, tko:WX_CLEAR_NIGHT, tko:WX_PARTLY_CLOUDY, tko:WX_MOSTLY_CLOUDY, tko:WX_OVERCAST, tko:WX_FOG, tko:WX_MIST_OR_HAZE, tko:WX_SMOKE, tko:WX_DRIZZLE, tko:WX_RAIN, tko:WX_SNOW, tko:WX_THUNDERSTORM" ;
+    mlo:hasGenerationMechanism mlo:GKG_LOOKUP ;
+    mlo:generationDescription "The station report for the trip's hour (tko:weatherStation) gives the value of uko:VAR_PRESENT_WEATHER, uko:VAR_CLOUD_COVER_OKTAS, uko:VAR_VISIBILITY_M, uko:VAR_PRECIPITATION_MM; the label is the tko:WeatherTypeCategory whose bounds contain it."@en ;
+    mlo:gkgDependency "uko:VAR_PRESENT_WEATHER, uko:VAR_CLOUD_COVER_OKTAS, uko:VAR_VISIBILITY_M, uko:VAR_PRECIPITATION_MM" ;
+    mlo:telematicsDependency "none" ;
+    mlo:externalDataDependency "NOAA NCEI Global Hourly station reports (loaded into the GKG)" ;
+    mlo:hasPipelineStage mlo:STAGE_3 ;
+    mlo:hasTemporality mlo:TRIP_TIME ;
+    mlo:isTargetVariable "false"^^xsd:boolean ;
+    mlo:labelVersion "1.0" ;
+    mlo:isDeprecated "false"^^xsd:boolean .

@@ -381,6 +381,8 @@ tko:AmusementParkVisit	tko:AmusementParkVisit
 tko:AmusementParkVisit	tko:EntertainmentIntent
 tko:AmusementParkVisit	tko:TransportationPlanningIntent
 tko:AmusementParkVisit	tko:TripIntent
+tko:ApparentTemperatureBand	tko:ApparentTemperatureBand
+tko:ApparentTemperatureBand	tko:WeatherCondition
 tko:AreaTypeIndicator	tko:AreaTypeIndicator
 tko:AreaTypeIndicator	tko:IntentIndicator
 tko:AreaTypeIndicator	tko:LocationIndicator
@@ -435,6 +437,8 @@ tko:ClientQuotation	tko:ClientQuotation
 tko:ClientQuotation	tko:FleetManagementIntent
 tko:ClientQuotation	tko:SalesIntent
 tko:ClientQuotation	tko:TripIntent
+tko:CloudCoverBand	tko:CloudCoverBand
+tko:CloudCoverBand	tko:WeatherCondition
 tko:ClubShopping	tko:ClubShopping
 tko:ClubShopping	tko:ShoppingIntent
 tko:ClubShopping	tko:TransportationPlanningIntent
@@ -658,6 +662,8 @@ tko:HospitalVisit	tko:TripIntent
 tko:HospitalVisitTrip	tko:HospitalVisitTrip
 tko:HourlyAggregate	tko:HourlyAggregate
 tko:HourlyAggregate	tko:TemporalTripAggregate
+tko:HumidityBand	tko:HumidityBand
+tko:HumidityBand	tko:WeatherCondition
 tko:IdentifierResolutionPolicy	tko:IdentifierResolutionPolicy
 tko:InspectionService	tko:FieldServiceIntent
 tko:InspectionService	tko:FleetManagementIntent
@@ -847,6 +853,8 @@ tko:PlannedRoute	tko:PlannedRoute
 tko:PlannedRoute	tko:Route
 tko:PlannedRoute	uko:GeographicFeature
 tko:PlannedRoute	uko:SpatialEntity
+tko:PrecipitationBand	tko:PrecipitationBand
+tko:PrecipitationBand	tko:WeatherCondition
 tko:ProcessingMetadata	tko:ProcessingMetadata
 tko:PublicTransit	tko:PublicTransit
 tko:PublicTransit	tko:TravelModality
@@ -1022,6 +1030,8 @@ tko:TechnicalServices	tko:FieldServiceIntent
 tko:TechnicalServices	tko:FleetManagementIntent
 tko:TechnicalServices	tko:TechnicalServices
 tko:TechnicalServices	tko:TripIntent
+tko:TemperatureBand	tko:TemperatureBand
+tko:TemperatureBand	tko:WeatherCondition
 tko:TemporalTripAggregate	tko:TemporalTripAggregate
 tko:TheaterVisit	tko:EntertainmentIntent
 tko:TheaterVisit	tko:TheaterVisit
@@ -1133,6 +1143,8 @@ tko:VeterinarianVisit	tko:HealthcareIntent
 tko:VeterinarianVisit	tko:TransportationPlanningIntent
 tko:VeterinarianVisit	tko:TripIntent
 tko:VeterinarianVisit	tko:VeterinarianVisit
+tko:VisibilityBand	tko:VisibilityBand
+tko:VisibilityBand	tko:WeatherCondition
 tko:VisitingFamily	tko:SocialIntent
 tko:VisitingFamily	tko:TransportationPlanningIntent
 tko:VisitingFamily	tko:TripIntent
@@ -1156,6 +1168,8 @@ tko:WasteCollectionService	tko:FleetManagementIntent
 tko:WasteCollectionService	tko:TripIntent
 tko:WasteCollectionService	tko:WasteCollectionService
 tko:WeatherCondition	tko:WeatherCondition
+tko:WeatherTypeCategory	tko:WeatherCondition
+tko:WeatherTypeCategory	tko:WeatherTypeCategory
 tko:WeekdayShopping	tko:GroceryShopping
 tko:WeekdayShopping	tko:ShoppingIntent
 tko:WeekdayShopping	tko:TransportationPlanningIntent
@@ -1168,6 +1182,8 @@ tko:WeeklyFamilyShopping	tko:ShoppingIntent
 tko:WeeklyFamilyShopping	tko:TransportationPlanningIntent
 tko:WeeklyFamilyShopping	tko:TripIntent
 tko:WeeklyFamilyShopping	tko:WeeklyFamilyShopping
+tko:WindBand	tko:WeatherCondition
+tko:WindBand	tko:WindBand
 tko:Work	tko:TripIntent
 tko:Work	tko:Work
 tko:ZeroCarHouseholdTrip	tko:TransitDependentTrip

@@ -1,0 +1,10 @@
+# Synthetic witness for release 2026-12-07b (no real data): a trip with one category per weather dimension.
+@prefix tko: <urn:trip-kg:> .
+@prefix uko: <urn:urban-kg:> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix w: <urn:witness:2026-12-07b:> .
+w:stn a uko:WeatherStation .
+w:trip a tko:Trip ; tko:weatherStation w:stn ; tko:apparentTemperatureFahrenheit 58.0 ; tko:cloudCoverOktas 6.0 ;
+    tko:tripWeatherCondition tko:TEMP_COOL, tko:FEELS_COOL, tko:PRECIP_LIGHT, tko:WIND_MODERATE_BREEZE, tko:HUMIDITY_HIGH,
+                             tko:CLOUD_MOSTLY, tko:VIS_GOOD, tko:WX_RAIN .
+w:pw a uko:MeasuredValue ; sosa:hasFeatureOfInterest w:stn ; sosa:observedProperty uko:VAR_PRESENT_WEATHER ; uko:categoryValue "-RA BR" .

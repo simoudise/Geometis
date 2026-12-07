@@ -1,0 +1,25 @@
+
+### Added in v15.14.0 (release 2026-12-07b): station weather for the TKO trip weather categories ###
+
+uko:VAR_DEW_POINT_C rdf:type owl:NamedIndividual, uko:WeatherVariable ;
+    rdfs:label "dew point (degrees Celsius)"@en .
+
+uko:VAR_VISIBILITY_M rdf:type owl:NamedIndividual, uko:WeatherVariable ;
+    rdfs:label "horizontal visibility (meters)"@en ;
+    rdfs:comment "As reported. US surface reports give at most 10 statute miles (16,093 m)."@en .
+
+uko:VAR_CLOUD_COVER_OKTAS rdf:type owl:NamedIndividual, uko:WeatherVariable ;
+    rdfs:label "total sky cover (oktas)"@en ;
+    rdfs:comment "Total sky cover in eighths of the sky, 0-8. When the sky is obscured the value is absent and uko:categoryValue is 'obscured'."@en .
+
+uko:VAR_APPARENT_TEMPERATURE_C rdf:type owl:NamedIndividual, uko:WeatherVariable ;
+    rdfs:label "apparent temperature (degrees Celsius)"@en ;
+    rdfs:comment "The temperature people feel, by the National Weather Service rule (uko:PROC_NWS_APPARENT_TEMPERATURE)."@en .
+
+uko:VAR_PRESENT_WEATHER rdf:type owl:NamedIndividual, uko:WeatherVariable ;
+    rdfs:label "present weather"@en ;
+    rdfs:comment "Weather at the time of the report, in uko:categoryValue as METAR abbreviations built from the report's codes (for example '-RA BR' for light rain with mist; 'none' when the report states no weather)."@en .
+
+uko:PROC_NWS_APPARENT_TEMPERATURE rdf:type owl:NamedIndividual, uko:EstimationProcedure ;
+    rdfs:label "apparent temperature, National Weather Service rule"@en ;
+    rdfs:comment "In degrees Fahrenheit and miles per hour, converted back to Celsius. At 50 F or below with wind above 3 mph: wind chill, 35.74 + 0.6215T - 35.75V^0.16 + 0.4275TV^0.16 (NWS, effective 1 November 2001). Above 80 F: heat index by the NWS Weather Prediction Center procedure (Rothfusz 1990, NWS Technical Attachment SR 90-23: the simple formula, averaged with T, decides whether the full regression and its two adjustments apply). Otherwise the air temperature. The thresholds follow the National Digital Forecast Database definition of apparent temperature."@en .

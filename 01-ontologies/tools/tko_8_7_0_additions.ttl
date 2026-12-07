@@ -1,0 +1,254 @@
+
+###############################################################################
+#    TKO 8.7.0 ADDITIONS (release 2026-12-07b)
+#    Trip weather categories from Evangelos's "Weather Ontology.xlsx" (Google Drive, July 2024), approved for TKO on
+#    2026-12-07 13:30 with instructions to augment it where it is incomplete. The TLP assigns each trip one category
+#    per dimension from the measured station values (uko:WeatherStation, uko:WeatherVariable) of the station hour
+#    nearest the trip, through tko:tripWeatherCondition.
+#    Thresholds keep the spreadsheet's US units (degrees Fahrenheit, miles per hour, statute miles); metric values are
+#    given in comments. A band includes its lower bound and excludes its upper bound unless
+#    tko:bandUpperInclusive is true.
+#    Augmentations to the spreadsheet (each marked "Added" below):
+#    - precipitation thresholds from the American Meteorological Society, Glossary of Meteorology, "rain";
+#    - cloud cover in oktas as US observations report it, and a sky-obscured category;
+#    - visibility "excellent" starts at 10 miles, because US reports do not give values above 10 statute miles;
+#    - apparent ("feels like") temperature by the National Weather Service rule, banded like air temperature;
+#    - a weather-type list completing the spreadsheet's "Sunny, Light Rain, and others", with a precedence rule.
+###############################################################################
+
+### Band structure ###
+
+tko:bandLowerBound rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:WeatherCondition ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "band lower bound"@en ;
+    rdfs:comment "Lowest value of a weather band, in tko:bandUnit; included in the band. Absent when the band has no lower bound."@en .
+
+tko:bandUpperBound rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:WeatherCondition ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "band upper bound"@en ;
+    rdfs:comment "Highest value of a weather band, in tko:bandUnit; excluded from the band unless tko:bandUpperInclusive is true. Absent when the band has no upper bound."@en .
+
+tko:bandUpperInclusive rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:WeatherCondition ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "band upper bound inclusive"@en ;
+    rdfs:comment "True when the band includes its upper bound (the precipitation bands, which follow the AMS definitions)."@en .
+
+tko:bandUnit rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:WeatherCondition ;
+    rdfs:range xsd:string ;
+    rdfs:label "band unit"@en ;
+    rdfs:comment "Unit of tko:bandLowerBound and tko:bandUpperBound."@en .
+
+tko:weatherStation rdf:type owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:Trip ;
+    rdfs:range uko:WeatherStation ;
+    rdfs:label "weather station"@en ;
+    rdfs:comment "The station whose report for the trip's hour gave the trip's weather categories."@en .
+
+### Temperature ###
+
+tko:TemperatureBand rdf:type owl:Class ;
+    rdfs:subClassOf tko:WeatherCondition ;
+    rdfs:label "Temperature Band"@en ;
+    rdfs:comment "Air temperature category (Weather Ontology.xlsx)."@en .
+
+tko:TEMP_COLD rdf:type owl:NamedIndividual, tko:TemperatureBand ;
+    rdfs:label "cold"@en ; tko:bandUpperBound 50.0 ; tko:bandUnit "degrees Fahrenheit" ;
+    rdfs:comment "Below 50 F (10.0 C)."@en .
+tko:TEMP_COOL rdf:type owl:NamedIndividual, tko:TemperatureBand ;
+    rdfs:label "cool"@en ; tko:bandLowerBound 50.0 ; tko:bandUpperBound 65.0 ; tko:bandUnit "degrees Fahrenheit" ;
+    rdfs:comment "50-65 F (10.0-18.3 C)."@en .
+tko:TEMP_MILD rdf:type owl:NamedIndividual, tko:TemperatureBand ;
+    rdfs:label "mild"@en ; tko:bandLowerBound 65.0 ; tko:bandUpperBound 75.0 ; tko:bandUnit "degrees Fahrenheit" ;
+    rdfs:comment "65-75 F (18.3-23.9 C)."@en .
+tko:TEMP_WARM rdf:type owl:NamedIndividual, tko:TemperatureBand ;
+    rdfs:label "warm"@en ; tko:bandLowerBound 75.0 ; tko:bandUpperBound 85.0 ; tko:bandUnit "degrees Fahrenheit" ;
+    rdfs:comment "75-85 F (23.9-29.4 C)."@en .
+tko:TEMP_HOT rdf:type owl:NamedIndividual, tko:TemperatureBand ;
+    rdfs:label "hot"@en ; tko:bandLowerBound 85.0 ; tko:bandUnit "degrees Fahrenheit" ;
+    rdfs:comment "85 F (29.4 C) and above."@en .
+
+### Apparent temperature (Added) ###
+
+tko:ApparentTemperatureBand rdf:type owl:Class ;
+    rdfs:subClassOf tko:WeatherCondition ;
+    rdfs:label "Apparent Temperature Band"@en ;
+    rdfs:comment "Added. The spreadsheet's 'Feels Like Temperature', banded with the air temperature thresholds. The apparent temperature follows the National Weather Service: wind chill at 50 F or below when the wind exceeds 3 mph, heat index above 80 F, otherwise the air temperature (uko:PROC_NWS_APPARENT_TEMPERATURE)."@en .
+
+tko:FEELS_COLD rdf:type owl:NamedIndividual, tko:ApparentTemperatureBand ;
+    rdfs:label "feels cold"@en ; tko:bandUpperBound 50.0 ; tko:bandUnit "degrees Fahrenheit" .
+tko:FEELS_COOL rdf:type owl:NamedIndividual, tko:ApparentTemperatureBand ;
+    rdfs:label "feels cool"@en ; tko:bandLowerBound 50.0 ; tko:bandUpperBound 65.0 ; tko:bandUnit "degrees Fahrenheit" .
+tko:FEELS_MILD rdf:type owl:NamedIndividual, tko:ApparentTemperatureBand ;
+    rdfs:label "feels mild"@en ; tko:bandLowerBound 65.0 ; tko:bandUpperBound 75.0 ; tko:bandUnit "degrees Fahrenheit" .
+tko:FEELS_WARM rdf:type owl:NamedIndividual, tko:ApparentTemperatureBand ;
+    rdfs:label "feels warm"@en ; tko:bandLowerBound 75.0 ; tko:bandUpperBound 85.0 ; tko:bandUnit "degrees Fahrenheit" .
+tko:FEELS_HOT rdf:type owl:NamedIndividual, tko:ApparentTemperatureBand ;
+    rdfs:label "feels hot"@en ; tko:bandLowerBound 85.0 ; tko:bandUnit "degrees Fahrenheit" .
+
+### Precipitation ###
+
+tko:PrecipitationBand rdf:type owl:Class ;
+    rdfs:subClassOf tko:WeatherCondition ;
+    rdfs:label "Precipitation Band"@en ;
+    rdfs:comment "Precipitation in the hour of the trip (Weather Ontology.xlsx). Added: thresholds from the American Meteorological Society, Glossary of Meteorology, entry 'rain' (light up to 0.25 cm per hour, moderate 0.26-0.76 cm, heavy over 0.76 cm)."@en .
+
+tko:PRECIP_NONE rdf:type owl:NamedIndividual, tko:PrecipitationBand ;
+    rdfs:label "none"@en ; tko:bandUpperBound 0.0 ; tko:bandUpperInclusive true ; tko:bandUnit "millimeters per hour" ;
+    rdfs:comment "No precipitation reported in the hour (a trace counts as light)."@en .
+tko:PRECIP_LIGHT rdf:type owl:NamedIndividual, tko:PrecipitationBand ;
+    rdfs:label "light"@en ; tko:bandLowerBound 0.0 ; tko:bandUpperBound 2.5 ; tko:bandUpperInclusive true ; tko:bandUnit "millimeters per hour" ;
+    rdfs:comment "A trace up to 2.5 mm (0.10 in) per hour; the lower bound is excluded."@en .
+tko:PRECIP_MODERATE rdf:type owl:NamedIndividual, tko:PrecipitationBand ;
+    rdfs:label "moderate"@en ; tko:bandLowerBound 2.5 ; tko:bandUpperBound 7.6 ; tko:bandUpperInclusive true ; tko:bandUnit "millimeters per hour" ;
+    rdfs:comment "Over 2.5 up to 7.6 mm (0.30 in) per hour; the lower bound is excluded."@en .
+tko:PRECIP_HEAVY rdf:type owl:NamedIndividual, tko:PrecipitationBand ;
+    rdfs:label "heavy"@en ; tko:bandLowerBound 7.6 ; tko:bandUnit "millimeters per hour" ;
+    rdfs:comment "Over 7.6 mm (0.30 in) per hour; the lower bound is excluded."@en .
+
+### Wind ###
+
+tko:WindBand rdf:type owl:Class ;
+    rdfs:subClassOf tko:WeatherCondition ;
+    rdfs:label "Wind Band"@en ;
+    rdfs:comment "Wind speed category (Weather Ontology.xlsx)."@en .
+
+tko:WIND_CALM rdf:type owl:NamedIndividual, tko:WindBand ;
+    rdfs:label "calm"@en ; tko:bandUpperBound 5.0 ; tko:bandUnit "miles per hour" ; rdfs:comment "Below 5 mph (2.2 m/s)."@en .
+tko:WIND_LIGHT_BREEZE rdf:type owl:NamedIndividual, tko:WindBand ;
+    rdfs:label "light breeze"@en ; tko:bandLowerBound 5.0 ; tko:bandUpperBound 10.0 ; tko:bandUnit "miles per hour" ; rdfs:comment "5-10 mph (2.2-4.5 m/s)."@en .
+tko:WIND_MODERATE_BREEZE rdf:type owl:NamedIndividual, tko:WindBand ;
+    rdfs:label "moderate breeze"@en ; tko:bandLowerBound 10.0 ; tko:bandUpperBound 15.0 ; tko:bandUnit "miles per hour" ; rdfs:comment "10-15 mph (4.5-6.7 m/s)."@en .
+tko:WIND_STRONG_BREEZE rdf:type owl:NamedIndividual, tko:WindBand ;
+    rdfs:label "strong breeze"@en ; tko:bandLowerBound 15.0 ; tko:bandUpperBound 25.0 ; tko:bandUnit "miles per hour" ; rdfs:comment "15-25 mph (6.7-11.2 m/s)."@en .
+tko:WIND_HIGH rdf:type owl:NamedIndividual, tko:WindBand ;
+    rdfs:label "high wind"@en ; tko:bandLowerBound 25.0 ; tko:bandUnit "miles per hour" ; rdfs:comment "25 mph (11.2 m/s) and above."@en .
+
+### Humidity ###
+
+tko:HumidityBand rdf:type owl:Class ;
+    rdfs:subClassOf tko:WeatherCondition ;
+    rdfs:label "Humidity Band"@en ;
+    rdfs:comment "Relative humidity category (Weather Ontology.xlsx)."@en .
+
+tko:HUMIDITY_VERY_LOW rdf:type owl:NamedIndividual, tko:HumidityBand ;
+    rdfs:label "very low"@en ; tko:bandUpperBound 30.0 ; tko:bandUnit "percent" .
+tko:HUMIDITY_LOW rdf:type owl:NamedIndividual, tko:HumidityBand ;
+    rdfs:label "low"@en ; tko:bandLowerBound 30.0 ; tko:bandUpperBound 50.0 ; tko:bandUnit "percent" .
+tko:HUMIDITY_MODERATE rdf:type owl:NamedIndividual, tko:HumidityBand ;
+    rdfs:label "moderate"@en ; tko:bandLowerBound 50.0 ; tko:bandUpperBound 70.0 ; tko:bandUnit "percent" .
+tko:HUMIDITY_HIGH rdf:type owl:NamedIndividual, tko:HumidityBand ;
+    rdfs:label "high"@en ; tko:bandLowerBound 70.0 ; tko:bandUpperBound 85.0 ; tko:bandUnit "percent" .
+tko:HUMIDITY_VERY_HIGH rdf:type owl:NamedIndividual, tko:HumidityBand ;
+    rdfs:label "very high"@en ; tko:bandLowerBound 85.0 ; tko:bandUnit "percent" .
+
+### Cloud cover ###
+
+tko:CloudCoverBand rdf:type owl:Class ;
+    rdfs:subClassOf tko:WeatherCondition ;
+    rdfs:label "Cloud Cover Band"@en ;
+    rdfs:comment "Total sky cover (Weather Ontology.xlsx). Added: thresholds in oktas (eighths of the sky) as US surface observations report it (NOAA Integrated Surface Database, total coverage code), and a sky-obscured category for fog or smoke hiding the sky."@en .
+
+tko:CLOUD_CLEAR rdf:type owl:NamedIndividual, tko:CloudCoverBand ;
+    rdfs:label "clear skies"@en ; tko:bandUpperBound 1.0 ; tko:bandUnit "oktas" ; rdfs:comment "No clouds (0 oktas)."@en .
+tko:CLOUD_PARTLY rdf:type owl:NamedIndividual, tko:CloudCoverBand ;
+    rdfs:label "partly cloudy"@en ; tko:bandLowerBound 1.0 ; tko:bandUpperBound 5.0 ; tko:bandUnit "oktas" ; rdfs:comment "1-4 oktas (few or scattered)."@en .
+tko:CLOUD_MOSTLY rdf:type owl:NamedIndividual, tko:CloudCoverBand ;
+    rdfs:label "mostly cloudy"@en ; tko:bandLowerBound 5.0 ; tko:bandUpperBound 8.0 ; tko:bandUnit "oktas" ; rdfs:comment "5-7 oktas (broken)."@en .
+tko:CLOUD_OVERCAST rdf:type owl:NamedIndividual, tko:CloudCoverBand ;
+    rdfs:label "overcast"@en ; tko:bandLowerBound 8.0 ; tko:bandUnit "oktas" ; rdfs:comment "8 oktas."@en .
+tko:CLOUD_OBSCURED rdf:type owl:NamedIndividual, tko:CloudCoverBand ;
+    rdfs:label "sky obscured"@en ; rdfs:comment "Added. Sky hidden by fog, smoke or another obscuration, so cloud cover cannot be estimated."@en .
+
+### Visibility ###
+
+tko:VisibilityBand rdf:type owl:Class ;
+    rdfs:subClassOf tko:WeatherCondition ;
+    rdfs:label "Visibility Band"@en ;
+    rdfs:comment "Horizontal visibility (Weather Ontology.xlsx). Added: 'excellent' starts at 10 statute miles instead of above 10, because US surface reports give at most 10 statute miles (16.09 km)."@en .
+
+tko:VIS_POOR rdf:type owl:NamedIndividual, tko:VisibilityBand ;
+    rdfs:label "poor"@en ; tko:bandUpperBound 2.0 ; tko:bandUnit "statute miles" ; rdfs:comment "Below 2 miles (3.2 km), from fog or haze."@en .
+tko:VIS_FAIR rdf:type owl:NamedIndividual, tko:VisibilityBand ;
+    rdfs:label "fair"@en ; tko:bandLowerBound 2.0 ; tko:bandUpperBound 6.0 ; tko:bandUnit "statute miles" ; rdfs:comment "2-6 miles (3.2-9.7 km)."@en .
+tko:VIS_GOOD rdf:type owl:NamedIndividual, tko:VisibilityBand ;
+    rdfs:label "good"@en ; tko:bandLowerBound 6.0 ; tko:bandUpperBound 10.0 ; tko:bandUnit "statute miles" ; rdfs:comment "6-10 miles (9.7-16.1 km)."@en .
+tko:VIS_EXCELLENT rdf:type owl:NamedIndividual, tko:VisibilityBand ;
+    rdfs:label "excellent"@en ; tko:bandLowerBound 10.0 ; tko:bandUnit "statute miles" ; rdfs:comment "10 miles (16.1 km) and more."@en .
+
+### Weather type ###
+
+tko:WeatherTypeCategory rdf:type owl:Class ;
+    rdfs:subClassOf tko:WeatherCondition ;
+    rdfs:label "Weather Type Category"@en ;
+    rdfs:comment "The spreadsheet's 'Weather Condition' (Sunny, Light Rain, and others). Added: the full list below and its precedence rule. The present-weather report decides first, in this order: thunderstorm, snow, rain, drizzle, fog, smoke, mist or haze; fog also applies when visibility is below 1 km (5/8 statute mile). With no present weather, cloud cover decides: sunny (sun above the horizon) or clear at night for 0-2 oktas, partly cloudy for 3-4, mostly cloudy for 5-7, overcast for 8 or an obscured sky. Rain and drizzle take their intensity from tko:PrecipitationBand. Replaces the free-text tko:weatherType."@en .
+
+tko:WX_SUNNY rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "sunny"@en .
+tko:WX_CLEAR_NIGHT rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "clear (night)"@en .
+tko:WX_PARTLY_CLOUDY rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "partly cloudy"@en .
+tko:WX_MOSTLY_CLOUDY rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "mostly cloudy"@en .
+tko:WX_OVERCAST rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "overcast"@en .
+tko:WX_FOG rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "fog"@en .
+tko:WX_MIST_OR_HAZE rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "mist or haze"@en .
+tko:WX_SMOKE rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "smoke"@en .
+tko:WX_DRIZZLE rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "drizzle"@en .
+tko:WX_RAIN rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "rain"@en .
+tko:WX_SNOW rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "snow or other frozen precipitation"@en .
+tko:WX_THUNDERSTORM rdf:type owl:NamedIndividual, tko:WeatherTypeCategory ; rdfs:label "thunderstorm"@en .
+
+### Axioms ###
+
+[] rdf:type owl:AllDisjointClasses ;
+    owl:members ( tko:TemperatureBand tko:ApparentTemperatureBand tko:PrecipitationBand tko:WindBand tko:HumidityBand
+                  tko:CloudCoverBand tko:VisibilityBand tko:WeatherTypeCategory ) .
+
+[] rdf:type owl:AllDifferent ;
+    owl:distinctMembers ( tko:TEMP_COLD tko:TEMP_COOL tko:TEMP_MILD tko:TEMP_WARM tko:TEMP_HOT
+                          tko:FEELS_COLD tko:FEELS_COOL tko:FEELS_MILD tko:FEELS_WARM tko:FEELS_HOT
+                          tko:PRECIP_NONE tko:PRECIP_LIGHT tko:PRECIP_MODERATE tko:PRECIP_HEAVY
+                          tko:WIND_CALM tko:WIND_LIGHT_BREEZE tko:WIND_MODERATE_BREEZE tko:WIND_STRONG_BREEZE tko:WIND_HIGH
+                          tko:HUMIDITY_VERY_LOW tko:HUMIDITY_LOW tko:HUMIDITY_MODERATE tko:HUMIDITY_HIGH tko:HUMIDITY_VERY_HIGH
+                          tko:CLOUD_CLEAR tko:CLOUD_PARTLY tko:CLOUD_MOSTLY tko:CLOUD_OVERCAST tko:CLOUD_OBSCURED
+                          tko:VIS_POOR tko:VIS_FAIR tko:VIS_GOOD tko:VIS_EXCELLENT
+                          tko:WX_SUNNY tko:WX_CLEAR_NIGHT tko:WX_PARTLY_CLOUDY tko:WX_MOSTLY_CLOUDY tko:WX_OVERCAST tko:WX_FOG
+                          tko:WX_MIST_OR_HAZE tko:WX_SMOKE tko:WX_DRIZZLE tko:WX_RAIN tko:WX_SNOW tko:WX_THUNDERSTORM ) .
+
+# A trip has at most one category per weather dimension.
+tko:Trip rdfs:subClassOf
+    [ rdf:type owl:Restriction ; owl:onProperty tko:tripWeatherCondition ; owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass tko:TemperatureBand ] ,
+    [ rdf:type owl:Restriction ; owl:onProperty tko:tripWeatherCondition ; owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass tko:ApparentTemperatureBand ] ,
+    [ rdf:type owl:Restriction ; owl:onProperty tko:tripWeatherCondition ; owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass tko:PrecipitationBand ] ,
+    [ rdf:type owl:Restriction ; owl:onProperty tko:tripWeatherCondition ; owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass tko:WindBand ] ,
+    [ rdf:type owl:Restriction ; owl:onProperty tko:tripWeatherCondition ; owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass tko:HumidityBand ] ,
+    [ rdf:type owl:Restriction ; owl:onProperty tko:tripWeatherCondition ; owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass tko:CloudCoverBand ] ,
+    [ rdf:type owl:Restriction ; owl:onProperty tko:tripWeatherCondition ; owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass tko:VisibilityBand ] ,
+    [ rdf:type owl:Restriction ; owl:onProperty tko:tripWeatherCondition ; owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass tko:WeatherTypeCategory ] .
+
+### Numeric trip weather values (Added; alongside the existing tko:temperatureFahrenheit, tko:precipitationIntensity, tko:visibility and tko:isDaylight) ###
+
+tko:apparentTemperatureFahrenheit rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:Trip ; rdfs:range xsd:decimal ;
+    rdfs:label "apparent temperature fahrenheit"@en ;
+    rdfs:comment "Apparent ('feels like') temperature during the trip in Fahrenheit, by the National Weather Service rule (uko:PROC_NWS_APPARENT_TEMPERATURE)."@en ;
+    tko:featureExtraction "true"^^xsd:boolean ; tko:featureType "numeric"^^xsd:string ; tko:featureGroup "environmental_context"^^xsd:string .
+
+tko:windSpeedMph rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:Trip ; rdfs:range xsd:decimal ;
+    rdfs:label "wind speed mph"@en ;
+    rdfs:comment "Wind speed during the trip in miles per hour."@en ;
+    tko:featureExtraction "true"^^xsd:boolean ; tko:featureType "numeric"^^xsd:string ; tko:featureGroup "environmental_context"^^xsd:string .
+
+tko:relativeHumidityPercent rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:Trip ; rdfs:range xsd:decimal ;
+    rdfs:label "relative humidity percent"@en ;
+    rdfs:comment "Relative humidity during the trip in percent."@en ;
+    tko:featureExtraction "true"^^xsd:boolean ; tko:featureType "numeric"^^xsd:string ; tko:featureGroup "environmental_context"^^xsd:string .
+
+tko:cloudCoverOktas rdf:type owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain tko:Trip ; rdfs:range xsd:decimal ;
+    rdfs:label "cloud cover oktas"@en ;
+    rdfs:comment "Total sky cover during the trip in oktas (0-8); absent when the sky was obscured."@en ;
+    tko:featureExtraction "true"^^xsd:boolean ; tko:featureType "numeric"^^xsd:string ; tko:featureGroup "environmental_context"^^xsd:string .
