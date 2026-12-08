@@ -1,8 +1,8 @@
-# Derived attributes for the San Francisco GKG: results of December 8, 2026 (morning, updated 09:45)
+# Derived attributes for the San Francisco GKG: results of December 8, 2026 (updated 11:30)
 
 INTERNAL. Synapse Partners only. This note names the factor 18 components but not their scoring thresholds.
 
-Design: docs/derived-attributes-design-2026-12-08.md, approved by Evangelos on December 8 at 07:59. Branch gkg-full. Jobs 450 to 461 on the Mac mini. Every input is public data, and no step read a trip table.
+Design: docs/derived-attributes-design-2026-12-08.md, approved by Evangelos on December 8 at 07:59. Branch gkg-full. Jobs 450 to 462 on the Mac mini. Every input is public data, and no step read a trip table.
 
 ## 1. The fingerprint reset is repaired (design section 2; job 450, commit 39d8a0d)
 
@@ -116,9 +116,17 @@ design's sanity check fails in both runs: tract connectivity does not rise with 
 (Spearman -0.04 and -0.15; the design expects above +0.2). The design treats that as a matter for review, not as proof
 of an error.
 
-Waiting for Evangelos: the service-road default; whether to investigate the sanity check before storing; and the rules
-the design did not fix (each block at the road node nearest its centroid; undirected routes; 15 m links from paths to
-roads; OSM paths only in the lowest bound; no median or turn-lane criteria; San Francisco jobs only).
+Investigation (job 462, relations/lowstress_diag.py; added after the results, not pre-registered). Lane count does not
+matter for these segments: MTI Tables 4 and 7 give the same level for 1, 2 or 3 lanes, so only speed decides. California
+Vehicle Code 22352 sets prima facie limits of 15 mph in alleys and 25 mph in business and residence districts. None of the
+8,188 segments is an alley. Removing all 73 km of Class I and IV bikeways lowers city relative accessibility from 0.81
+to 0.74, and the loss is largest where those bikeways are densest (0.12 in the top tenth of tracts against 0.06
+elsewhere; Spearman +0.24), so the measure responds to protected bikeways as it should. The cross-sectional check fails
+because protected bikeways lie nearer downtown and in tracts with more arterial streets; after adjusting for both, the
+correlation is still -0.12.
+
+Decision (Evangelos, December 8): the design rules stand. No default is applied, the drop rule holds, and 3.4 is not
+stored. The code and the UKO 15.16.0 terms remain available if a source of service-road speeds appears.
 
 ## 6. Modeled traffic volume (design 3.3; jobs 460 and 461; nothing stored)
 

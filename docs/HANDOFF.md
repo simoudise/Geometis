@@ -58,7 +58,10 @@ assume as a default." (2) investigate the sanity check if worth the effort. (3) 
   the expected direction. The cross-sectional check fails because protected lanes lie nearer downtown (Spearman with
   distance -0.28) and in arterial-heavy tracts (+0.31); after removing both by rank regression the correlation is still
   -0.12. This counterfactual test was not pre-registered.
-- WAITING: Evangelos's choice between option B (statutory 25 mph for the 8,188) and storing nothing.
+- DECIDED (Evangelos, Dec 8 after 11:15): "design rules stand". No default for the 8,188 segments; under the design's
+  drop rule 3.4 is NOT stored. relations/lowstress.py, lowstress_diag.py and the UKO 15.16.0 terms stay for later use.
+- Design 2026-12-08 is complete: section 2 repair, 3.1 stored (sf-tract-v2), 3.2 analysis, 3.3 dropped (rule), 3.4 not
+  stored (rule), 3.5 not started (needs 3.3 to pass). No open work; no check-in scheduled.
 Main queue: last job 462. Status lane: last s442. Nothing running.
 
 ## State on December 8, 2026, 09:45 Pacific
