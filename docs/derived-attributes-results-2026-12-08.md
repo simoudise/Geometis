@@ -2,7 +2,7 @@
 
 INTERNAL. Synapse Partners only. This note names the factor 18 components but not their scoring thresholds.
 
-Design: docs/derived-attributes-design-2026-12-08.md, approved by Evangelos on December 8 at 07:59. Branch gkg-full. Jobs 450 to 454 on the Mac mini. Every input is public data, and no step read a trip table.
+Design: docs/derived-attributes-design-2026-12-08.md, approved by Evangelos on December 8 at 07:59. Branch gkg-full. Jobs 450 to 461 on the Mac mini. Every input is public data, and no step read a trip table.
 
 ## 1. The fingerprint reset is repaired (design section 2; job 450, commit 39d8a0d)
 
