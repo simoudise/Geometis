@@ -286,6 +286,26 @@ def reset(curie):
     return r
 
 
+def reset_source(curie, source, method):
+    """Delete only the edges and provenance rows of one (relation, source, method), so that edges of the same relation
+    from other loaders survive a rebuild (same rule as relations/curbs.py reset_source)."""
+    r = rid(curie)
+    X("delete from gkg.edge where pid in (select pid from gkg.provenance where rid=%(r)s and source=%(s)s and method=%(m)s)",
+      {"r": r, "s": source, "m": method})
+    X("delete from gkg.provenance where rid=%(r)s and source=%(s)s and method=%(m)s", {"r": r, "s": source, "m": method})
+    for k in [k for k in _pid if k == (curie, source, method)]:
+        del _pid[k]
+    return r
+
+
+def drop_edges_of_src(*srcs):
+    """Delete every edge, of any relation and from any loader, whose subject or object is an entity of one of these
+    entity sources. Run it before deleting those entities, so that no edge is left pointing at a deleted entity."""
+    for s in srcs:
+        X("delete from gkg.edge x using gkg.entity e where e.src=%(s)s and x.subj=e.eid", {"s": s})
+        X("delete from gkg.edge x using gkg.entity e where e.src=%(s)s and x.obj=e.eid", {"s": s})
+
+
 def edges(curie, source, method, select_sql, args=None, symmetric=None):
     """Insert edges from a SELECT returning (subj eid, obj eid, value_m). Returns the row count."""
     r = rid(curie)

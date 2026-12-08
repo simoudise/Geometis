@@ -479,13 +479,45 @@ def _factor_inputs():
     return tr, info
 
 
+FP_RELATIONS = ["uko:fingerprintOf", "uko:usesReferenceSet", "uko:hasReferenceMember", "uko:hasFactorValue", "uko:valueOfFactor",
+                "uko:distanceFrom", "uko:distanceTo", "uko:factorSetUsed"]
+FP_VALUE_RELATIONS = ["uko:hasPlaceStatistic", "sosa:observedProperty", "uko:valueSource", "sosa:usedProcedure", "uko:travelMode"]
+FP_OWN_SRCS = ("fp:fingerprint", "fp:factor_value", "fp:reference_set", "fp:distance", "stat:reach")
+FP_EDGE_SRC = "GKG fingerprint step (relations/stats_build.py)"
+FP_EDGE_METH = f"fingerprint {FP_VERSION}, reference set {REFSET_VERSION}"
+
+
+def _own_value_edges(srcs, source, method):
+    """The five value edges that step statedges builds (area, variable, source, procedure, mode), written for the
+    measured values of the given entity sources only, under the caller's provenance. A later run of step statedges
+    deletes and rebuilds these relations for every value, so it neither loses nor duplicates them."""
+    for c in FP_VALUE_RELATIONS:
+        B.reset_source(c, source, method)
+    own = "join gkg.entity oe on oe.eid=v.eid and oe.src = any(array[%s])" % ",".join(f"'{s}'" for s in srcs)
+    edges("uko:hasPlaceStatistic", source, method, f"select v.feature_eid, v.eid, null::real from gkg.measured_value v {own} where v.kind='place_statistic'")
+    edges("sosa:observedProperty", source, method, f"""select v.eid, i.eid, null::real from gkg.measured_value v {own} join gkg.entity i
+             on i.geofence_id='us-ca-san-francisco' and i.urn='urn:urban-kg:'||v.variable where v.kind='place_statistic'""")
+    edges("uko:valueSource", source, method, f"select v.eid, v.source_eid, null::real from gkg.measured_value v {own} where v.source_eid is not null")
+    edges("sosa:usedProcedure", source, method, f"""select v.eid, i.eid, null::real from gkg.measured_value v {own} join gkg.entity i
+             on i.geofence_id='us-ca-san-francisco' and i.urn = case when v.procedure like 'reo:%%'
+             then 'urn:route-event-kg:'||substr(v.procedure, 5) else 'urn:urban-kg:'||v.procedure end""")
+    edges("uko:travelMode", source, method, f"""select v.eid, i.eid, null::real from gkg.measured_value v {own} join gkg.entity i
+             on i.geofence_id='us-ca-san-francisco' and i.urn='urn:urban-kg:'||v.travel_mode where v.travel_mode is not null""")
+
+
 def step_fingerprints():
     """Tract fingerprints for San Francisco (factors 1, 3, 5 and 8), the reference set, the jobs-reachable
     statistic, and the pairwise distances between reference-set tracts."""
-    for c in ["uko:fingerprintOf", "uko:usesReferenceSet", "uko:hasReferenceMember", "uko:hasFactorValue", "uko:valueOfFactor",
-              "uko:distanceFrom", "uko:distanceTo", "uko:factorSetUsed"]:
-        reset(c)
-    drop_src("fp:fingerprint", "fp:factor_value", "fp:reference_set", "fp:distance", "stat:reach")
+    # Repair of December 8, 2026 (docs/derived-attributes-design-2026-12-08.md, section 2). This step used to call
+    # build.reset on its eight relations, which deleted their edges from every loader, the city fingerprint and its
+    # factor 18 included. It now deletes only (a) the edges it wrote itself, by provenance source and method, and (b) any
+    # other edge that touches an entity it is about to delete (for example the uko:valueSource edges that step statedges
+    # wrote for the tract factor values), so that no edge is left pointing at a deleted entity. Edge selects below are
+    # limited to this step's own entity sources.
+    for c in FP_RELATIONS:
+        B.reset_source(c, FP_EDGE_SRC, FP_EDGE_METH)
+    B.drop_edges_of_src(*FP_OWN_SRCS)
+    drop_src(*FP_OWN_SRCS)
     t0 = time.time()
     tr, info = _factor_inputs()
     cols = [c[4] for c in COMPONENTS]
@@ -551,7 +583,7 @@ def step_fingerprints():
          join gkg.entity e on e.geofence_id=%(g)s and e.urn=d.urn join _fp a on a.geoid=d.a join _fp b on b.geoid=d.b""",
       {"g": G, "m": metric, "w": WEIGHTS_VERSION, "t": TODAY})
     # Edges.
-    src, meth = "GKG fingerprint step (relations/stats_build.py)", f"fingerprint {FP_VERSION}, reference set {REFSET_VERSION}"
+    src, meth = FP_EDGE_SRC, FP_EDGE_METH
     edges("uko:fingerprintOf", src, meth, """select e.eid, t.eid, null::real from _fp f join gkg.entity e on e.eid=f.eid
              join gkg.census_tract c on c.geofence_id='us-ca-san-francisco' and c.geoid=f.geoid
              join gkg.entity t on t.geofence_id=c.geofence_id and t.urn=c.urn""")
@@ -560,14 +592,17 @@ def step_fingerprints():
     copy("_ref", ["geoid"], ((g,) for g in ref.index))
     edges("uko:hasReferenceMember", src, meth, f"""select {rs}, t.eid, null::real from _ref r join gkg.census_tract c
              on c.geofence_id='us-ca-san-francisco' and c.geoid=r.geoid join gkg.entity t on t.geofence_id=c.geofence_id and t.urn=c.urn""")
-    edges("uko:hasFactorValue", src, meth, "select fingerprint_eid, eid, null::real from gkg.measured_value where kind='factor_value'")
-    edges("uko:valueOfFactor", src, meth, """select v.eid, f.eid, null::real from gkg.measured_value v join gkg.entity f
+    own_fv = "join gkg.entity oe on oe.eid=v.eid and oe.src='fp:factor_value'"
+    own_d = "join gkg.entity oe on oe.eid=d.eid and oe.src='fp:distance'"
+    edges("uko:hasFactorValue", src, meth, f"select v.fingerprint_eid, v.eid, null::real from gkg.measured_value v {own_fv} where v.kind='factor_value'")
+    edges("uko:valueOfFactor", src, meth, f"""select v.eid, f.eid, null::real from gkg.measured_value v {own_fv} join gkg.entity f
              on f.geofence_id='us-ca-san-francisco' and f.urn='urn:urban-kg:'||v.variable where v.kind='factor_value'""")
-    edges("uko:distanceFrom", src, meth, "select eid, from_fp, null::real from gkg.fingerprint_distance")
-    edges("uko:distanceTo", src, meth, "select eid, to_fp, null::real from gkg.fingerprint_distance")
-    edges("uko:factorSetUsed", src, meth, """select d.eid, f.eid, null::real from gkg.fingerprint_distance d cross join
+    edges("uko:distanceFrom", src, meth, f"select d.eid, d.from_fp, null::real from gkg.fingerprint_distance d {own_d}")
+    edges("uko:distanceTo", src, meth, f"select d.eid, d.to_fp, null::real from gkg.fingerprint_distance d {own_d}")
+    edges("uko:factorSetUsed", src, meth, f"""select d.eid, f.eid, null::real from gkg.fingerprint_distance d {own_d} cross join
              (values ('FACTOR_01'),('FACTOR_03'),('FACTOR_05'),('FACTOR_08')) v(n) join gkg.entity f
              on f.geofence_id='us-ca-san-francisco' and f.urn='urn:urban-kg:'||v.n""")
+    _own_value_edges(("fp:factor_value", "stat:reach"), src, meth)
     for t in ["_d", "_fp", "_ref"]:
         X(f"drop table {t}")
     log(step="fingerprints", tracts=len(tr), reference_members=len(ref), factor_values=len(fv_rows), distances=len(drows),
