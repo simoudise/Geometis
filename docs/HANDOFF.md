@@ -42,7 +42,26 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 8, 2026, 09:45 Pacific (update this section at every handoff)
+## State on December 8, 2026, 11:15 Pacific (update this section at every handoff)
+
+Evangelos, 11:04, on the 3.4 questions: (1) "Many alleys and service roads are single lane roads. I don't know what to
+assume as a default." (2) investigate the sanity check if worth the effort. (3) "The design rules stand."
+- Job 462 (relations/lowstress_diag.py; nothing stored). MTI Tables 4 and 7 give the same level for 1, 2 or 3 lanes, so
+  only "at most 3 lanes" and speed matter. Statutory option: California Vehicle Code 22352 prima facie 15 mph in alleys,
+  25 mph in business and residence districts. All 8,188 segments with neither speed nor lanes are service roads or
+  unknown class (294 km); none is an alley (alleys have one of the two inputs), so option A (alleys) changes nothing.
+  Option B (those 8,188 at 25 mph, at most 3 lanes): city relative accessibility 0.81 (lowest) vs 0.52 (highest);
+  median tract gap 0.26; 84/241 tracts > 0.3 -> drop rule not met (would store). Strict: 237/241 -> not stored.
+- Sanity check investigation (lowest bound): 92 of 241 tracts have any Class I/IV; removing every Class I/IV designation
+  (1,565 segments, 73 km) lowers city relative accessibility 0.81 -> 0.74; tract change correlates with Class I/IV
+  share (Spearman +0.24; top-decile tracts lose 0.12, others 0.06). So the measure responds to protected bikeways in
+  the expected direction. The cross-sectional check fails because protected lanes lie nearer downtown (Spearman with
+  distance -0.28) and in arterial-heavy tracts (+0.31); after removing both by rank regression the correlation is still
+  -0.12. This counterfactual test was not pre-registered.
+- WAITING: Evangelos's choice between option B (statutory 25 mph for the 8,188) and storing nothing.
+Main queue: last job 462. Status lane: last s442. Nothing running.
+
+## State on December 8, 2026, 09:45 Pacific
 
 - 3.4 unchanged since 09:05: nothing stored; WAITING for Evangelos's answers (service-road default; sanity check;
   unfixed rules). No answer by 09:32 (check-in).
