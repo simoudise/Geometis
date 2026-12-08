@@ -24,6 +24,14 @@ Approved parameters (Nov 23, 18:10 proposal, approved 19:11):
   F13    the nearest NOAA station with at least 90 percent complete records for 2015-2024.
   F17    the latest May release of BLS OEWS for the San Francisco metro area.
 
+Factor 18, walking comfort (Evangelos, 2026-12-07 18:20: "add the fingerprint factor and update the San Francisco
+fingerprint"), follows Synapse's internal proposal of 2026-12-07 (scoring method: internal; do not copy into documents
+that leave Synapse). Step walkcomfort computes it from the comfort values in the GKG and replaces only factor 18's
+values, so the other factors keep their values and dates. Component shares are stored; the combined score needs a
+reference set of areas with the same inputs and is not computed while the GKG holds one city. The step-free crossing
+component waits for Evangelos's rule on matching curb ramps to crosswalk ends (DataSF ramp points lie a median 13 m
+from Overture crosswalk ends, so any distance rule decides the result).
+
 Public data only. Reads no trip table. Values go to gkg.measured_value as uko:FactorValue rows of one uko:Fingerprint
 (version sf-city-v1) of the City entity; tract-level jobs reachable by car and by transit go in as uko:PlaceStatistic rows.
 Every proxy is named in the component text and in the job log.
@@ -776,14 +784,95 @@ def step_cityfp():
     S.add_values("place_statistic", "stat:reach_city", srows)
     src, meth = "GKG city fingerprint (relations/city_fingerprint.py)", f"fingerprint {FP_VERSION}"
     edges("uko:fingerprintOf", src, meth, f"select {fp}, {city}, null::real")
-    edges("uko:hasFactorValue", src, meth, f"select {fp}, eid, null::real from gkg.measured_value where fingerprint_eid={fp}")
+    edges("uko:hasFactorValue", src, meth, f"select {fp}, eid, null::real from gkg.measured_value where fingerprint_eid={fp} and variable<>'FACTOR_18'")
     edges("uko:valueOfFactor", src, meth, f"""select v.eid, f.eid, null::real from gkg.measured_value v join gkg.entity f
-             on f.geofence_id='{G}' and f.urn='urn:urban-kg:'||v.variable where v.fingerprint_eid={fp}""")
+             on f.geofence_id='{G}' and f.urn='urn:urban-kg:'||v.variable where v.fingerprint_eid={fp} and v.variable<>'FACTOR_18'""")
     out = Path.home() / "Geometis-mini" / "work" / "gkg-full" / f"city-fingerprint-{TODAY}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"components": [dict(zip(["factor", "component", "value", "unit", "formula", "source", "note"], c)) for c in comps],
                                "info": info}, default=str, indent=1))
     log(step="cityfp", values=len(rows), reach_stats=len(srows), seconds=round(time.time() - t0, 1), summary=str(out))
+    step_walkcomfort()   # cityfp removed the fingerprint's edges, factor 18's included
+
+
+# --------------------------------------------------------------------------- factor 18, walking comfort
+
+F18_VERSION = "f18-v1"
+F18_GUARD = 0.60          # a component enters only when its input is known on at least this share of network length
+F18_SHADE_POS = ("2026-06-21", 15)
+F18_SRC = "fp:city_factor_value_f18"
+F18_EDGE_SRC, F18_EDGE_METH = "GKG city fingerprint factor 18 (relations/city_fingerprint.py)", f"fingerprint {FP_VERSION}, {F18_VERSION}"
+
+
+def f18_components():
+    """Length-weighted shares of the core pedestrian network that meet each comfort condition, with the share of length
+    on which the input is known. Returns [(component, share or None, known share, note)]."""
+    base = f"""with pe as (select e.eid, p.length_m l from gkg.pedestrian_edge p join gkg.entity e on e.geofence_id=p.geofence_id and e.urn=p.urn
+                          where p.geofence_id='{G}' and p.in_core and p.length_m > 0)"""
+    tot = Q(base + " select sum(l) from pe")[0][0]
+
+    def share(var, cond, extra=""):
+        r = Q(base + f""" , v as (select feature_eid, value from gkg.measured_value where kind='comfort' and variable='{var}' {extra})
+                 select sum(pe.l) filter (where v.value is not null), sum(pe.l) filter (where {cond})
+                 from pe left join v on v.feature_eid=pe.eid""")[0]
+        known, good = float(r[0] or 0), float(r[1] or 0)
+        return (good / known if known else None), known / tot
+
+    comps = []
+    for name, var, cond, extra in (
+            ("climb", "uko:VAR_MAX_GRADE_PCT", "v.value <= 8", ""),
+            ("summer shade", "uko:VAR_SHADE_FRACTION", "v.value >= 0.5",
+             f"and ref_date='{F18_SHADE_POS[0]}' and local_hour={F18_SHADE_POS[1]}"),
+            ("quiet", "uko:VAR_TRANSPORT_NOISE_LAEQ24_DBA", "v.value < 55", ""),
+            ("lit", "uko:VAR_LIT", "v.value = 1", "")):
+        sh, cov = share(var, cond, extra)
+        comps.append((name, sh, cov, None))
+    rest = Q(base + """ , s as (select distinct x.subj from gkg.edge x join gkg.relation_type r on r.rid=x.rid and r.curie='uko:seatingNear'
+                                where x.value_m <= 100)
+                       select sum(pe.l) filter (where s.subj is not null) from pe left join s on s.subj=pe.eid""")[0][0]
+    comps.append(("rest", float(rest or 0) / tot, 1.0, "seats are OpenStreetMap benches and picnic tables; an edge without one counts as without"))
+    comps.append(("step-free crossing", None, 0.0, "waits for the rule that matches curb ramps to crosswalk ends"))
+    return comps, tot
+
+
+def step_walkcomfort():
+    t0 = time.time()
+    comps, tot = f18_components()
+    if os.environ.get("F18_DRY"):
+        log(step="walkcomfort", dry_run=True, components=comps, core_km=round(tot / 1000, 1)); return
+    X("""delete from gkg.edge x using gkg.entity e where (x.subj=e.eid or x.obj=e.eid) and e.src=%(s)s""", {"s": F18_SRC})
+    S.drop_src(F18_SRC)
+    S.ent("urn:urban-kg:FACTOR_18", "uko:FingerprintFactor", "uko_individual")
+    fp = S.eid(S.murn("Fingerprint", G, "0667000", FP_VERSION))
+    city = S.eid(SF_CITY)
+    if fp is None:
+        raise SystemExit("the city fingerprint does not exist; run step cityfp first")
+    rows, missing = [], []
+    for name, sh, cov, note in comps:
+        txt = f"{name} share [input known on {cov:.1%} of core pedestrian network length]" + (f" [{note}]" if note else "")
+        if sh is None or cov < F18_GUARD:
+            missing.append(dict(component=name, known_share=round(cov, 3), reason=note or f"input known on less than {F18_GUARD:.0%} of length"))
+            continue
+        rows.append(dict(urn=S.murn("FactorValue", G, "0667000", FP_VERSION, "FACTOR_18", name), cls="uko:FactorValue", feature=city,
+                         variable="FACTOR_18", value=float(sh), unit="share 0-1 of network length", component=txt,
+                         formula_version=F18_VERSION, residual=False, proc="PROC_FINGERPRINT_FORMULA",
+                         source=S.src_eid("gkg-derived"), p0=TODAY, p1=TODAY, fingerprint=fp))
+    S.add_values("factor_value", F18_SRC, rows)
+    edges("uko:hasFactorValue", F18_EDGE_SRC, F18_EDGE_METH,
+          f"select {fp}, v.eid, null::real from gkg.measured_value v join gkg.entity e on e.eid=v.eid where e.src='{F18_SRC}'")
+    edges("uko:valueOfFactor", F18_EDGE_SRC, F18_EDGE_METH,
+          f"""select v.eid, f.eid, null::real from gkg.measured_value v join gkg.entity e on e.eid=v.eid
+              join gkg.entity f on f.geofence_id='{G}' and f.urn='urn:urban-kg:FACTOR_18' where e.src='{F18_SRC}'""")
+    X("""update gkg.aux_entity set props = props || jsonb_build_object('factor18AddedOn', %(d)s::text) where geofence_id=%(g)s and urn=%(u)s""",
+      {"d": TODAY, "g": G, "u": S.murn("Fingerprint", G, "0667000", FP_VERSION)})
+    out = Path.home() / "Geometis-mini" / "work" / "gkg-full" / f"city-fingerprint-f18-{TODAY}.json"
+    out.write_text(json.dumps({"formula": F18_VERSION, "core_pedestrian_km": round(tot / 1000, 1),
+                               "components": [dict(component=c, share=s_, known_share=k, note=n) for c, s_, k, n in comps],
+                               "stored": len(rows), "missing": missing,
+                               "combined_score": "not computed: standardization needs a reference set of areas with the same inputs"},
+                              indent=1, default=str))
+    log(step="walkcomfort", stored=len(rows), missing=missing, components=comps, core_km=round(tot / 1000, 1),
+        seconds=round(time.time() - t0, 1), summary=str(out))
 
 
 def step_check():
@@ -797,7 +886,7 @@ def step_check():
                where e.src in ('fp:city_fingerprint','fp:city_factor_value') group by 1"""))
 
 
-STEPS = [("downloads", step_downloads), ("cityfp", step_cityfp), ("check", step_check)]
+STEPS = [("downloads", step_downloads), ("cityfp", step_cityfp), ("walkcomfort", step_walkcomfort), ("check", step_check)]
 
 if __name__ == "__main__":
     want = sys.argv[1:] or [s for s, _ in STEPS]

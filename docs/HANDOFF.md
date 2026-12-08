@@ -38,7 +38,29 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 7, 2026, 17:25 Pacific (update this section at every handoff)
+## State on December 7, 2026, 19:00 Pacific (update this section at every handoff)
+
+Evangelos, 18:20: (1) ODbL: revisit once the work will go beyond Synapse (no counsel now). (2) "Add the fingerprint
+factor and update the San Francisco fingerprint." (3) "I don't know how to deal with the 42 road segments."
+- Job 431-432: comfort.py adds sun position 2026-06-21 15:00 (EXTRA_POSITIONS; also in the SPECTRA comfort export).
+  Earlier positions reproduced exactly; comfort values 2,404,726 -> 2,520,705; LTS unchanged.
+- Release 2026-12-07c (tools/make_release_2026_12_07c.py): UKO 15.15.0 adds uko:FACTOR_18 walking comfort (no method
+  text), TKO 8.7.1, MLO 1.11.1 (weather labels name GHCNh), REO 1.8.15, FKO 1.2.14. check_stack 0; HermiT consistent
+  with all witnesses (new tools/witness_2026_12_07c_walkfactor.ttl); five negative controls inconsistent. Builder pins
+  updated; catalogue unchanged (138 relations, 4,147 closure rows); job 433 loaded it.
+- Factor 18 (city_fingerprint.py step walkcomfort, formula f18-v1, entity src fp:city_factor_value_f18; step cityfp
+  now calls it): job 434 stored climb 0.701, summer shade 0.523, rest 0.357 on fingerprint sf-city-v1 over 2,158.7 km
+  of core pedestrian network. Quiet (noise known on 32.5% of length) and lit (24.6%) fail the 60% guard. Combined
+  score not computed (needs a reference set). Scoring method only in the INTERNAL note and the code.
+- OPEN for Evangelos: (a) step-free crossing rule: DataSF ramps lie a median 13.1 m from Overture crosswalk ends;
+  both-ends share 14% at 10 m, 69% at 15 m, 88% at 20 m. (b) 42 road segments over 40% max grade: none has an OSM
+  bridge/tunnel/layer tag; 26 service roads; lidar gives steeper windows (work/gkg-full/grade-artifacts-2026-12-07.json).
+  Recommended: drop the max-grade value on those 42 with a reason; keep signed grade. (c) GAP: v20 and the Fingerprint
+  Factor Specification draft v0.1 lack factor 18 (a megapatch should name it without the method). (d) tract
+  fingerprints do not have factor 18 (not asked).
+Main queue: last job 434. Status lane: last s428. Nothing is running or queued.
+
+Earlier state, December 7, 2026, 17:25 Pacific:
 
 Evangelos, 16:53: Contra Costa trips are unlikely to be useful; he will ask INRIX for San Francisco trips instead.
 "Find an alternate source for weather data so that we can have a set with as current data as possible." He also
@@ -59,7 +81,7 @@ the project copy had been stuck at Dec 4).
   that weather can be joined to is updated (incidents, Bay Wheels, 511, INRIX San Francisco trips), so the two
   cover the same period. The IEM fill (approved 17:19) is not built yet: it only matters when such a refresh needs
   the last days NOAA has not published; build it then (mark IEM values with their own source).
-- OPEN for Evangelos: counsel on ODbL; fingerprint factor; 42 grade artifacts.
+- OPEN then: counsel on ODbL; fingerprint factor; 42 grade artifacts (see 19:00).
 Main queue: last job 430. Status lane: last s421. Nothing is running or queued.
 
 Earlier state, December 7, 2026, 17:10 Pacific:

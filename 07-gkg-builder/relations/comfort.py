@@ -26,7 +26,8 @@ Rules (set by this loader; every rule is stated in the report):
   filter that removes wires and poles) where the lidar has a value, else DEM + max(canopy height, building height). A point every 5 m along the feature, 0.1 m above
   the ground, is shaded when the canopy or a building at the point is taller than 2.5 m, or when the surface along the
   ray toward the sun rises above the ray within 1,500 m. Shade fraction = shaded points / points. Reference dates
-  2026-06-21, 2026-09-22, 2026-12-21; local clock hours 8, 10, 12, 14, 16, 18; positions with the sun lower than 2
+  2026-06-21, 2026-09-22, 2026-12-21; local clock hours 8, 10, 12, 14, 16, 18; plus 2026-06-21 15:00 (fingerprint factor
+  18); positions with the sun lower than 2
   degrees get no value. Buildings without a height do not cast shadows (count reported).
 - Noise: the 30 m cell under each point every 5 m; the value is the energy mean 10*log10(mean(10^(L/10))) of the
   points that have a value, kept only when at least half of the points have one.
@@ -68,6 +69,10 @@ EPSG = 26910
 X0, Y0, X1, Y1 = 540000, 4170000, 560000, 4190000
 DATES = ["2026-06-21", "2026-09-22", "2026-12-21"]
 HOURS = [8, 10, 12, 14, 16, 18]
+# Extra sun positions beyond DATES x HOURS. 2026-06-21 15:00 feeds the summer-shade component of fingerprint factor 18
+# (walking comfort), which Evangelos approved on 2026-12-07 at 18:20.
+EXTRA_POSITIONS = [("2026-06-21", 15)]
+POSITIONS = [(d, h) for d in DATES for h in HOURS] + EXTRA_POSITIONS
 SAMPLE_M, GRADE_STEP_M, GRADE_WINDOW_M = 5.0, 2.0, 10.0
 OVERHEAD_M, EYE_M, RAY_MAX_M, MIN_ALT = 2.5, 0.1, 1500.0, 2.0
 SEAT_NEAR_M = 100.0
@@ -325,27 +330,26 @@ def step_samples():
     O_s = O[order]
     uniq, start = np.unique(O_s, return_index=True)
     shade_stats = []
-    for dd in DATES:
-        for hh in HOURS:
-            alt, az = sun(lat, lon, local_to_utc(dd, hh))
-            if alt < MIN_ALT:
-                shade_stats.append((dd, hh, round(alt, 1), None)); continue
-            dx, dy, tn = math.sin(math.radians(az)), math.cos(math.radians(az)), math.tan(math.radians(alt))
-            shaded = overhead.copy()
-            live = np.where(~shaded)[0]
-            for s in steps:
-                if len(live) == 0:
-                    break
-                xs, ys = P[live, 0] + dx * s, P[live, 1] + dy * s
-                rr = ((tr.f - ys) / -tr.e).astype(int); cc = ((xs - tr.c) / tr.a).astype(int)
-                inside = (rr >= 0) & (rr < H) & (cc >= 0) & (cc < Wd)
-                hit = np.zeros(len(live), bool)
-                hit[inside] = dsm_f[rr[inside], cc[inside]] > z0[live[inside]] + s * tn
-                shaded[live[hit]] = True
-                live = live[~hit & inside]
-            frac = np.add.reduceat(shaded[order].astype(float), start) / np.diff(np.append(start, len(O_s)))
-            out.extend((int(e), "shade", dd, hh, float(f)) for e, f in zip(uniq, frac))
-            shade_stats.append((dd, hh, round(alt, 1), round(float(frac.mean()), 3)))
+    for dd, hh in POSITIONS:
+        alt, az = sun(lat, lon, local_to_utc(dd, hh))
+        if alt < MIN_ALT:
+            shade_stats.append((dd, hh, round(alt, 1), None)); continue
+        dx, dy, tn = math.sin(math.radians(az)), math.cos(math.radians(az)), math.tan(math.radians(alt))
+        shaded = overhead.copy()
+        live = np.where(~shaded)[0]
+        for s in steps:
+            if len(live) == 0:
+                break
+            xs, ys = P[live, 0] + dx * s, P[live, 1] + dy * s
+            rr = ((tr.f - ys) / -tr.e).astype(int); cc = ((xs - tr.c) / tr.a).astype(int)
+            inside = (rr >= 0) & (rr < H) & (cc >= 0) & (cc < Wd)
+            hit = np.zeros(len(live), bool)
+            hit[inside] = dsm_f[rr[inside], cc[inside]] > z0[live[inside]] + s * tn
+            shaded[live[hit]] = True
+            live = live[~hit & inside]
+        frac = np.add.reduceat(shaded[order].astype(float), start) / np.diff(np.append(start, len(O_s)))
+        out.extend((int(e), "shade", dd, hh, float(f)) for e, f in zip(uniq, frac))
+        shade_stats.append((dd, hh, round(alt, 1), round(float(frac.mean()), 3)))
     X(f"drop table if exists {W}.sample; create table {W}.sample (feature_eid bigint, var text, ref_date date, local_hour smallint, value double precision)")
     with B.conn.cursor().copy(f"copy {W}.sample from stdin") as cp:
         for r in out:
@@ -628,9 +632,8 @@ SPECTRA_COMMON = {
     "seats_50m": ("uko:seatingNear edges with distance <= 50 m (OSM benches and picnic tables)", "P"),
     "seats_100m": ("uko:seatingNear edges (OSM benches and picnic tables)", "P"),
 }
-for _d in DATES:
-    for _h in HOURS:
-        SPECTRA_COMMON[f"shade_{_d.replace('-', '')}_{_h:02d}h"] = (f"comfort VAR_SHADE_FRACTION {_d} {_h:02d}:00 (3DEP DEM, Meta/WRI canopy, Overture buildings); NaN = sun below 2 degrees", "P")
+for _d, _h in POSITIONS:
+    SPECTRA_COMMON[f"shade_{_d.replace('-', '')}_{_h:02d}h"] = (f"comfort VAR_SHADE_FRACTION {_d} {_h:02d}:00 (3DEP DEM, Meta/WRI canopy, Overture buildings); NaN = sun below 2 degrees", "P")
 SPECTRA_FEATURES = {
     "segment": dict(SPECTRA_COMMON, lts=("road_segment.level_of_traffic_stress (MTI Report 11-19; posted speed, OSM lanes, SFMTA bikeways)", "P"),
                     lts_low=("road_segment.lts_low", "P"), lts_high=("road_segment.lts_high", "P")),

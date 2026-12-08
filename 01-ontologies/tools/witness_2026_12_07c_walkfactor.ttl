@@ -1,0 +1,8 @@
+# Synthetic witness for release 2026-12-07c (no real data): a city fingerprint with two factor 18 component values.
+@prefix uko: <urn:urban-kg:> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix w: <urn:witness:2026-12-07c:> .
+w:city a uko:City .
+w:fp a uko:Fingerprint ; uko:fingerprintOf w:city ; uko:fingerprintVersion "witness-v1" ; uko:hasFactorValue w:v1, w:v2 .
+w:v1 a uko:FactorValue ; uko:valueOfFactor uko:FACTOR_18 ; uko:factorComponent "share A" ; uko:formulaVersion "f18-v1" ; sosa:hasFeatureOfInterest w:city .
+w:v2 a uko:FactorValue ; uko:valueOfFactor uko:FACTOR_18 ; uko:factorComponent "share B" ; uko:formulaVersion "f18-v1" ; sosa:hasFeatureOfInterest w:city .
