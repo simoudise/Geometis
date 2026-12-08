@@ -42,7 +42,37 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 8, 2026, 08:30 Pacific (update this section at every handoff)
+## State on December 8, 2026, 09:05 Pacific (update this section at every handoff)
+
+Evangelos, 08:27 "Use the propensity form"; 08:30 "Update/enhance the ontologies as appropriate; proceed with 3.4".
+- Release 2026-12-08 (commit c417c9b; tools/make_release_2026_12_08.py, tools/witness_2026_12_08_lts.ttl): UKO 15.16.0
+  adds uko:levelOfTrafficStress (+ LowerBound, UpperBound) on uko:RoadSegment, uko:crossingTrafficStress (+ bounds) on
+  uko:IntersectionNode (MTI 11-19 Table 7), four PlaceVariables VAR_BIKE_ACCESSIBLE_JOBS_LTS2_UNKNOWN_LOWEST/_HIGHEST
+  and VAR_LOW_STRESS_RELATIVE_ACCESSIBILITY_UNKNOWN_LOWEST/_HIGHEST (Furth, Putta and Moser 2018 eq. 4 and p. 829),
+  PROC_LOW_STRESS_CONNECTIVITY; TKO 8.7.2, MLO 1.11.2, REO 1.8.16, FKO 1.2.15 import alignment. check_stack 0;
+  HermiT consistent alone and with witnesses; negative controls (LTS 5, crossing 0, two LTS values) inconsistent.
+  Builder pinned (gkg/config.py, build.py); catalogue unchanged (138 relations, 4,147 closure rows); job 455 copied
+  the release into work/01-ontologies and synced build.py/config.py on the Mac mini.
+- 3.4 code relations/lowstress.py (rules in its docstring). Papers on the Mac mini: transfer/r4550/furth2018.pdf (CC
+  BY-NC 4.0) and mti-11-19.pdf. Equation 3 read from the PDF: d1 1.2 (Figure 1 caption), d2 1.333, d3 2.0, L_crit 4 mi,
+  alpha 0.231/mi. Jobs 455 (sample, node rule), 456 failed (pandas .sub), 457 (decomposition), 458 (service default,
+  node rule), 459 (pass-based crossing rule, whole city). A full run takes about 90 s. NOTHING STORED.
+  * Node rule (455-458) was WRONG: it blocked riders along protected lanes on arterials at every side street. Now a
+    pass e1->e2 through an unsignalized node with 3+ road segments checks Table 7 only on the node's segments whose
+    street name differs from e1's and e2's (directed segment-state graph).
+  * Job 459 strict bounds: city relative accessibility 0.81 (unknown lowest) vs 0.06 (highest); 237/241 tracts gap >
+    0.3 -> drop rule MET (not stored). Cause (job 457): 8,188 service/alley/unknown-class segments (294 km) without
+    speed or lanes; every undetermined crossing (4,269 nodes) is due to them.
+  * With a proposed default (2 lanes, 25 mph for those segments; NOT APPROVED): 0.81 vs 0.52; median tract gap 0.26;
+    84/241 > 0.3 -> drop rule not met. Sanity check FAILS: Spearman with Class I/IV share -0.04 and -0.15 (design
+    expects > 0.2; review, not proof of error).
+  * WAITING for Evangelos (message 09:04): service-road default; whether to investigate the sanity check before
+    storing; the rules the design did not fix (block centroid to nearest node; undirected; 15 m path links; OSM path
+    only in the lowest bound; no median or turn-lane criteria; SF jobs only).
+- The 08:41 check-in (3.3) fired after Evangelos put 3.4 first; it was not acted on.
+NEXT: 3.3 traffic volume while 3.4 waits. Main queue: last job 459. Status lane: last s439. Nothing running.
+
+## State on December 8, 2026, 08:30 Pacific
 
 Derived-attributes chat (main queue 450-499, status lane s430-s479). Evangelos approved the design at 07:59:
 "1. approved 2. OK to start with (we may refine it in the future) 3. OK 4. OK if this is the state of the art (the
