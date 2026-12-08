@@ -35,10 +35,32 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - osmium's geojsonseq export writes a closed way twice; deduplicate before adding a primary key.
 - ST_DWithin on ST_Transform(...) of both sides uses no index; materialize transformed geometries with a GiST index.
 - `x not in (...)` is NULL when x is NULL; wrap nullable columns in coalesce.
+- relations/stats_build.py step fingerprints calls build.reset on uko:hasFactorValue, uko:valueOfFactor and six other
+  fingerprint relations, which deletes their edges from EVERY source, the city fingerprint and factor 18 included. Do not
+  rerun it until it deletes only its own sources (design docs/derived-attributes-design-2026-12-08.md, section 2).
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 7, 2026, 20:30 Pacific (update this section at every handoff)
+## State on December 8, 2026, 08:00 Pacific (update this section at every handoff)
+
+Evangelos, Dec 8: the Waymo project may not proceed. Two priorities: (1) learn the value of a detailed city GKG, with San
+Francisco first, and whether the GeoMetis architecture makes sense (he works with the TomTom chat on whether embeddings
+from an urban GKG help understand another city without building its GKG; he has a three-test plan for embeddings, not yet
+in the project); (2) combine GeoMetis with the fingerprint work and extend the fingerprint definition where data show a
+need. Derived attributes must be few, justified and affordable (07:29). At 07:34 he approved writing the design and the
+prompt for a NEW CHAT that does the derived-attribute work.
+- Design for approval: docs/derived-attributes-design-2026-12-08.md (also project and Drive GKG FULL). Reviewed by three
+  independent agents (answer reviews and a design review); corrections applied. Order: stats_build reset repair; factor
+  18 per tract (sf-tract-v2); factor overlap analysis; modeled traffic volume; low-stress connectivity (MTI 11-19 with
+  crossing stress); excess crash risk later.
+- Mac mini RESTARTED by Evangelos on Dec 8 for an OS update. The MacBook's SMB mount returned "Bad file descriptor" at
+  07:40. Before any job: someone logs in at the Mac mini (FileVault), Evangelos reconnects smb://10.0.0.202 on the
+  MacBook, and a status job confirms PostgreSQL is up and the counts match (gkg.edge; comfort 2,520,705; weather
+  230,962; factor 18 values 4).
+- Proposed ranges for the new chat: main queue 450-499, status lane s430-s479. This chat's ranges end at 437 and s428.
+Main queue: last job 437. Status lane: last s428 (s429 written but the mount was stale). Nothing is running or queued.
+
+Earlier state, December 7, 2026, 20:30 Pacific:
 
 Evangelos, 20:10: step-free crossing rule "15m"; remove the max grade on the 42 road segments as recommended ("I doubt
 they will impact any of the decisions ... unlikely they will impact embeddings").
