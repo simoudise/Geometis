@@ -140,7 +140,7 @@ Check (design 3.3): at section level, the model must beat the road-class median 
 
 The model fails the rule, so it is dropped and the graph keeps HPMS volumes only. The network inputs add little to
 road class: within a class, HPMS volumes vary in ways that betweenness, lanes and ramp distance do not explain. The
-model does better on trunk roads in four of five folds, and the class median does better on primary streets in every
+model does better on trunk roads in all four folds that hold trunk sections, and the class median does better on primary streets in every
 fold. Consequences under the design: the sensitivity check of the December 7 model M2 against a modeled volume does not
 run; the SFMTA counts (downloaded, 7,321 dated 24-hour counts from 1993 to 2015) are not needed for validation; and
 3.5 (excess crash risk) does not start, because the design starts it only if 3.3 passes.
