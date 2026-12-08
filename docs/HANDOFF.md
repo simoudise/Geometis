@@ -55,8 +55,11 @@ the project copy had been stuck at Dec 4).
   (ISD 594.8); monthly SFO precipitation Sep 2025-Dec 2026 within 3% of the IEM METAR archive after the report-type
   fix (job 428 had July 2026 at 145 mm from source 412; 429 fixed it). Cloud cover: categories only (no oktas
   reported). Rerunning `relations.weather stage load edges check` refreshes to NCEI's latest (about 2 days behind).
-- OPEN for Evangelos: IEM fill for the last ~2 days (asked 17:00); counsel on ODbL; fingerprint factor; 42 grade
-  artifacts. Possible next step (not started, needs his word): a scheduled daily weather refresh.
+- DECIDED (Evangelos, 17:21): no scheduled weather refresh. Refresh weather only when another time-stamped source
+  that weather can be joined to is updated (incidents, Bay Wheels, 511, INRIX San Francisco trips), so the two
+  cover the same period. The IEM fill (approved 17:19) is not built yet: it only matters when such a refresh needs
+  the last days NOAA has not published; build it then (mark IEM values with their own source).
+- OPEN for Evangelos: counsel on ODbL; fingerprint factor; 42 grade artifacts.
 Main queue: last job 430. Status lane: last s421. Nothing is running or queued.
 
 Earlier state, December 7, 2026, 17:10 Pacific:
