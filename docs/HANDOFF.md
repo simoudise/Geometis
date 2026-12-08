@@ -63,7 +63,9 @@ reference is about 15 years old) 5. yes". Results: docs/derived-attributes-resul
   (|rho| < 0.3 with all); 9 principal components for 90%. Comparison: transit jobs reachable vs F03 0.88.
 - Decision 4 follow-up sent to Evangelos (08:10): Furth, Putta and Moser (2018, JTLU 11(1) 815-831) replaced the 2012
   hard cutoffs with a propensity (flat to 4 mi, halving every 3 mi; detour 1.33-2.0) and weight pairs by population x
-  jobs (our proxy). Recommended for 3.4, keeping the 2012 LTS tables; WAITING for his answer before 3.4.
+  jobs (our proxy). DECIDED (Evangelos, 08:27): "Use the propensity form." 2012 LTS tables kept. Ontology need for
+  3.4 (answered 08:30): new place variables and a procedure individual (release before 3.4); UKO lacks
+  uko:levelOfTrafficStress although MLO 1.10 cites it (pre-existing gap; LTS lives only in road_segment columns).
 - Decision 5: the only public SFMTA counts found are the PDF "SFMTA Traffic Count Data 1993-2015" (24-hour counts,
   local streets included). Not downloaded yet; download and parse at the start of 3.3.
 - Open (not in the design): city factor 18 values lack uko:valueSource and sosa:usedProcedure edges (statedges not
