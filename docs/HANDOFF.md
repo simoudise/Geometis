@@ -42,7 +42,23 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 8, 2026, 09:05 Pacific (update this section at every handoff)
+## State on December 8, 2026, 09:45 Pacific (update this section at every handoff)
+
+- 3.4 unchanged since 09:05: nothing stored; WAITING for Evangelos's answers (service-road default; sanity check;
+  unfixed rules). No answer by 09:32 (check-in).
+- 3.3 DONE, model DROPPED by the pre-written rule (relations/volume_model.py, rules in its docstring; jobs 460-461;
+  features in work/gkg-full/volume/volume-features.parquet, result work/gkg-full/volume/volume-cv-2026-12-08.json).
+  14,018 labeled segments in 1,580 HPMS sections; 594 one-way facilities on two-way segments left out. Section-level
+  mean absolute error of ln(AADT), model vs road-class median: fold 0 0.528/0.588, 1 0.469/0.483, 2 0.566/0.571,
+  3 0.291/0.285, 4 0.428/0.409 -> wins 3 of 5, rule needs 5 of 5. Graph keeps HPMS volumes only. Consequences: no M2
+  sensitivity check with modeled volume; SFMTA counts (downloaded s440 to ~/geometis-data/gkg/public/
+  2026-12-08-sfmta-counts, 7,321 dated counts 1993-2015, MANIFEST.tsv) not needed; 3.5 does not start (design: only if
+  3.3 passes). No tuning or rescue without Evangelos's approval.
+- Results doc docs/derived-attributes-results-2026-12-08.md gains sections 4-6 (release, 3.4, 3.3).
+NEXT: Evangelos's answers on 3.4. Nothing else is open in the design. Main queue: last job 461. Status lane: last s442.
+Nothing running; no check-in scheduled (all open work waits on Evangelos).
+
+## State on December 8, 2026, 09:05 Pacific
 
 Evangelos, 08:27 "Use the propensity form"; 08:30 "Update/enhance the ontologies as appropriate; proceed with 3.4".
 - Release 2026-12-08 (commit c417c9b; tools/make_release_2026_12_08.py, tools/witness_2026_12_08_lts.ttl): UKO 15.16.0

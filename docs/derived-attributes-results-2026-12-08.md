@@ -1,4 +1,4 @@
-# Derived attributes for the San Francisco GKG: results of December 8, 2026 (morning)
+# Derived attributes for the San Francisco GKG: results of December 8, 2026 (morning, updated 09:45)
 
 INTERNAL. Synapse Partners only. This note names the factor 18 components but not their scoring thresholds.
 
@@ -79,12 +79,79 @@ The analysis covers 218 tracts with complete values on all 13 components: the ni
 
 **Recommendation on the fingerprint definition** (the decision is Evangelos's): keep all 13 components. None duplicates another within San Francisco. Climb and rest add information that no older component carries. Whether any component separates cities cannot be tested with one city.
 
+## 4. Ontology release 2026-12-08 (commit c417c9b)
+
+Evangelos asked at 08:30 to "update/enhance the ontologies as appropriate". The release (UKO 15.16.0; TKO 8.7.2, MLO
+1.11.2, REO 1.8.16 and FKO 1.2.15 change their imports only) adds:
+- uko:levelOfTrafficStress, uko:levelOfTrafficStressLowerBound and uko:levelOfTrafficStressUpperBound on road segments.
+  The graph has stored these values since December 6, and MLO 1.10 already named the term, but no UKO version declared it.
+- uko:crossingTrafficStress and its two bounds on intersection nodes (Mekuria, Furth and Nixon 2012, Table 7).
+- Four place variables for low-stress connectivity: bike-accessible jobs at stress level 2 (GC_2) and relative
+  accessibility (GC_2 / GC_4) of Furth, Putta and Moser (2018), each with unknown inputs at their lowest and at their
+  highest stress; and uko:PROC_LOW_STRESS_CONNECTIVITY.
+
+The stack checker reports 0 problems. HermiT finds the set consistent, alone and with the witness file. Three negative
+controls are inconsistent, as intended: stress level 5, crossing level 0, and two stress values on one segment. The relation
+catalogue is unchanged (138 relations, 4,147 closure rows).
+
+## 5. Low-stress connectivity per tract (design 3.4; jobs 455 to 459; nothing stored)
+
+Method: Furth, Putta and Moser (2018), equations 3 and 4 and relative accessibility (p. 829), read from the paper's PDF:
+L_crit 4 mi, alpha 0.231 per mile, detour factors d1 1.2, d2 1.333, d3 2.0. Segment stress comes from the December 6
+values (MTI Report 11-19, Tables 2 to 4). Crossing stress comes from MTI Report 11-19, Table 7, and is checked for each
+pass through an unsignalized node against the streets the route crosses. Code: relations/lowstress.py (all rules in its
+docstring). A full city run takes about 90 seconds.
+
+My first crossing rule was wrong. It rated a node by its most stressful street and so blocked riders in protected lanes
+on arterials at every side street (jobs 455 to 458). Job 459 uses the corrected rule.
+
+Result under the pre-written rules (job 459): the city's relative accessibility is 0.81 with unknown inputs at their
+lowest stress and 0.06 at their highest. The two bounds differ by more than 0.3 in 237 of 241 tracts, so the drop rule
+holds and nothing is stored. The cause (job 457) is 8,188 service roads, alleys and segments of unknown class (294 km)
+that have no speed or lane data. At their highest stress, each counts as a level-4 segment and a level-4 crossing.
+
+With a proposed default for those segments (2 lanes at 25 mph, not approved), the city value is 0.81 at lowest and 0.52
+at highest. The median tract gap is 0.26, and 84 of 241 tracts exceed 0.3, so the drop rule would not hold. The
+design's sanity check fails in both runs: tract connectivity does not rise with the share of Class I or IV bikeway
+(Spearman -0.04 and -0.15; the design expects above +0.2). The design treats that as a matter for review, not as proof
+of an error.
+
+Waiting for Evangelos: the service-road default; whether to investigate the sanity check before storing; and the rules
+the design did not fix (each block at the road node nearest its centroid; undirected routes; 15 m links from paths to
+roads; OSM paths only in the lowest bound; no median or turn-lane criteria; San Francisco jobs only).
+
+## 6. Modeled traffic volume (design 3.3; jobs 460 and 461; nothing stored)
+
+Code: relations/volume_model.py; its docstring fixed every rule before any result was seen. The model predicts the
+natural log of HPMS 2024 AADT from road class, FHWA functional system, OSM lanes, one-way flag, length, edge
+betweenness within 1 km and 5 km, and network distance to the nearest freeway ramp. It trains on 14,018 labeled
+segments in 1,580 HPMS sections. The 594 one-way HPMS facilities matched to two-way segments are left out. The folds
+are the five spatial folds of the December 7 baseline, with each HPMS section kept whole.
+
+Check (design 3.3): at section level, the model must beat the road-class median ln(AADT) in all five folds.
+
+| Fold | Sections | Model error | Class-median error | Model wins |
+|---|---|---|---|---|
+| 0 | 383 | 0.528 | 0.588 | yes |
+| 1 | 319 | 0.469 | 0.483 | yes |
+| 2 | 357 | 0.566 | 0.571 | yes |
+| 3 | 133 | 0.291 | 0.285 | no |
+| 4 | 388 | 0.428 | 0.409 | no |
+
+The model fails the rule, so it is dropped and the graph keeps HPMS volumes only. The network inputs add little to
+road class: within a class, HPMS volumes vary in ways that betweenness, lanes and ramp distance do not explain. The
+model does better on trunk roads in four of five folds, and the class median does better on primary streets in every
+fold. Consequences under the design: the sensitivity check of the December 7 model M2 against a modeled volume does not
+run; the SFMTA counts (downloaded, 7,321 dated 24-hour counts from 1993 to 2015) are not needed for validation; and
+3.5 (excess crash risk) does not start, because the design starts it only if 3.3 passes.
+
 ## Sources
 
 - Mekuria, M. C., Furth, P. G., and Nixon, H. (2012). Low-Stress Bicycling and Network Connectivity. Mineta Transportation Institute Report 11-19.
 - Furth, P. G., Putta, T. V. V. K., and Moser, P. (2018). Measuring low-stress connectivity in terms of bike-accessible jobs and potential bike-to-work trips. Journal of Transport and Land Use 11(1), 815–831.
 - Imani, A. F., Miller, E. J., and Saxe, S. (2019). Cycle accessibility and level of traffic stress: A case study of Toronto. Journal of Transport Geography 80.
 - SFMTA (2016). SFMTA Traffic Count Data 1993-2015 (PDF list of 24-hour counts).
+- Federal Highway Administration, Highway Performance Monitoring System (HPMS) 2024, California sections (public domain).
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*
