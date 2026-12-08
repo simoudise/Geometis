@@ -1,36 +1,55 @@
-"""Hourly weather at two San Francisco stations from NOAA's Global Hourly (Integrated Surface Database) data
-(comfort brief of 2026-12-06, step 3). Public data only; nothing here reads trip tables.
+"""Hourly weather at two San Francisco stations from NOAA's Global Historical Climatology Network hourly (GHCNh)
+(comfort brief of 2026-12-06, step 3; source changed on 2026-12-07 at Evangelos's request for data "as current as
+possible"). Public data only; nothing here reads trip tables.
 
 python -m relations.weather STEP     (from 07-gkg-builder/, on the Mac mini, through the job runner)
-Steps: stage load edges check
+Steps: stage load edges check. Rerunning all four refreshes the load to the latest published report.
 
-Source: NOAA NCEI Access Data Service, dataset global-hourly (https://www.ncei.noaa.gov/access/services/data/v1),
-downloaded by step stage into ~/geometis-data/gkg/public/2026-12-07-noaa (MANIFEST.tsv beside the files). US
-government data, public domain. Period: 2024-01-01 to 2026-11-30 (UTC), which covers the April and June 2024 trip
-deliveries and the months since.
+Source: NOAA NCEI GHCNh version 1 (doi:10.25921/jp3d-3v19), by-year parquet files from
+https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/, downloaded by step stage
+into ~/geometis-data/gkg/public/2026-12-07-ghcnh (MANIFEST.tsv beside the files; the current year is downloaded again
+on every run). GHCNh replaces the Integrated Surface Database (ISD), which this loader used before; NCEI stopped
+updating the ISD files of both stations after 2025-08-26. Documentation: ghcnh_DOCUMENTATION.pdf,
+ghcnh-sky-cover-elements.pdf, ghcnh-present-weather-elements.pdf and ghcnh-source-list.pdf in the GHCNh doc folder.
+US government data. GHCNh's source list marks sources 222 and 223 "WMO Resolution 40"; both are US government
+networks (NOAA C-MAN and the US Air Force 14th Weather Squadron).
+Period: 2024-01-01 (UTC) to the latest published report. On 2026-12-07 the SFO file ran to 2026-12-05 18:56 UTC.
 
-Stations (checked in status checks s401 and s402 on 2026-12-07):
-- 72494023234 San Francisco International Airport (KSFO): routine hourly METAR reports (report type FM-15) carry
-  air temperature, dew point, wind and one-hour precipitation.
-- 99401699999 "SAN FRANCISCO, CA US", 37.807 N 122.465 W, elevation 2 m (report type FM-13): hourly temperature, dew
-  point and wind, no precipitation. The NCEI listing names no operator; the position is at the Presidio shore.
-- The "SAN FRANCISCO DOWNTOWN" record (99999923272) holds daily summaries only in this dataset and is not used.
+Stations (status checks s412-s416 on 2026-12-07):
+- USW00023234 San Francisco International Airport (ISD 72494023234): routine METAR reports (report type FM15) carry
+  air temperature, dew point, wind, visibility, sky cover, present weather and precipitation.
+- USL000FTPC1 Fort Point at the Presidio shore (ISD 99401699999, C-MAN station FTPC1; report type FM13): temperature
+  and wind only. Its GHCNh record ends on 2026-03-26.
+- USW00023272 "SAN FRANCISCO DWTN" is not used: its hourly record ends in August 2024 and holds precipitation only.
 
 Rules (set by this loader):
-- One report per station and hour: the routine report type above, the first one in the hour (UTC).
-- Values: TMP and DEW in tenths of degrees Celsius, WND speed in tenths of meters per second (calm reports speed 0),
-  AA1 depth in tenths of millimeters with a one-hour period only. 9999 means missing. A value is kept only when its
-  quality code is one of 0, 1, 4, 5, 9, A, C, I, M, P, R, U (NOAA ISD format document: passed checks, or estimated
-  and accepted); codes 2, 3, 6 and 7 (suspect or erroneous) drop the value.
-- Also kept: dew point, visibility (VIS, meters; US reports stop at 16,093 m), total sky cover (GF1 oktas, else the
-  highest GD1-GD3 summation layer as a METAR term), present weather (AU1-AU3 as METAR abbreviations, else MW1 as
-  'ww NN'). Apparent temperature by the National Weather Service rule (uko:PROC_NWS_APPARENT_TEMPERATURE).
+- One report per station and hour (UTC): the routine report type above. When an hour holds more than one routine
+  report, the loader keeps the one from the preferred source (343, 413, 222, 223, 412, other) and then the latest.
+- Quality: a value is dropped when its quality code is a lower-case letter (GHCNh's own checks, documentation table
+  3), or, for sources 220-223, 347 and 348, any code except 0, 1 and 4 (2 suspect, 3 erroneous, 5 removed), or, for
+  other sources, any code except 0, 1, 4, 5, 9, A, U, P, I, M and R (2, 3, 6 and 7 are suspect or erroneous). An
+  empty code passes.
+- Each variable is taken only when its own report type is the routine type. GHCNh merges values from other report
+  types into the same row; at SFO in April-November 2026 it filled precipitation from source 412 (report type FM94_1)
+  with amounts that no METAR report shows (July 2026: 145 mm; the IEM archive of SFO's METAR reports: 0 mm).
+- Visibility 0 is GHCNh's code for METAR 'M1/4SM' (less than a quarter mile); those values carry category
+  "below 400 m".
+- Units as published: degrees Celsius, meters per second, millimeters; visibility in kilometers is stored in meters.
+- Precipitation: the routine report's value (the total since the previous routine report, documentation section IX).
+  Measurement code T or 2 marks a trace (category "trace"); code 1 (measurement impossible or inaccurate) drops the
+  value. An hour without a precipitation group gets no precipitation value (no zero is assumed).
+- Sky cover: the highest reported summation layer (sky_cover_summation_1-4), stored as its METAR term (CLR, FEW, SCT,
+  BKN, OVC; VV is stored as "obscured", X as "partially obscured"). An okta value is stored only when the source
+  reports the second (okta) code; SFO reports none in 2024-2026, so cloud cover carries categories only.
+- Present weather: the automated groups AU1-AU3 as METAR abbreviations; when no AU group is present, MW1 as 'ww NN'
+  (WMO code table 4677).
 - Relative humidity is computed from temperature and dew point (uko:PROC_DEWPOINT_RELATIVE_HUMIDITY, Magnus formula,
-  Alduchov and Eskridge 1996) and marked computed; the other values are marked observed (uko:PROC_SOURCE_TAG).
+  Alduchov and Eskridge 1996) and marked computed; apparent temperature by the National Weather Service rule
+  (uko:PROC_NWS_APPARENT_TEMPERATURE), marked computed; the other values are marked observed (uko:PROC_SOURCE_TAG).
 - Each value is a uko:MeasuredValue whose feature of interest is the station (sosa:hasFeatureOfInterest), with the
   report time as sosa:resultTime (column observed_at) and the local calendar date as period start and end.
 """
-import csv, io, json, math, os, subprocess, sys, time
+import json, math, os, subprocess, sys, time
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -41,70 +60,66 @@ from relations import curbs as C
 G = "us-ca-san-francisco"
 W = "gkg_weatherwork"
 U = "urn:urban-kg:"
-DIR = os.path.expanduser("~/geometis-data/gkg/public/2026-12-07-noaa")
+DIR = os.path.expanduser("~/geometis-data/gkg/public/2026-12-07-ghcnh")
 KIND = "weather"
 SRC = "weather"
 TZ = ZoneInfo("America/Los_Angeles")
-STATIONS = {"72494023234": "FM-15", "99401699999": "FM-13"}
-CHUNKS = [("2024-01-01", "2024-12-31T23:59:59"), ("2025-01-01", "2025-12-31T23:59:59"), ("2026-01-01", "2026-11-30T23:59:59")]
-GOOD_Q = set("0145 9ACIMPRU".replace(" ", ""))
-API = "https://www.ncei.noaa.gov/access/services/data/v1"
-DS_URN = f"{U}DataSource:noaa-ncei-global-hourly"
-EDGE_SRC = "NOAA NCEI Global Hourly (ISD), stations 72494023234 and 99401699999, 2024-01 to 2026-11"
+STATIONS = {"USW00023234": ("FM15", "72494023234"), "USL000FTPC1": ("FM13", "99401699999")}
+FIRST_YEAR = 2024
+BASE = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year"
+DS_URN = f"{U}DataSource:noaa-ncei-ghcnh"
+EDGE_SRC = "NOAA NCEI GHCNh hourly, stations USW00023234 and USL000FTPC1, 2024-01 to latest"
 EDGE_METH = "relations/weather.py (rules in the module docstring)"
+OLD_EDGE_SRC = "NOAA NCEI Global Hourly (ISD), stations 72494023234 and 99401699999, 2024-01 to 2026-11"
+OLD_DS_URN = f"{U}DataSource:noaa-ncei-global-hourly"
+SOURCE_RANK = {"343": 0, "413": 1, "222": 2, "223": 3, "412": 4}
+GOOD_LEGACY_A = set("014")                    # sources 220-223, 347, 348
+GOOD_LEGACY_B = set("0145 9AUPIMR".replace(" ", ""))   # sources 313-315, 322, 335, 343, 344, 346 and others
+SKY = {"CLR": "CLR", "FEW": "FEW", "SCT": "SCT", "BKN": "BKN", "OVC": "OVC", "VV": "obscured", "X": "partially obscured"}
 
 
-# --------------------------------------------------------------------------- report fields
-
-AU_INT = {"1": "-", "2": "", "3": "+", "4": "VC"}
-AU_DESC = {"1": "MI", "2": "PR", "3": "BC", "4": "DR", "5": "BL", "6": "SH", "7": "TS", "8": "FZ"}
-AU_PRECIP = {"01": "DZ", "02": "RA", "03": "SN", "04": "SG", "05": "IC", "06": "PL", "07": "GR", "08": "GS", "09": "UP"}
-AU_OBSC = {"1": "BR", "2": "FG", "3": "FU", "4": "VA", "5": "DU", "6": "SA", "7": "HZ", "8": "PY"}
-AU_OTHER = {"1": "PO", "2": "SQ", "3": "FC", "4": "SS", "5": "DS"}
-GD_COVER = {"0": "CLR", "1": "FEW", "2": "SCT", "3": "BKN", "4": "OVC", "5": "obscured", "6": "partially obscured"}
+def good(q, source):
+    """True when a quality code lets the value through (rules in the module docstring)."""
+    q = (q or "").strip()
+    if not q:
+        return True
+    if any(ch.islower() for ch in q):
+        return False
+    s = (source or "").strip()
+    ok = GOOD_LEGACY_A if s in ("220", "221", "222", "223", "347", "348") else GOOD_LEGACY_B
+    return all(ch in ok for ch in q.replace(";", "").replace(",", ""))
 
 
 def present_weather(r):
-    """METAR abbreviations from the automated present-weather groups AU1-AU3 (ISD format document code tables);
-    'ww NN' from the manual group MW1 when no AU group is present; None when the report has neither."""
+    """METAR abbreviations from AU1-AU3 (value before the colon, e.g. '-RA:02' -> '-RA'); else 'ww NN' from MW1."""
     parts = []
-    for k in ("AU1", "AU2", "AU3"):
-        f = (r.get(k) or "").split(",")
-        if len(f) < 7 or f[6].strip() not in GOOD_Q:
-            continue
-        precip = (AU_INT.get(f[0], "") + AU_DESC.get(f[1], "") + AU_PRECIP.get(f[2], "")) if f[2] in AU_PRECIP or f[1] in AU_DESC else ""
-        if precip:
-            parts.append(precip)
-        for code, table in ((f[3], AU_OBSC), (f[4], AU_OTHER)):
-            if code in table:
-                parts.append(table[code])
+    for k in ("pres_wx_AU1", "pres_wx_AU2", "pres_wx_AU3"):
+        v = (r.get(k) or "").strip()
+        if v and good(r.get(k + "_Quality_Code"), r.get(k + "_Source_Code")):
+            parts.append(v.split(":")[0])
     if parts:
-        return " ".join(parts)
-    if any((r.get(k) or "").strip() for k in ("AU1", "AU2", "AU3")):
-        return "none"
-    mw = (r.get("MW1") or "").split(",")
-    if len(mw) >= 2 and mw[0].isdigit() and mw[1].strip() in GOOD_Q:
-        return f"ww {mw[0]}"
+        return " ".join(dict.fromkeys(parts))
+    v = (r.get("pres_wx_MW1") or "").strip()
+    if v and good(r.get("pres_wx_MW1_Quality_Code"), r.get("pres_wx_MW1_Source_Code")):
+        code = v.split(":")[-1]
+        if code.isdigit():
+            return f"ww {int(code):02d}"
     return None
 
 
 def cloud(r):
-    """Total sky cover: oktas 0-8 from GF1 when given; otherwise the highest layer of the sky-cover summation (GD1-GD3)
-    as a METAR term (CLR, FEW, SCT, BKN, OVC) with no okta value; 'obscured' for an obscured sky."""
-    g = (r.get("GF1") or "").split(",")
-    if len(g) >= 3 and g[2].strip() in GOOD_Q:
-        if g[0].isdigit() and int(g[0]) <= 8:
-            return float(int(g[0])), None
-        if g[0] in ("09", "10"):
-            return None, "obscured" if g[0] == "09" else "partially obscured"
-    best = None
-    for k in ("GD1", "GD2", "GD3"):
-        f = (r.get(k) or "").split(",")
-        if len(f) >= 3 and f[0] in GD_COVER and f[2].strip() in GOOD_Q:
-            rank = int(f[0]) if f[0] in "01234" else 5
-            if best is None or rank > best[0]:
-                best = (rank, GD_COVER[f[0]])
-    return (None, best[1]) if best else (None, None)
+    """(oktas or None, category or None) from the highest reported sky-cover summation layer."""
+    for i in (4, 3, 2, 1):
+        k = f"sky_cover_summation_{i}"
+        v = (r.get(k) or "").strip()
+        if not v or not good(r.get(k + "_Quality_Code"), r.get(k + "_Source_Code")):
+            continue
+        c1, _, c2 = v.partition(";")
+        term = SKY.get(c1.split(":")[0]) if c1 else None
+        okta = float(int(c2)) if c2.strip().isdigit() and int(c2) <= 8 else None
+        if term or okta is not None:
+            return okta, term
+    return None, None
 
 
 def apparent_c(t_c, rh, wind_ms):
@@ -130,91 +145,136 @@ def apparent_c(t_c, rh, wind_ms):
     return (f - 32) * 5 / 9
 
 
-def step_stage():
+MAIN = ("temperature", "dew_point_temperature", "wind_speed", "precipitation", "visibility")
+
+
+def files():
+    """(station, year, path) for every year file; downloads missing years and the current year again."""
     os.makedirs(DIR, exist_ok=True)
+    now = datetime.now(timezone.utc).year
+    out = []
     for st in STATIONS:
-        for a, b in CHUNKS:
-            f = f"{DIR}/{st}_{a[:4]}_v2.csv"
-            if not os.path.exists(f) or os.path.getsize(f) < 1000:
-                url = (f"{API}?dataset=global-hourly&stations={st}&startDate={a}&endDate={b}"
-                       "&dataTypes=TMP,DEW,WND,AA1,VIS,GF1,GD1,GD2,GD3,AU1,AU2,AU3,MW1,REPORT_TYPE,NAME,LATITUDE,LONGITUDE,ELEVATION&format=csv&units=metric")
-                subprocess.run(["curl", "-sSfL", "--retry", "5", "--retry-delay", "20", "-m", "600", "-o", f, url], check=True)
-                with open(f"{DIR}/MANIFEST.tsv", "a") as m:
-                    m.write(f"{os.path.basename(f)}\t{url}\t{datetime.now(timezone.utc).isoformat()}\t{os.path.getsize(f)}\n")
+        for y in range(FIRST_YEAR, now + 1):
+            f = f"{DIR}/GHCNh_{st}_{y}.parquet"
+            url = f"{BASE}/{y}/parquet/GHCNh_{st}_{y}.parquet"
+            if y == now or not os.path.exists(f):
+                r = subprocess.run(["curl", "-sSfL", "--retry", "5", "--retry-delay", "20", "-m", "600", "-o", f + ".part", url])
+                if r.returncode != 0:
+                    if os.path.exists(f):
+                        log(warning="download failed, keeping the earlier copy", url=url)
+                    else:
+                        log(warning="no file for this station and year", url=url); continue
+                else:
+                    os.replace(f + ".part", f)
+                    md5 = subprocess.run(["md5", "-q", f], capture_output=True, text=True).stdout.strip()
+                    with open(f"{DIR}/MANIFEST.tsv", "a") as m:
+                        m.write(f"{os.path.basename(f)}\t{url}\t{datetime.now(timezone.utc).isoformat()}\t{os.path.getsize(f)}\t{md5}\n")
+            out.append((st, y, f))
+    return out
+
+
+def routine_rows(path, rtype):
+    """Rows of one year file whose main variables come from the routine report type, one per UTC hour."""
+    import duckdb
+    con = duckdb.connect()
+    cur = con.execute(f"select * from read_parquet('{path}')")
+    names = [d[0] for d in cur.description]
+    best = {}
+    for tup in cur.fetchall():
+        r = dict(zip(names, tup))
+        if rtype not in {r.get(f"{v}_Report_Type") for v in MAIN}:
+            continue
+        t = datetime.fromisoformat(str(r["DATE"])).replace(tzinfo=timezone.utc)
+        h = t.replace(minute=0, second=0)
+        srcs = [r.get(f"{v}_Source_Code") for v in MAIN if r.get(f"{v}_Report_Type") == rtype]
+        rank = min(SOURCE_RANK.get(str(s), 9) for s in srcs)
+        key = (rank, -t.timestamp())
+        if h not in best or key < best[h][0]:
+            best[h] = (key, t, r)
+    return [(t, r) for _, t, r in best.values()], None
+
+
+def num(r, var):
+    v = r.get(var)
+    if v is None or str(v).strip() == "":
+        return None
+    return float(v)
+
+
+def step_stage():
     X(f"create schema if not exists {W}")
     X(f"""drop table if exists {W}.obs; create table {W}.obs (station text, observed_at timestamptz, local_date date, var text,
-          value double precision, derivation text, procedure text, category text)""")
-    X(f"drop table if exists {W}.station; create table {W}.station (station text primary key, name text, lat float, lon float, elev float)")
-    tally = {"rows": 0, "kept_hours": 0, "dropped_quality": 0, "missing": 0}
+          value double precision, derivation text, procedure text, category text, source_code text)""")
+    X(f"drop table if exists {W}.station; create table {W}.station (station text primary key, isd_id text, name text, lat float, lon float, elev float)")
+    tally = {"routine_hours": 0, "dropped_quality": 0, "dropped_precip_inaccurate": 0, "dropped_other_report_type": 0}
     stations = {}
     with B.conn.cursor().copy(f"copy {W}.obs from stdin") as cp:
-        for st, rtype in STATIONS.items():
-            seen = set()
-            for a, _ in CHUNKS:
-                for r in csv.DictReader(open(f"{DIR}/{st}_{a[:4]}_v2.csv", encoding="utf-8")):
-                    tally["rows"] += 1
-                    stations.setdefault(st, (r.get("NAME"), r.get("LATITUDE"), r.get("LONGITUDE"), r.get("ELEVATION")))
-                    if (r.get("REPORT_TYPE") or "").strip() != rtype:
+        for st, y, path in files():
+            rtype, isd = STATIONS[st]
+            rows, _ = routine_rows(path, rtype)
+            for t, r in rows:
+                stations.setdefault(st, (isd, r.get("Station_name"), num(r, "LATITUDE"), num(r, "LONGITUDE"), num(r, "ELEVATION")))
+                tally["routine_hours"] += 1
+                ld = t.astimezone(TZ).date()
+                vals, srcs = {}, {}
+                for key, var in (("t", "temperature"), ("td", "dew_point_temperature"), ("wind", "wind_speed"),
+                                 ("precip", "precipitation"), ("vis", "visibility")):
+                    v = num(r, var)
+                    if v is None:
                         continue
-                    t = datetime.fromisoformat(r["DATE"]).replace(tzinfo=timezone.utc)
-                    hour = t.replace(minute=0, second=0)
-                    if hour in seen:
-                        continue
-                    seen.add(hour)
-                    tally["kept_hours"] += 1
-                    ld = t.astimezone(TZ).date()
-                    vals = {}
-
-                    def take(field, idx_v, idx_q, scale, key, extra_ok=True):
-                        p = (r.get(field) or "").split(",")
-                        if len(p) <= max(idx_v, idx_q) or not extra_ok:
-                            return
-                        v, q = p[idx_v], p[idx_q].strip()
-                        if v.lstrip("+-") in ("9999", "99999", "999"):
-                            tally["missing"] += 1; return
-                        if q not in GOOD_Q:
-                            tally["dropped_quality"] += 1; return
-                        vals[key] = int(v) / scale
-
-                    take("TMP", 0, 1, 10, "t")
-                    take("DEW", 0, 1, 10, "td")
-                    take("WND", 3, 4, 10, "wind")
-                    aa = (r.get("AA1") or "").split(",")
-                    take("AA1", 1, 3, 10, "precip", extra_ok=len(aa) >= 4 and aa[0] == "01")
-                    vis = (r.get("VIS") or "").split(",")
-                    if len(vis) >= 2 and vis[0] != "999999":
-                        if vis[1].strip() in GOOD_Q:
-                            vals["vis"] = float(int(vis[0]))
-                        else:
-                            tally["dropped_quality"] += 1
-                    cover, cover_cat = cloud(r)
-                    wx = present_weather(r)
-                    row = lambda var, v, der="observed", proc="PROC_SOURCE_TAG", cat=None: cp.write_row([st, t, ld, var, v, der, proc, cat])
-                    for key, var in (("t", "VAR_AIR_TEMPERATURE_C"), ("td", "VAR_DEW_POINT_C"), ("wind", "VAR_WIND_SPEED_MS"),
-                                     ("precip", "VAR_PRECIPITATION_MM"), ("vis", "VAR_VISIBILITY_M")):
-                        if key in vals:
-                            row(var, vals[key], cat=("trace" if key == "precip" and aa[2:3] == ["2"] else None))
-                    if cover is not None or cover_cat is not None:
-                        row("VAR_CLOUD_COVER_OKTAS", cover, cat=cover_cat)
-                    if wx is not None:
-                        row("VAR_PRESENT_WEATHER", None, cat=wx)
-                    if "t" in vals and "td" in vals:
-                        a_, b_ = 17.625, 243.04
-                        rh = min(100.0, 100 * math.exp(a_ * vals["td"] / (b_ + vals["td"])) / math.exp(a_ * vals["t"] / (b_ + vals["t"])))
-                        row("VAR_RELATIVE_HUMIDITY_PCT", round(rh, 2), "computed", "PROC_DEWPOINT_RELATIVE_HUMIDITY")
-                        if "wind" in vals:
-                            row("VAR_APPARENT_TEMPERATURE_C", round(apparent_c(vals["t"], rh, vals["wind"]), 2), "computed",
-                                "PROC_NWS_APPARENT_TEMPERATURE")
+                    if r.get(f"{var}_Report_Type") != rtype:     # GHCNh merges other report types into the same row
+                        tally["dropped_other_report_type"] = tally.get("dropped_other_report_type", 0) + 1; continue
+                    s = r.get(f"{var}_Source_Code")
+                    if not good(r.get(f"{var}_Quality_Code"), s):
+                        tally["dropped_quality"] += 1; continue
+                    if key == "precip" and (r.get("precipitation_Measurement_Code") or "").strip() == "1":
+                        tally["dropped_precip_inaccurate"] += 1; continue
+                    vals[key], srcs[key] = (v * 1000 if key == "vis" else v), s
+                trace = (r.get("precipitation_Measurement_Code") or "").strip() in ("T", "2")
+                row = lambda var, v, der="observed", proc="PROC_SOURCE_TAG", cat=None, s=None: cp.write_row([st, t, ld, var, v, der, proc, cat, s])
+                for key, var in (("t", "VAR_AIR_TEMPERATURE_C"), ("td", "VAR_DEW_POINT_C"), ("wind", "VAR_WIND_SPEED_MS"),
+                                 ("precip", "VAR_PRECIPITATION_MM"), ("vis", "VAR_VISIBILITY_M")):
+                    if key in vals:
+                        cat = "trace" if key == "precip" and trace else None
+                        if key == "vis" and vals[key] == 0:
+                            cat = "below 400 m"        # GHCNh writes METAR 'M1/4SM' (less than a quarter mile) as 0
+                        row(var, vals[key], cat=cat, s=srcs[key])
+                okta, cat = cloud(r)
+                if okta is not None or cat is not None:
+                    row("VAR_CLOUD_COVER_OKTAS", okta, cat=cat)
+                wx = present_weather(r)
+                if wx is not None:
+                    row("VAR_PRESENT_WEATHER", None, cat=wx)
+                if "t" in vals and "td" in vals:
+                    a_, b_ = 17.625, 243.04
+                    rh = min(100.0, 100 * math.exp(a_ * vals["td"] / (b_ + vals["td"])) / math.exp(a_ * vals["t"] / (b_ + vals["t"])))
+                    row("VAR_RELATIVE_HUMIDITY_PCT", round(rh, 2), "computed", "PROC_DEWPOINT_RELATIVE_HUMIDITY")
+                    if "wind" in vals:
+                        row("VAR_APPARENT_TEMPERATURE_C", round(apparent_c(vals["t"], rh, vals["wind"]), 2), "computed",
+                            "PROC_NWS_APPARENT_TEMPERATURE")
     with B.conn.cursor().copy(f"copy {W}.station from stdin") as cp:
-        for st, (n, la, lo, el) in stations.items():
-            cp.write_row([st, n, float(la), float(lo), float(el)])
+        for st, (isd, n, la, lo, el) in stations.items():
+            cp.write_row([st, isd, n, la, lo, el])
     log(step="stage", **tally, stations=Q(f"select * from {W}.station"),
-        by_var=Q(f"select station, var, count(*), round(min(value)::numeric,1), round(max(value)::numeric,1) from {W}.obs group by 1,2 order by 1,2"))
+        by_var=Q(f"""select station, var, count(*), min(observed_at), max(observed_at), round(min(value)::numeric,1),
+                     round(max(value)::numeric,1) from {W}.obs group by 1,2 order by 1,2"""),
+        sources=Q(f"select station, source_code, count(*) from {W}.obs group by 1,2 order by 1,2"),
+        sfo_june_2024_mean_temp=Q(f"""select round(avg(value)::numeric,2), count(*) from {W}.obs where station='USW00023234'
+                     and var='VAR_AIR_TEMPERATURE_C' and local_date between '2024-06-01' and '2024-06-30'"""),
+        sfo_precip_by_year=Q(f"""select extract(year from observed_at at time zone 'UTC'), round(sum(value)::numeric,1),
+                     count(*) filter (where category='trace') from {W}.obs where station='USW00023234' and var='VAR_PRECIPITATION_MM' group by 1 order by 1"""),
+        cloud=Q(f"select category, count(*) from {W}.obs where var='VAR_CLOUD_COVER_OKTAS' group by 1 order by 2 desc"),
+        wx_top=Q(f"select category, count(*) from {W}.obs where var='VAR_PRESENT_WEATHER' group by 1 order by 2 desc limit 15"))
 
 
 def step_load():
     X("alter table gkg.measured_value add column if not exists observed_at timestamptz, add column if not exists derivation text, "
       "add column if not exists category_value text")
+    for c in RELS:   # edges of the earlier ISD load (same relations, earlier source string)
+        C.reset_source(c, OLD_EDGE_SRC, EDGE_METH)
+        C.reset_source(c, EDGE_SRC, EDGE_METH)
+    X("delete from gkg.aux_entity where geofence_id=%(g)s and urn=%(u)s", {"g": G, "u": OLD_DS_URN})
+    X("delete from gkg.entity where geofence_id=%(g)s and urn=%(u)s", {"g": G, "u": OLD_DS_URN})
     X(f"delete from gkg.measured_value where kind='{KIND}'")
     X(f"delete from gkg.entity where geofence_id='{G}' and src='{SRC}'")
     X(f"delete from gkg.aux_entity where geofence_id='{G}' and kind='weather_station'")
@@ -227,18 +287,18 @@ def step_load():
         C.ent(U + "DERIVATION_" + dv, "uko:ValueDerivation", "uko_individual")
     X("insert into gkg.aux_entity values (%(g)s, %(u)s, 'uko:DataSource', 'data_source', %(n)s, %(p)s, null) "
       "on conflict (geofence_id, urn) do update set name=excluded.name, props=excluded.props",
-      {"g": G, "u": DS_URN, "n": "NOAA NCEI Global Hourly (Integrated Surface Database)",
-       "p": json.dumps({"url": API, "sourceLicense": "public domain (US government data)", "retrievedOn": date.today().isoformat(),
+      {"g": G, "u": DS_URN, "n": "NOAA NCEI Global Historical Climatology Network hourly (GHCNh) version 1",
+       "p": json.dumps({"url": BASE, "doi": "10.25921/jp3d-3v19", "sourceLicense": "US government data; NOAA asks users not to present modified data as original NOAA data", "retrievedOn": date.today().isoformat(),
                         "sourceDate": date.today().isoformat(), "spatialResolutionM": None,
-                        "sourceQualityNote": "Station reports; values kept only with passing quality codes (relations/weather.py)."})})
+                        "sourceQualityNote": "Station reports; one routine report per hour; values kept only with passing quality codes (relations/weather.py). Latest report in this load: " + str(Q(f"select max(observed_at) from {W}.obs")[0][0])})})
     C.ent(DS_URN, "uko:DataSource", "aux:data_source")
     X(f"""insert into gkg.aux_entity (geofence_id, urn, uko_class, kind, name, props, geom)
-          select '{G}', '{U}WeatherStation:noaa-isd:'||station, 'uko:WeatherStation', 'weather_station', name,
-                 jsonb_build_object('isd_id', station, 'elevation_m', elev), ST_SetSRID(ST_MakePoint(lon, lat), 4326) from {W}.station""")
+          select '{G}', '{U}WeatherStation:ghcnh:'||station, 'uko:WeatherStation', 'weather_station', name,
+                 jsonb_build_object('ghcnh_id', station, 'isd_id', isd_id, 'elevation_m', elev), ST_SetSRID(ST_MakePoint(lon, lat), 4326) from {W}.station""")
     X(f"""insert into gkg.entity (urn, geofence_id, uko_class, src) select urn, geofence_id, uko_class, '{SRC}' from gkg.aux_entity
           where geofence_id='{G}' and kind='weather_station'""")
     X(f"""alter table {W}.obs add column if not exists urn text;
-          update {W}.obs set urn='{U}MeasuredValue:noaa-isd:'||station||':'||var||':'||to_char(observed_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI"Z"')""")
+          update {W}.obs set urn='{U}MeasuredValue:ghcnh:'||station||':'||var||':'||to_char(observed_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI"Z"')""")
     dup = Q(f"select count(*) - count(distinct urn) from {W}.obs")[0][0]
     X(f"insert into gkg.entity (urn, geofence_id, uko_class, src) select distinct urn, '{G}', 'uko:MeasuredValue', '{SRC}' from {W}.obs")
     X(f"""insert into gkg.measured_value (eid, kind, feature_eid, variable, value, unit, period_start, period_end, procedure, source_table,
@@ -248,10 +308,10 @@ def step_load():
                             when 'VAR_APPARENT_TEMPERATURE_C' then 'degrees Celsius' when 'VAR_PRECIPITATION_MM' then 'millimeters in one hour'
                             when 'VAR_WIND_SPEED_MS' then 'meters per second' when 'VAR_VISIBILITY_M' then 'meters'
                             when 'VAR_CLOUD_COVER_OKTAS' then 'oktas' when 'VAR_RELATIVE_HUMIDITY_PCT' then 'percent' end,
-                 o.local_date, o.local_date, 'uko:'||o.procedure, 'NOAA global-hourly '||o.station, d.eid, false, o.derivation, o.observed_at,
+                 o.local_date, o.local_date, 'uko:'||o.procedure, 'NOAA GHCNh '||o.station||coalesce(' source '||o.source_code, ''), d.eid, false, o.derivation, o.observed_at,
                  o.category
           from {W}.obs o join gkg.entity e on e.geofence_id='{G}' and e.urn=o.urn
-          join gkg.entity s on s.geofence_id='{G}' and s.urn='{U}WeatherStation:noaa-isd:'||o.station
+          join gkg.entity s on s.geofence_id='{G}' and s.urn='{U}WeatherStation:ghcnh:'||o.station
           join gkg.entity d on d.geofence_id='{G}' and d.urn='{DS_URN}'""")
     log(step="load", duplicate_urns=dup, rows=Q(f"select variable, count(*) from gkg.measured_value where kind='{KIND}' group by 1 order by 1"))
 
@@ -280,12 +340,17 @@ def step_check():
                                 from gkg.measured_value v join gkg.entity s on s.eid=v.feature_eid
                                 join gkg.aux_entity a on a.geofence_id=s.geofence_id and a.urn=s.urn
                                 where v.kind='{KIND}' group by 1,2 order by 1,2""")
-    o["hours_expected_per_station"] = 24 * (date(2026, 11, 30) - date(2024, 1, 1)).days + 24
+    o["latest_report"] = Q(f"select max(observed_at) from gkg.measured_value where kind='{KIND}'")[0][0]
+    o["sfo_hours_with_temperature_by_year"] = Q(f"""select extract(year from v.observed_at at time zone 'UTC'), count(*) from gkg.measured_value v
+                                  join gkg.entity s on s.eid=v.feature_eid where v.kind='{KIND}' and v.variable='uko:VAR_AIR_TEMPERATURE_C'
+                                  and s.urn like '%%USW00023234' group by 1 order by 1""")
+    o["edges_to_missing_entities"] = Q(f"""select count(*) from gkg.edge x join gkg.provenance p on p.pid=x.pid
+                                  where p.source=%(s)s and (not exists (select 1 from gkg.entity e where e.eid=x.subj) or not exists (select 1 from gkg.entity e2 where e2.eid=x.obj))""", {"s": EDGE_SRC})[0][0]
     o["sfo_june_2024_mean_temp"] = Q(f"""select round(avg(v.value)::numeric,2) from gkg.measured_value v join gkg.entity s on s.eid=v.feature_eid
-                                  where v.kind='{KIND}' and v.variable='uko:VAR_AIR_TEMPERATURE_C' and s.urn like '%%72494023234'
+                                  where v.kind='{KIND}' and v.variable='uko:VAR_AIR_TEMPERATURE_C' and s.urn like '%%USW00023234'
                                   and v.period_start between '2024-06-01' and '2024-06-30'""")[0][0]
     o["sfo_2024_precip_total_mm"] = Q(f"""select round(sum(v.value)::numeric,1) from gkg.measured_value v join gkg.entity s on s.eid=v.feature_eid
-                                  where v.kind='{KIND}' and v.variable='uko:VAR_PRECIPITATION_MM' and s.urn like '%%72494023234'
+                                  where v.kind='{KIND}' and v.variable='uko:VAR_PRECIPITATION_MM' and s.urn like '%%USW00023234'
                                   and v.observed_at >= '2024-01-01' and v.observed_at < '2025-01-01'""")[0][0]
     o["present_weather_top"] = Q(f"""select category_value, count(*) from gkg.measured_value where kind='{KIND}'
                                   and variable='uko:VAR_PRESENT_WEATHER' group by 1 order by 2 desc limit 15""")

@@ -35,8 +35,31 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - osmium's geojsonseq export writes a closed way twice; deduplicate before adding a primary key.
 - ST_DWithin on ST_Transform(...) of both sides uses no index; materialize transformed geometries with a GiST index.
 - `x not in (...)` is NULL when x is NULL; wrap nullable columns in coalesce.
+- GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
+  routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 7, 2026, 17:10 Pacific (update this section at every handoff)
+## State on December 7, 2026, 17:25 Pacific (update this section at every handoff)
+
+Evangelos, 16:53: Contra Costa trips are unlikely to be useful; he will ask INRIX for San Francisco trips instead.
+"Find an alternate source for weather data so that we can have a set with as current data as possible." He also
+asked what to do with HANDOFF: nothing; Claude keeps the project file itself (replaced from the repository at 16:56;
+the project copy had been stuck at Dec 4).
+- Weather source now NOAA GHCNh (Global Historical Climatology Network hourly, doi:10.25921/jp3d-3v19), the official
+  successor to ISD; by-year parquet files from ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/
+  by-year/ into ~/geometis-data/gkg/public/2026-12-07-ghcnh (MANIFEST.tsv). Stations USW00023234 (SFO) and
+  USL000FTPC1 (Fort Point, = ISD 99401699999; record ends 2026-03-26). San Francisco Downtown USW00023272 ends Aug 2024
+  (precipitation only); not used. GHCNh docs in Mac mini transfer/ghcnh-doc.
+- relations/weather.py rewritten for GHCNh (rules in the docstring; status s412-s421, jobs 428-429 stage tests, 430
+  load). 230,962 values to 2026-12-05 18:56 UTC; old ISD values, stations and edges removed; edges 230,962 per
+  relation, none to a missing entity. Checks: SFO June 2024 mean 15.27 C (same as ISD); 2024 precipitation 602.2 mm
+  (ISD 594.8); monthly SFO precipitation Sep 2025-Dec 2026 within 3% of the IEM METAR archive after the report-type
+  fix (job 428 had July 2026 at 145 mm from source 412; 429 fixed it). Cloud cover: categories only (no oktas
+  reported). Rerunning `relations.weather stage load edges check` refreshes to NCEI's latest (about 2 days behind).
+- OPEN for Evangelos: IEM fill for the last ~2 days (asked 17:00); counsel on ODbL; fingerprint factor; 42 grade
+  artifacts. Possible next step (not started, needs his word): a scheduled daily weather refresh.
+Main queue: last job 430. Status lane: last s421. Nothing is running or queued.
+
+Earlier state, December 7, 2026, 17:10 Pacific:
 
 Since 13:05 (Evangelos's decisions at 12:56 and 13:30 Dec 7):
 - LTS lane default approved and applied (job 423): residential and living streets without an OSM lanes tag get 2 lanes
