@@ -35,13 +35,42 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - osmium's geojsonseq export writes a closed way twice; deduplicate before adding a primary key.
 - ST_DWithin on ST_Transform(...) of both sides uses no index; materialize transformed geometries with a GiST index.
 - `x not in (...)` is NULL when x is NULL; wrap nullable columns in coalesce.
-- relations/stats_build.py step fingerprints calls build.reset on uko:hasFactorValue, uko:valueOfFactor and six other
-  fingerprint relations, which deletes their edges from EVERY source, the city fingerprint and factor 18 included. Do not
-  rerun it until it deletes only its own sources (design docs/derived-attributes-design-2026-12-08.md, section 2).
+- FIXED Dec 8 (job 450, commit 39d8a0d): stats_build step fingerprints now deletes only its own edges (build.reset_source)
+  and any edge touching the entities it drops (build.drop_edges_of_src). New loaders should follow the same pattern.
+  Step statedges still resets uko:valueSource, sosa:observedProperty, sosa:usedProcedure, uko:hasPlaceStatistic and
+  uko:travelMode for EVERY loader; do not run it without rerunning the loaders whose value edges it removes.
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 8, 2026, 08:00 Pacific (update this section at every handoff)
+## State on December 8, 2026, 08:30 Pacific (update this section at every handoff)
+
+Derived-attributes chat (main queue 450-499, status lane s430-s479). Evangelos approved the design at 07:59:
+"1. approved 2. OK to start with (we may refine it in the future) 3. OK 4. OK if this is the state of the art (the
+reference is about 15 years old) 5. yes". Results: docs/derived-attributes-results-2026-12-08.md (INTERNAL).
+- Mac mini healthy after the restart (s430-s431): PostgreSQL up; comfort 2,520,705, weather 230,962, factor 18 city
+  values 4 (edges 8); gkg.edge 96,601,948 before this chat's work.
+- Section 2 repair DONE (job 450, commit 39d8a0d): rerun of step fingerprints reproduces all 29,665 values (max
+  difference 1.2e-14) and every edge count; city fingerprint and factor 18 edges untouched. The repair also fixed two
+  faults the design did not name (edge selects over all factor values; edges left pointing at deleted entities).
+- 3.1 DONE (jobs 451-453, relations/tract_f18.py, commit f3a753a): fingerprint version sf-tract-v2 (src
+  fp:fingerprint_v2, fp:factor_value_v2; own edge provenance "GKG tract fingerprint v2 (relations/tract_f18.py)"):
+  244 fingerprints, 3,067 values = 2,163 copied v1 values + 904 factor 18 values (climb 226 tracts, summer shade 226,
+  rest 227, step-free 225); quiet and lit dropped at tract level (178 and 198 of 227 tracts fail the 60% guard).
+  17 tracts below 1 km of core pedestrian network get no factor 18 (2 water, 15 thinly mapped in OSM). 3 corner edges
+  count 1/n (n > 2), a case the design did not name. gkg.edge 96,614,704.
+- 3.2 DONE (job 454, relations/factor_overlap.py, commit 19c4e16; nothing stored): 218 complete tracts; no pair of
+  the 13 components at |rho| >= 0.8 (closest F03 walk jobs vs F08 no-vehicle 0.78); climb and rest independent
+  (|rho| < 0.3 with all); 9 principal components for 90%. Comparison: transit jobs reachable vs F03 0.88.
+- Decision 4 follow-up sent to Evangelos (08:10): Furth, Putta and Moser (2018, JTLU 11(1) 815-831) replaced the 2012
+  hard cutoffs with a propensity (flat to 4 mi, halving every 3 mi; detour 1.33-2.0) and weight pairs by population x
+  jobs (our proxy). Recommended for 3.4, keeping the 2012 LTS tables; WAITING for his answer before 3.4.
+- Decision 5: the only public SFMTA counts found are the PDF "SFMTA Traffic Count Data 1993-2015" (24-hour counts,
+  local streets included). Not downloaded yet; download and parse at the start of 3.3.
+- Open (not in the design): city factor 18 values lack uko:valueSource and sosa:usedProcedure edges (statedges not
+  rerun since job 434).
+NEXT: 3.3 traffic volume model (sample first). Main queue: last job 454. Status lane: last s433. Nothing running.
+
+## State on December 8, 2026, 08:00 Pacific
 
 Evangelos, Dec 8: the Waymo project may not proceed. Two priorities: (1) learn the value of a detailed city GKG, with San
 Francisco first, and whether the GeoMetis architecture makes sense (he works with the TomTom chat on whether embeddings
