@@ -38,7 +38,22 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 7, 2026, 19:00 Pacific (update this section at every handoff)
+## State on December 7, 2026, 20:30 Pacific (update this section at every handoff)
+
+Evangelos, 20:10: step-free crossing rule "15m"; remove the max grade on the 42 road segments as recommended ("I doubt
+they will impact any of the decisions ... unlikely they will impact embeddings").
+- comfort.py load: a road segment's VAR_MAX_GRADE_PCT above 40% becomes value null with category_value "not reliable:
+  the line crosses a structure edge that the elevation model does not resolve" (GRADE_UNRELIABLE; applies on every
+  rebuild). Job 435: 42 removed; grade outliers over 40% now on pedestrian features only (mostly steps); comfort
+  values 2,520,705. The export puts the reason in max_grade_pct_note (job 435's export failed on the overlapping
+  column; fixed, job 436). SPECTRA comfort tables carry NaN for those 42.
+- Factor 18 step-free crossing: a DataSF ramp within 15 m of each crosswalk end (F18_RAMP_M), share of core crosswalk
+  length = 0.670. Factor 18 now stores climb 0.701, summer shade 0.523, rest 0.357, step-free 0.670 (jobs 436-437).
+- OPEN: v20 / Fingerprint Factor Specification gap for factor 18 (megapatch later); tract fingerprints lack factor 18
+  (not asked); ODbL revisit if work goes beyond Synapse.
+Main queue: last job 437. Status lane: last s428. Nothing is running or queued.
+
+Earlier state, December 7, 2026, 19:00 Pacific:
 
 Evangelos, 18:20: (1) ODbL: revisit once the work will go beyond Synapse (no counsel now). (2) "Add the fingerprint
 factor and update the San Francisco fingerprint." (3) "I don't know how to deal with the 42 road segments."

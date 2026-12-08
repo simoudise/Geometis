@@ -72,6 +72,7 @@ HOURS = [8, 10, 12, 14, 16, 18]
 # Extra sun positions beyond DATES x HOURS. 2026-06-21 15:00 feeds the summer-shade component of fingerprint factor 18
 # (walking comfort), which Evangelos approved on 2026-12-07 at 18:20.
 EXTRA_POSITIONS = [("2026-06-21", 15)]
+GRADE_UNRELIABLE = "not reliable: the line crosses a structure edge that the elevation model does not resolve"
 POSITIONS = [(d, h) for d in DATES for h in HOURS] + EXTRA_POSITIONS
 SAMPLE_M, GRADE_STEP_M, GRADE_WINDOW_M = 5.0, 2.0, 10.0
 OVERHEAD_M, EYE_M, RAY_MAX_M, MIN_ALT = 2.5, 0.1, 1500.0, 2.0
@@ -385,6 +386,13 @@ def step_load():
     # work table of all observations: (feature eid, var, ref_date, hour, value, side, category)
     X(f"""drop table if exists {W}.obs; create table {W}.obs as
           select feature_eid, var, ref_date, local_hour, value, null::text side, null::text cat from {W}.sample""")
+    # Evangelos, 2026-12-07 20:10: a road segment's maximum grade above 40% is removed and the reason kept in its place
+    # (42 segments in the 2026-12-07 build; none carries an OSM bridge, tunnel or layer tag; the steep 10 m windows sit
+    # where the line passes an overpass, retaining wall or pier edge). Signed end-to-end grades and pedestrian edges stay.
+    n_unrel = X(f"""update {W}.obs o set value=null, cat=%(c)s from gkg.entity e
+                    where e.eid=o.feature_eid and e.uko_class='uko:RoadSegment' and o.var='maxgrade' and o.value > 40""",
+                {"c": GRADE_UNRELIABLE}).rowcount
+    log(step="load", road_max_grade_removed=n_unrel)
     # lit, length-weighted over the OSM ways of the feature
     X(f"""insert into {W}.obs
           with w as (select e.eid, case l.lit when 'yes' then 1 when 'no' then 0 end v, abs(x.seg_to_frac - x.seg_from_frac) share
@@ -606,6 +614,8 @@ def step_export():
     df["col"] = (df.variable.str.replace("uko:VAR_", "").str.lower() + df.ref_date.astype(str).where(df.ref_date.notna(), "").str.replace("-", "").radd("_").where(df.ref_date.notna(), "")
                  + df.local_hour.astype("Int64").astype(str).where(df.local_hour.notna(), "").radd("h").where(df.local_hour.notna(), "")
                  + df.street_side.fillna("").radd("_").where(df.street_side.notna(), ""))
+    note = df.category == GRADE_UNRELIABLE          # a removed value keeps its reason in a separate _note column
+    df.loc[note, "col"] = df.loc[note, "col"] + "_note"
     num = df[df.category.isna()].pivot_table(index="urn", columns="col", values="value", aggfunc="first")
     cat = df[df.category.notna()].pivot_table(index="urn", columns="col", values="category", aggfunc="first")
     seats = pd.DataFrame(Q(f"""select f.urn, count(*) filter (where x.value_m <= 50) seats_50m, count(*) seats_100m from gkg.edge x

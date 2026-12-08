@@ -28,9 +28,9 @@ Factor 18, walking comfort (Evangelos, 2026-12-07 18:20: "add the fingerprint fa
 fingerprint"), follows Synapse's internal proposal of 2026-12-07 (scoring method: internal; do not copy into documents
 that leave Synapse). Step walkcomfort computes it from the comfort values in the GKG and replaces only factor 18's
 values, so the other factors keep their values and dates. Component shares are stored; the combined score needs a
-reference set of areas with the same inputs and is not computed while the GKG holds one city. The step-free crossing
-component waits for Evangelos's rule on matching curb ramps to crosswalk ends (DataSF ramp points lie a median 13 m
-from Overture crosswalk ends, so any distance rule decides the result).
+reference set of areas with the same inputs and is not computed while the GKG holds one city. Step-free crossings:
+a crosswalk counts when a DataSF curb ramp lies within 15 m of each end (Evangelos, 2026-12-07 20:10; ramp points lie
+a median 13 m from Overture crosswalk ends).
 
 Public data only. Reads no trip table. Values go to gkg.measured_value as uko:FactorValue rows of one uko:Fingerprint
 (version sf-city-v1) of the City entity; tract-level jobs reachable by car and by transit go in as uko:PlaceStatistic rows.
@@ -831,8 +831,27 @@ def f18_components():
                                 where x.value_m <= 100)
                        select sum(pe.l) filter (where s.subj is not null) from pe left join s on s.subj=pe.eid""")[0][0]
     comps.append(("rest", float(rest or 0) / tot, 1.0, "seats are OpenStreetMap benches and picnic tables; an edge without one counts as without"))
-    comps.append(("step-free crossing", None, 0.0, "waits for the rule that matches curb ramps to crosswalk ends"))
+    comps.append(("step-free crossing",) + f18_step_free() + (f"a DataSF curb ramp within {F18_RAMP_M:.0f} m of each crosswalk end; length share of crosswalks",))
     return comps, tot
+
+
+F18_RAMP_M = 15.0   # Evangelos, 2026-12-07 20:10 ("15m")
+
+
+def f18_step_free():
+    """(share of core crosswalk length with a DataSF curb ramp within F18_RAMP_M of both ends, known share 1.0).
+    Ramps are DataSF points (crexist=1); crosswalk ends are the first and last points of Overture crosswalk lines."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    r = np.array(Q(f"""select ST_X(g), ST_Y(g) from (select ST_Transform(geom, 26910) g from gkg.aux_entity
+                       where geofence_id='{G}' and uko_class='uko:CurbRamp') x"""), float)
+    cw = np.array(Q(f"""select ST_X(a), ST_Y(a), ST_X(b), ST_Y(b), l from (select ST_Transform(ST_StartPoint(ST_LineMerge(geom)), 26910) a,
+                        ST_Transform(ST_EndPoint(ST_LineMerge(geom)), 26910) b, length_m l from gkg.pedestrian_edge
+                        where geofence_id='{G}' and in_core and subclass='crosswalk' and length_m > 0) x where a is not null"""), float)
+    t = cKDTree(r)
+    da, _ = t.query(cw[:, 0:2]); db, _ = t.query(cw[:, 2:4])
+    ok = np.maximum(da, db) <= F18_RAMP_M
+    return float(cw[ok, 4].sum() / cw[:, 4].sum()), 1.0
 
 
 def step_walkcomfort():
@@ -849,7 +868,8 @@ def step_walkcomfort():
         raise SystemExit("the city fingerprint does not exist; run step cityfp first")
     rows, missing = [], []
     for name, sh, cov, note in comps:
-        txt = f"{name} share [input known on {cov:.1%} of core pedestrian network length]" + (f" [{note}]" if note else "")
+        scope = "core crosswalk length" if name == "step-free crossing" else "core pedestrian network length"
+        txt = f"{name} share [input known on {cov:.1%} of {scope}]" + (f" [{note}]" if note else "")
         if sh is None or cov < F18_GUARD:
             missing.append(dict(component=name, known_share=round(cov, 3), reason=note or f"input known on less than {F18_GUARD:.0%} of length"))
             continue
