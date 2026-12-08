@@ -44,7 +44,7 @@ Rules (set by this loader; every rule is stated in the report):
 - Entrances: OSM nodes with an entrance tag, except railway=subway_entrance; uko:stepFreeAccess from the wheelchair tag
   (yes, limited, no) where present; uko:entranceOf only when the entrance lies within 1 m of exactly one building that
   holds exactly one place (gkg.place_building), because uko:entranceOf is functional.
-- Level of traffic stress (Evangelos, 2026-12-07 13:35, option 1): the contracted uko:levelOfTrafficStress on
+- Level of traffic stress (Evangelos, 2026-12-06 13:35, option 1): the contracted uko:levelOfTrafficStress on
   gkg.road_segment, by Mekuria, Furth and Nixon (2012), MTI Report 11-19, Tables 2-4, from posted speed, OSM lanes and the
   SFMTA bikeway class. A value is written only when the inputs fix it; otherwise lts_low and lts_high bound it.
   Motorways (bicycles prohibited), tracks, parking aisles and driveways get none. Residential and living streets without

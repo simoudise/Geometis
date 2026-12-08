@@ -36,7 +36,30 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - ST_DWithin on ST_Transform(...) of both sides uses no index; materialize transformed geometries with a GiST index.
 - `x not in (...)` is NULL when x is NULL; wrap nullable columns in coalesce.
 
-## State on December 7, 2026, 13:05 Pacific (update this section at every handoff)
+## State on December 7, 2026, 17:10 Pacific (update this section at every handoff)
+
+Since 13:05 (Evangelos's decisions at 12:56 and 13:30 Dec 7):
+- LTS lane default approved and applied (job 423): residential and living streets without an OSM lanes tag get 2 lanes
+  (1 if one-way). LTS single value on 25,127 of 45,306 segments, bounded on 8,483, missing 11,696.
+- SPECTRA comfort feature tables beside the Test 2 export: work/comfort-export/us-ca-san-francisco/ (lineage manifest;
+  generic attributes only; DataSF widths and curb ramps stay out). The Test 2 export is work/demo/test2/export.py on
+  the Mac mini (not in the repo); an earlier report wrongly said no export existed.
+- Lidar shade (job 426, done 16:27): USGS 3DEP EPT CA_SanFrancisco_1_B23 from AWS usgs-lidar-public (rockyweb refused
+  parallel LAZ downloads with HTTP 429 in 424-425), 701 tiles of 500 m, 1 m max non-noise return, 3x3 minimum filter
+  (wires). lidar_dsm_1m.tif; lidar covers 33.5% of the 20 km box. Street trees with canopy >2.5 m within 2 m: 89-97%
+  (canopy model 34-56%). Shade at noon 21 June 0.26 (canopy model 0.11). NAIP check at Dolores Park matches.
+- Weather: Evangelos's Drive "Weather Ontology.xlsx" (July 2024) is his weather ontology; I had missed it and the TKO,
+  MLO and REO weather terms. Decisions Dec 7 13:30: categories into TKO, augmented where incomplete; AMS rain rates;
+  load visibility and cloud cover; NWS apparent temperature. Release 2026-12-07 (UKO 15.13.1: Trail in seatingNear
+  domain, RH procedure) and 2026-12-07b (UKO 15.14.0, TKO 8.7.0 eight weather band classes, MLO 1.11.0 eight trip
+  weather labels and grounded ld_weather_overlay, REO 1.8.14, FKO 1.2.13); HermiT consistent, five negative controls
+  inconsistent. relations/weather.py (job 427, done 16:35): NOAA Global Hourly, SFO 72494023234 and Presidio shore
+  99401699999, 142,091 values; checks: SFO June 2024 mean 15.27 C, SFO 2024 precipitation 594.8 mm.
+- OPEN: NOAA has no reports for either station after 2025-08-26 (ask before adding Iowa Environmental Mesonet);
+  counsel on ODbL; fingerprint factor (not urgent); 42 road segments with grade artifacts.
+Main queue: last job 427. Status lane: last s411. Nothing is running or queued (306 was the audit chat's).
+
+Earlier state, December 7, 2026, 13:05 Pacific:
 
 COMFORT BRIEF (Evangelos, Dec 6 12:50): walking and cycling comfort in the San Francisco GKG (slope, shade, lighting,
 noise, seating, curb ramps, step-free entrances, bicycling level of traffic stress), with provenance on every value;
@@ -47,7 +70,7 @@ trade-offs on trips and aggregates only. Public data only; nothing reads trip ta
   trade-off family restricted to trip and temporal-aggregate granularity; AllDifferent over granularities), TKO 8.6.2,
   REO 1.8.12, FKO 1.2.11. HermiT: consistent; traveler-granularity, step-free and derivation negative controls
   inconsistent.
-- Dec 7 13:35 (Evangelos): option 1 for LTS: keep the contracted uko:levelOfTrafficStress, compute it from posted
+- Dec 6 13:35 (Evangelos): option 1 for LTS: keep the contracted uko:levelOfTrafficStress, compute it from posted
   speed, OSM lanes and SFMTA bikeway class by Mekuria, Furth and Nixon (2012) MTI Report 11-19 Tables 2-4.
 - BTS noise: BTS refuses downloads from the Mac mini; Evangelos downloaded CONUS road noise 2022 into transfer/bts;
   job 415 clipped San Francisco (noise_road_30m.tif) and deleted the 25 GB national copy (he allowed it Dec 7 12:04).
