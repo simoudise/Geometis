@@ -1,0 +1,13 @@
+# Synthetic witness for release 2026-12-08 (no real data): a road segment with a fixed level of traffic stress, a
+# second segment with bounds, an intersection node with crossing stress, and a tract place statistic.
+@prefix uko: <urn:urban-kg:> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix w: <urn:witness:2026-12-08:> .
+w:s1 a uko:RoadSegment ; uko:levelOfTrafficStress "2"^^xsd:integer .
+w:s2 a uko:RoadSegment ; uko:levelOfTrafficStressLowerBound "1"^^xsd:integer ; uko:levelOfTrafficStressUpperBound "3"^^xsd:integer .
+w:n1 a uko:IntersectionNode ; uko:crossingTrafficStress "1"^^xsd:integer .
+w:n2 a uko:IntersectionNode ; uko:crossingTrafficStressLowerBound "2"^^xsd:integer ; uko:crossingTrafficStressUpperBound "4"^^xsd:integer .
+w:t a uko:CensusTract ; uko:hasPlaceStatistic w:v .
+w:v a uko:PlaceStatistic ; sosa:observedProperty uko:VAR_LOW_STRESS_RELATIVE_ACCESSIBILITY_UNKNOWN_HIGHEST ;
+    sosa:usedProcedure uko:PROC_LOW_STRESS_CONNECTIVITY ; uko:travelMode uko:MODE_BICYCLE ; sosa:hasFeatureOfInterest w:t .
