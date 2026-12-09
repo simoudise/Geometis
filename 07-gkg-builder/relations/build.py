@@ -35,7 +35,7 @@ TIMS_DIR = Path.home() / "Geometis-mini/tims-incoming"
 GEOFENCES = ["us-ca-contra-costa-5", "us-ca-san-francisco"]
 URN_NS = uuid.UUID("6f1c2a5e-3b7d-4e8a-9c41-0d2b7e5f9a10")
 CODE_VERSION = os.environ.get("GKG_CODE_VERSION", "gkg-full")
-ONTO_VERSION = "UKO 15.16.0 / TKO 8.7.2 / REO 1.8.16 / MLO 1.11.2 (release 2026-12-08)"
+ONTO_VERSION = "UKO 15.16.1 / TKO 8.7.3 / REO 1.8.17 / MLO 1.12.0 (release 2026-12-09)"
 
 LANDMARK = ["Museum", "Theater", "ConcertHall", "OperaHouse", "CityHall", "Courthouse", "Library",
             "GovernmentBuilding", "Stadium", "Arena"]
@@ -332,11 +332,11 @@ def step_schema():
 
 
 def catalogue_from_ontology(out_dir):
-    """Write relation_type.tsv and class_closure.tsv from UKO 15.16.0 + TKO 8.7.2 + REO 1.8.16 + MLO 1.11.2 + SOSA (run where rdflib is installed)."""
+    """Write relation_type.tsv and class_closure.tsv from UKO 15.16.1 + TKO 8.7.3 + REO 1.8.17 + MLO 1.12.0 + SOSA (run where rdflib is installed)."""
     import rdflib
     from rdflib.namespace import RDF, RDFS, OWL
     g = rdflib.Graph()
-    for f in ["uko_ontology_v15_16_0.ttl", "tko_ontology_v8_7_2.ttl", "reo_ontology_v1_8_16.ttl", "mlo_ontology_v1_11_2.ttl", "external/sosa.ttl"]:
+    for f in ["uko_ontology_v15_16_1.ttl", "tko_ontology_v8_7_3.ttl", "reo_ontology_v1_8_17.ttl", "mlo_ontology_v1_12_0.ttl", "external/sosa.ttl"]:
         g.parse(ONTO / f)
     nm = g.namespace_manager
     q = lambda x: x.n3(nm)

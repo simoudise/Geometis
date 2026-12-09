@@ -94,7 +94,7 @@ A. **Repoint label dependencies to terms the graph populates.** MLO's dependency
 
 B. **Add a place granularity to MLO.** mlo:AttachmentGranularity has trip, leg, stop, segment, route, event, vehicle, driver, fleet, traveler and temporal aggregate, but no census tract, neighborhood or city. The two density labels, active_mobility_density and any crime count need it. Proposed: mlo:GRANULARITY_PLACE, with values stored as uko:PlaceStatistic, as factor 18 and the curb statistics already are.
 
-C. **Mark crash-derived labels.** UKO and REO mark crash-derived terms with uko:derivedFromCrashData, and the crash-prediction view uses those marks. No MLO label carries the mark. Change C adds it to traffic_incident_density, vulnerable_road_user_incident_density, segment_traffic_risk_score, active_mobility_segment_risk_score and active_mobility_route_risk_score, so that any stored label value stays out of crash-prediction inputs.
+C. **Mark crash-derived labels.** UKO and REO mark crash-derived terms with uko:derivedFromCrashData; no MLO label carries the mark. (Correction, December 9: the crash-prediction view does not read these marks. It uses a crash flag that relations/build.py sets by hand for each relation, so the marks are documentation until an export reads them.) Change C adds it to traffic_incident_density, vulnerable_road_user_incident_density, segment_traffic_risk_score, active_mobility_segment_risk_score and active_mobility_route_risk_score, so that any stored label value stays out of crash-prediction inputs. (As built, MLO 1.12.0 also marks safest_route, which averages segment_traffic_risk_score: six labels in all.)
 
 D. **Redefine cycling_infrastructure_score as level of traffic stress** (ordinal 1-4 with lower and upper bounds, MTI Report 11-19), or deprecate it with a pointer to uko:levelOfTrafficStress.
 
@@ -109,11 +109,38 @@ F. **Fix the active_mobility_route rule.** The rule reads "permittedModalities f
 3. community_crime_risk_index: (a) not now (recommended); (b) load DataSF incident reports as tract counts by category with the reporting caveat.
 4. Ontology changes A to F: approve all, some or none. A, B and C can go in one release without new data; D, E and F follow decisions 1 and 2.
 
+## 6. Decisions and implementation (December 9, 2026)
+
+Evangelos accepted recommendations 1a, 2a, 3a and changes A to F. An independent review of the first build found further defects, and he decided each one.
+- G, H, I, J (approved): the Infrastructure & Safety Risk Model no longer lists its own target as an input. The Active Mobility Intent Model no longer takes traveler_primary_active_intent. The route labels no longer cite undeclared terms. traveler_active_mobility_ratio names mlo:ld_active_mobility_route correctly.
+- F: designated facilities are sidewalks, crosswalks, footways, trails and cycleways, plus road segments with a Class I, II or IV bikeway. Class III routes do not count. For a walking leg, a road segment with a mapped sidewalk alongside also counts.
+- K: an active mobility trip is one whose every leg is walking, bicycling, bike share or scooter. The traveler ratio, the weekday profile, the density and the route risk score use this definition.
+- L: the High Injury Network is no longer an input to either segment risk score, because it is built from the injuries those scores predict.
+- Labels that San Francisco will not compute are recorded in the sheet and in this document only; MLO stays general for any city.
+- Crash rule (decided after the second review): crash-derived values may enter a crash-prediction input only when computed over a window that ends before the predicted period. UKO 15.16.1's comment on uko:derivedFromCrashData, the MLO density and risk-score definitions and the sheet all state this one rule.
+- Confirmed readings: motorcyclists are not counted in the vulnerable-road-user density, which uses the SWITRS involvement flags; safest_route uses segment_traffic_risk_score only; trip_purpose replaces version 1's trip_intent as an input to the Active Mobility Intent Model.
+
+The release is 2026-12-09: UKO 15.16.1, TKO 8.7.3, MLO 1.12.0, REO 1.8.17 and FKO 1.2.16, built by tools/make_release_2026_12_09.py. The version 2 spreadsheet "Transportation Planner Annotation Taxonomy Table v2" (Drive, next to version 1) lists the complete label set with its status in the San Francisco GKG.
+
+Two independent review passes checked the release and the sheet; every finding was fixed, decided by Evangelos, or is listed below.
+
+Open items, not changed:
+- TKO has no property that links a trip's route segment (tko:RouteSegment) to a pedestrian network edge, trail or cycleway; tko:segmentOnRoad reaches only uko:RoadSegment. active_mobility_route therefore cannot yet be stated for sidewalk, crosswalk or path segments. A TKO property to any GKG network edge would close this gap.
+- uko:PedestrianNetworkEdge in the GKG also covers steps, bridleways, pedestrian plazas and possibly unmarked crossings, so active_mobility_route counts them as designated. Bikeway classes are stored per segment, not per direction. Read literally, the facility definition also gives Yes to a bicycle, bike-share or scooter leg on a sidewalk and to a walking leg in a painted Class II lane.
+- The Infrastructure & Safety Risk Model's target is a Setup-phase label, but one input (active_mobility_route_risk_score) is a Stage 4 route label that needs trips.
+- trip_purpose is itself a purpose classification, so feeding it to the Active Mobility Intent Model hands that model much of its answer; Evangelos confirmed the input on December 9.
+- active_mobility_density now attaches to a place, while area_comfort_tradeoff_share, an aggregate of the same shape, stays a temporal aggregate because the comfort family's axiom allows only trips and temporal aggregates.
+- MLO defines job_accessibility as jobs reachable within 45 minutes by transit (uko:jobAccessibility); the GKG does not fill that property and stores jobs reachable within 30 minutes by car and by transit (VAR_JOBS_REACHABLE) instead.
+- shortest_route compares an observed route on the GKG network (Overture) with an OSRM route (OpenStreetMap); the two need a common network.
+- MLO's walk_steps_avoided counts uko:Stairs edges, but the GKG types its 2,863 steps edges as pedestrian network edges, so no uko:Stairs entity exists; UKO also does not make uko:Stairs a kind of uko:PedestrianNetworkEdge.
+- The density geography has no rule for streets that form a tract boundary.
+- The fleet labels still cite terms no UKO version declares (uko:p85Speed, uko:segmentRiskScore and others), and about 30 fleet model links lack their inverse in the closure section; the Commercial Fleet Planner table needs the same review.
+
 ## Sources
 
 - Transportation Planner Annotation Taxonomy Table (Google Sheet, Evangelos Simoudis, August 2025).
 - MLO 1.11.2, UKO 15.16.0 and REO 1.8.16 in 01-ontologies (branch gkg-full).
-- Status jobs s443 and s444 (December 9, 2026; read-only counts and column list on the Mac mini).
+- Status jobs s443 to s447 (December 9, 2026; read-only counts and column lists on the Mac mini).
 - Mekuria, M. C., Furth, P. G., and Nixon, H. (2012). Low-Stress Bicycling and Network Connectivity. Mineta Transportation Institute Report 11-19.
 - Kusano, K. D., et al. (2025). Crash-type groups used in reo:CrashTypeGroup.
 - San Francisco Department of Public Health (2008; version 2.0 2010-2012). Pedestrian Environmental Quality Index (descriptions at naccho.org and coeh.ph.ucla.edu).

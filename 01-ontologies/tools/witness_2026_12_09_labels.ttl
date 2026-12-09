@@ -1,0 +1,11 @@
+# Synthetic witness for release 2026-12-09 (no real data): a label definition that attaches to a place and is marked
+# crash-derived, and a place statistic on a census tract.
+@prefix mlo: <urn:mobility-label-kg:> .
+@prefix uko: <urn:urban-kg:> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix w: <urn:witness:2026-12-09:> .
+w:ld a mlo:LabelDefinition ; mlo:labelName "witness_place_label" ; mlo:hasAttachmentGranularity mlo:GRANULARITY_PLACE ;
+    uko:derivedFromCrashData "true"^^xsd:boolean .
+w:t a uko:CensusTract ; uko:hasPlaceStatistic w:v .
+w:v a uko:PlaceStatistic ; sosa:hasFeatureOfInterest w:t .
