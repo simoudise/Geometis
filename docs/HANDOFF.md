@@ -42,7 +42,19 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 8, 2026, 11:15 Pacific (update this section at every handoff)
+## State on December 9, 2026, 07:15 Pacific (update this section at every handoff)
+
+Evangelos (Dec 9): review his Google Sheet "Transportation Planner Annotation Taxonomy Table" (12 labels) against the
+San Francisco GKG and the ontologies. Done, nothing computed or stored: docs/planner-labels-review-2026-12-09.md
+(INTERNAL; also project and Drive GKG FULL). All 12 labels already exist in MLO 1.11.2. Derivable now: cycling score
+(= level of traffic stress, already stored) and the two crash densities (crash-derived; the 2024 HIN already covers the
+planner use). Not derivable: segment risk score (no exposure term), crime index (no crime data), six active-mobility
+labels (no trips). Proposed MLO changes A-F (dependency fields name terms the graph never populates and four UKO terms no
+version declares; no place granularity; no crash-derived marks on labels; LTS redefinition; density label fixes;
+ambiguous active_mobility_route rule). WAITING for Evangelos: decisions 1-4 in section 5 of that file.
+Main queue: last job 462. Status lane: last s444 (s443-s444 read-only). Nothing running.
+
+## State on December 8, 2026, 11:15 Pacific
 
 Evangelos, 11:04, on the 3.4 questions: (1) "Many alleys and service roads are single lane roads. I don't know what to
 assume as a default." (2) investigate the sanity check if worth the effort. (3) "The design rules stand."
