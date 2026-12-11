@@ -4,15 +4,17 @@ INTERNAL. Draft for Evangelos. Inputs read: the next-tasks memo (docs/next-tasks
 
 ## 1. What the evidence says today
 
-- **Test 2 (November 20).** SPECTRA trained without trips (S-pub) predicted injury crashes worse than hand-built features (B2) in every fold. The San Francisco fold was the worst (-0.105 in deviance). S-pub also lost to a standard supervised graph network (R-GCN). It beat only the unsupervised GraphSAGE. The Test 2 graph predates the full GKG build that began on November 20.
+- **Test 2 (November 20) did not test SPECTRA on the GKG.** Claude trained SPECTRA on a reduced export that Claude designed without Evangelos's approval: six node types (road segments, intersections, places, pedestrian edges, transit stops, tracts) with a few attributes each, no geometry, and no buildings or land use. The full GKG now holds 138 relations and about 96.6 million edges built on five coordinated ontologies. Evangelos concluded on November 23 that Test 2 was not performed properly. Its result (S-pub worse than hand-built features in every fold) describes that reduced export only. It is not evidence about SPECTRA on the GKG, which has never been trained.
 - **December 7 baseline.** Hand-chosen GKG attributes (M2) explained 0.417 of crash deviance against 0.372 for AlphaEarth tile embeddings (M1). M2 beat M1 in all five folds (an exploratory comparison). M2 put 40.1 percent of crashes in its top 10 percent of segments against 31.3 percent for M1. Trained on the east half of the city and tested on the west, M2 found 36.6 percent against 23.4 percent. Once the GKG attributes were in the model, AlphaEarth added nothing consistent.
 - **Test 1.** The ontology as language-model input failed. The written data description helped constrained questions by about 30 points, mostly on Evangelos's own templates.
 
-The strongest evidence for a Synapse advantage is therefore the content of the detailed graph. The weakest component is SPECTRA without trips, which is the component all three ideas rely on.
+The evidence so far favors the content of the detailed graph. Whether SPECTRA embeddings learned from that full graph carry the same advantage is untested; idea 1 is the first test of it.
 
 ## 2. Idea 1: SPECTRA embeddings without trips beat standard embeddings
 
-**The premise is a hypothesis, and Test 2 points against it.** It can still be tested fairly, for two reasons. First, the graph now holds far more data than in Test 2: curbs, incident counts, comfort, HPMS volumes, observed transit running times. Second, the graph now holds aggregate movement data: 218,353 taxi flows between tracts and 205,950 Bay Wheels flows. The test plan allows SPECTRA training to restart when "more data gives a reason". The flows are such a reason. Restarting still needs your decision, because you stopped SPECTRA training on November 19.
+**The premise is untested, because SPECTRA has never been trained on the GKG.** The test must use the entire GKG: every entity type and relation, including the curbs, incident counts, comfort values, HPMS volumes, observed transit running times, 218,353 taxi flows between tracts and 205,950 Bay Wheels flows. Restarting SPECTRA training needs your decision, because you stopped it on November 19.
+
+**The export from the GKG to SPECTRA is the step where Test 2 went wrong, so Evangelos approves it before any code runs.** No export from the full GKG to a training format exists yet. Claude will write an export specification that lists every entity type and relation in the GKG with one of two marks: enters the encoder, or is excluded for a named reason. The only reasons Claude will propose are leakage rules already decided (crash records and crash-derived relations for the crash task; values dated inside the outcome window). Nothing else is dropped or summarized without Evangelos's approval. The specification also states the memory and time the Mac mini needs; if the full graph does not fit, Claude reports that and proposes options (GCP, which the public-data compute rule allows) rather than shrinking the graph.
 
 **The comparison must include the hand-chosen attributes (M2), not only standard embeddings.** If SPECTRA beats other embeddings but loses to M2, a reviewer or a buyer will conclude that a table of attributes does the job. The arms I recommend, all on the time-cut graph of next-tasks item 7:
 1. M2 (hand-chosen GKG attributes) and M2 restricted to data every US city has (next-tasks item 9).
@@ -57,15 +59,16 @@ The citations in your research note came from a search assistant. I verified onl
 
 ## 6. On losing the edge
 
-The record so far shows an advantage in the detailed graph and in the fingerprint concept, not in SPECTRA without trips. TomTom's New York to Las Vegas result is their own statement; nobody outside TomTom has checked it. The teacher-and-student design of section 3 uses the detailed graph as the asset that open-data methods lack. If it works, it shows the SF GKG's value inside San Francisco and in cities without a GKG.
+The record so far shows an advantage in the detailed graph and in the fingerprint concept. SPECTRA on that graph has not yet been tested. TomTom's New York to Las Vegas result is their own statement; nobody outside TomTom has checked it. The teacher-and-student design of section 3 uses the detailed graph as the asset that open-data methods lack. If it works, it shows the SF GKG's value inside San Francisco and in cities without a GKG.
 
 ## 7. Proposed order and the decisions it needs
 
-1. **Stage 1, San Francisco** (idea 1 and idea 3a): pre-registration first (arms, tasks, time cut, decision rules), then a timing run, because the graph has grown to about 96.6 million edges.
+1. **Stage 1, San Francisco** (idea 1 and idea 3a): the export specification of section 2 for Evangelos's approval; then the pre-registration (arms, tasks, time cut, decision rules); then a timing run on the full graph (about 96.6 million edges).
 2. **Stage 2, transfer** (idea 2b with teacher and student): needs a second city.
 3. **Stage 3, the reasoning boundary** (idea 3b): only after stage 1 reports.
 
 Decisions for Evangelos:
+- D0. Approve the export specification (every GKG entity type and relation, with any exclusion and its reason).
 - D1. Lift the November 19 stop on SPECTRA training (and on standard graph embeddings) for stage 1.
 - D2. Approve the task suite in section 2, or name the tasks you want.
 - D3. Choose the second city (Contra Costa, New York or neither yet).

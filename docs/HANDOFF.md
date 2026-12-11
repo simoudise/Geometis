@@ -50,6 +50,9 @@ GeoMetis). Done, nothing computed: docs/review-embedding-ideas-2026-12-11.md (IN
 research note is the Drive doc "Geospatial Embedding" (id 1-WT_YMdK8B_leL9OQk7oXHMI2_YB3Lns1mzmlFLTtx4); only MoRAX
 (arXiv 2608.17848) among its citations was checked. WAITING for Evangelos: decisions D1-D5 in section 7 of the review
 (lift the Nov 19 SPECTRA stop for stage 1; task suite; second city; OSMGraphCLIP; next-tasks A4 and A5a).
+Evangelos (Dec 11): Test 2 failed because Claude trained SPECTRA on a reduced export it chose without his approval,
+not on the GKG. Any SPECTRA work uses the ENTIRE GKG; the export specification (every entity type and relation, any
+exclusion with its reason) goes to him for approval (D0) before any code runs. Review corrected accordingly.
 Main queue: last job 464. Status lane: last s447. Nothing running; all open work waits on Evangelos, so no check-in.
 
 ## State on December 9, 2026, 09:55 Pacific
