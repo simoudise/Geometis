@@ -42,7 +42,17 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 9, 2026, 09:55 Pacific (update this section at every handoff)
+## State on December 11, 2026, 11:30 Pacific (update this section at every handoff)
+
+Evangelos (Dec 11) asked for a review of three ideas for showing what the SF GKG and fingerprints are worth (SPECTRA
+without trips against standard embeddings; SF GKG + fingerprint to predict a target city; embeddings alone against
+GeoMetis). Done, nothing computed: docs/review-embedding-ideas-2026-12-11.md (INTERNAL; also in the project). His
+research note is the Drive doc "Geospatial Embedding" (id 1-WT_YMdK8B_leL9OQk7oXHMI2_YB3Lns1mzmlFLTtx4); only MoRAX
+(arXiv 2608.17848) among its citations was checked. WAITING for Evangelos: decisions D1-D5 in section 7 of the review
+(lift the Nov 19 SPECTRA stop for stage 1; task suite; second city; OSMGraphCLIP; next-tasks A4 and A5a).
+Main queue: last job 464. Status lane: last s447. Nothing running; all open work waits on Evangelos, so no check-in.
+
+## State on December 9, 2026, 09:55 Pacific
 
 Evangelos accepted the planner-label recommendations (1a no composite pedestrian score, 2a rely on the 2024 HIN and store
 no incident density, 3a no crime index now) and approved ontology changes A-J; he then decided the points two
