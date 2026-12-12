@@ -42,6 +42,27 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 12, 2026, 11:15 Pacific (BUILD chat; ranges main 500-549, status s480-s529)
+
+Step 1 of the build (export specification, D0) is DONE and WAITING for Evangelos's approval:
+docs/spectra-export-spec-2026-12-12.md (INTERNAL; project and Drive SPECTRA). Nothing has been exported or trained.
+- Status s480: PostgreSQL up, 138 relations, database 28 GB, 742 GiB free.
+- Job 500 (read-only; 07-gkg-builder/spectra/export_inventory.py; output work/spectra/inventory-2026-12-12.json,
+  counts only, 1 minute): San Francisco holds 8,241,147 entities in 203 classes, 86,381,732 edges in 134 relations
+  with data, 27,011,639 distance measurements. Relations 71, 72, 110 have no SF edges.
+- Marks: only the four decided rules remove anything (fingerprint, crash, task per D2, time per next-tasks item 7).
+  Teacher Model before the time rule: about 7.50 million entities and 110.1 million edges incl. distances.
+- Memory (arithmetic): 2.2-3.1 GB graph structure, about 1.9 GB features; full-graph training does not fit, so
+  neighbor-sampled mini-batches (peak est. 8-12 GB). Time (estimate): 1-3 days per 20-epoch run on the CPU, so the
+  full program likely needs Google Cloud (L4 approved in project geometis); the timing run (step 5) measures it.
+- WAITING on Q1-Q7 in section 7: fingerprint reading; AlphaEarth out of the Teacher (proposed); Bay Wheels input or
+  task; HPMS volume as task vs v20 M7a; outcome window and post-window data; one Teacher for all tasks (proposed);
+  dated snapshots kept by the Nov 23 rule (proposed).
+- Gaps: weather values link only to their two stations (no path to streets); red-light cameras, speed cameras and
+  countermeasures placed after crashes stay when dated before the window.
+- The share /Volumes/Geometis-mini was offline at the start of this chat; Evangelos reconnected it at 10:43.
+Main queue: last job 500. Status lane: last s480. Nothing running; all open work waits on Evangelos.
+
 ## State on December 12, 2026, afternoon (update this section at every handoff)
 
 Evangelos APPROVED D0-D6 of docs/spectra-novelty-and-design-2026-12-12.md (section 6 records the decisions):
