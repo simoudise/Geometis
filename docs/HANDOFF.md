@@ -42,7 +42,20 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 11, 2026, 11:30 Pacific (update this section at every handoff)
+## State on December 12, 2026 (update this section at every handoff)
+
+Evangelos (Dec 11-12): three models defined. Teacher Model = SPECTRA on the entire SF GKG, fingerprint entities
+EXCLUDED (his decision Dec 12); Common Data Model = SPECTRA on an SF graph from sources the 8 graded cities share;
+Distilled Model = Common Data Model trained to reproduce the Teacher Model's vectors. Hypothesis: Distilled beats
+Common. Graded city scores: Drive folder SCORED CITIES (8 cities; SF not graded; scores 11-15 of 30, little spread).
+Dec 12 he asked for (1) novelty hypotheses, (2) literature check, (3) fixed design, plus how the plan helps Waymo,
+TomTom and a possible SFMTA request. Done, nothing built or run: docs/spectra-novelty-and-design-2026-12-12.md
+(INTERNAL; project and Drive SPECTRA). WAITING for Evangelos: decisions D0-D6 in its section 6 (export spec, v20
+admission-rule departure, input/task split, L_aux off, comparison sets incl. past-crash baseline, H1-H4, lift the
+Nov 19 stop). Next deliverable after approval: the export specification (D0), then the common-source inventory.
+Main queue: last job 464. Status lane: last s447. Nothing running.
+
+## State on December 11, 2026, 11:30 Pacific
 
 Evangelos (Dec 11) asked for a review of three ideas for showing what the SF GKG and fingerprints are worth (SPECTRA
 without trips against standard embeddings; SF GKG + fingerprint to predict a target city; embeddings alone against
