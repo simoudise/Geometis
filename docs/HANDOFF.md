@@ -42,7 +42,28 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 12, 2026 (update this section at every handoff)
+## State on December 12, 2026, afternoon (update this section at every handoff)
+
+Evangelos APPROVED D0-D6 of docs/spectra-novelty-and-design-2026-12-12.md (section 6 records the decisions):
+export specification for the Teacher Model (D0); Teacher Model departs from the v20 admission rule (D1), and the
+megapatch is to be generated AND APPLIED, producing GeoMetis Architecture v21; activity sources split between the
+function view and the task suite (D2); L_aux off in the Teacher Model (D3); comparison sets incl. the past-crash
+baseline, and OSMGraphCLIP INCLUDED (D4); H1-H4 with only H1 and H2 presented as candidate novelty claims (D5); the
+Nov 19 stop on SPECTRA training is lifted for this design (D6). D5 addition: H2 is offered alongside the Waymo-proposal
+hypothesis that fingerprint distance governs transfer between cities. v21 must also name factor 18 (walking comfort,
+WITHOUT its scoring method), record the weather source change (NOAA ISD to GHCNh) and the dropped derived attributes
+(modeled traffic volume: failed its rule, job 461; low-stress connectivity: not stored under the design rule).
+
+Work now splits into two new chats (this chat ends here):
+- ARCHITECTURE chat: megapatch v20 -> v21 (Google Doc copy of "GeoMetis Architecture v20", id
+  1MZqRKo-cbfEWa-FQaofFIMqdgzWnMAw4rrN3_IcXT-Y; v20 stays unchanged). Documents only; never touches the Mac mini.
+- BUILD chat: export specification (D0) for approval, then the common-source inventory for the 8 graded cities
+  (Kansas City, Pittsburgh, Seattle, Portland, Sacramento, Oakland, Fresno, Riverside), then the Common Data Model
+  graph, timing run, Teacher/Common/Distilled training and the comparison. Job ranges: main queue 500-549, status
+  lane s480-s529. Only this chat uses the Mac mini.
+Main queue: last job 464. Status lane: last s447. Nothing running.
+
+## State on December 12, 2026, morning
 
 Evangelos (Dec 11-12): three models defined. Teacher Model = SPECTRA on the entire SF GKG, fingerprint entities
 EXCLUDED (his decision Dec 12); Common Data Model = SPECTRA on an SF graph from sources the 8 graded cities share;

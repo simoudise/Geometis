@@ -109,6 +109,13 @@ No claim is made for location encoding, shape descriptors, the text head, the st
 
 ## 6. Decisions for Evangelos
 
+**Decided (Evangelos, December 12, 2026): D0 to D6 all APPROVED.** Additions:
+- D1: generate and apply the megapatch, producing GeoMetis Architecture v21. v21 also names factor 18 (walking comfort, without its scoring method), records the weather source change (ISD to GHCNh) and records the dropped derived attributes (modeled traffic volume, low-stress connectivity) with their reasons.
+- D4: OSMGraphCLIP is included in the comparison sets.
+- D5: H2 is offered in addition to the Waymo-proposal hypothesis that fingerprint distance between two cities governs how well knowledge transfers between them. H2 tests whether anything useful transfers; the fingerprint-distance hypothesis predicts how well the Distilled Model transfers to a given city, and needs crash records in at least three target cities. Excluding the fingerprint from the Teacher Model keeps that test from being circular.
+
+The original wording of each decision follows.
+
 - **D0.** Approve the export specification for the Teacher Model (next deliverable; nothing is excluded without a stated reason).
 - **D1.** Approve the Teacher Model's departure from the v20 admission rule, to be recorded in a megapatch.
 - **D2.** Approve the split of activity sources between the function view (inputs) and the task suite.
