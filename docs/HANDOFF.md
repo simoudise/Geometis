@@ -59,6 +59,12 @@ Fresno FAX GTFS runs 2026-08-10 to 2026-11-01). Outputs: work/spectra/common/ on
 Overture, OSM, TIGER/Census, ACS (non-task), GTFS, GHCNh, 3DEP lidar, global canopy v6, BTS noise, and values
 computed from them. WAITING on C1 (set), C2 (sparse attributes: recommended keep all + v20 M11 masking at the
 weakest city's rate), C3 (nationally available product where SF used a California-only one).
+- After reading the ARCHITECTURE chat's 17:15 entry (pushed 01:12 UTC): the export spec now records that police, call
+  and citation counts enter no model, and asks Q8 (Bay Wheels: Evangelos answered "task" here, the architecture chat
+  recorded "input"; with the 2024-2025 window all taxi flows leave, so if Bay Wheels is a task H1's function view
+  holds curb rules only) and Q9 (311 and camera counts). The inventory gains section 6 (alignment with R-CS: adapters,
+  category subset at build, overlapping years, Tier D items, crash records: the 4 California cities via TIMS, Seattle
+  SDOT) and decisions C4 (lidar years), C5 (transit reference day; proposed Wed Oct 14, 2026), C6 (six Tier D items).
 - This chat's session restarted between 20:04 and 01:08 UTC; the work above was found in the repository and on the
   Mac mini and continued, not repeated.
 Main queue: last job 506. Status lane: last s489. Nothing running; all open work waits on Evangelos.
