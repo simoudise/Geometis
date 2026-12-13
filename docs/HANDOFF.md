@@ -42,6 +42,26 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 12, 2026, 17:20 Pacific (BUILD chat; ranges main 500-549, status s480-s529)
+
+D0 APPROVED (Evangelos, 11:25 Pacific; section 0 of docs/spectra-export-spec-2026-12-12.md): Q1 fingerprint reading
+yes; Q2 AlphaEarth out; Q3 Bay Wheels flows are a task; Q4 HPMS volume is a task (record vs v20 M7a in v21); Q5
+outcome window = last two complete TIMS years, 2024-01-01 to 2025-12-31 (SF 3,404 + 3,401 = 6,805 injury crashes;
+2026 holds Jan-Jun only), values dated after the window stay under the decided rule; Q6 one Teacher Model; Q7
+snapshots kept by the Nov 23 rule.
+
+Step 2 (common-source inventory) is DONE and WAITING for approval: docs/common-source-inventory-2026-12-13.md
+(INTERNAL; project and Drive SPECTRA). Jobs 501 (OSM extracts per city, TIGER 2024 place polygons), 502 (catalog
+sweep; ArcGIS results are noise, DCAT worked for Pittsburgh, Portland, Sacramento, Seattle), 503 (OSM tag coverage),
+504 (lidar, 1 m DEM, GHCNh stations), 505 (Overture coverage), 506 (Socrata, refused 403); status s481-s489 (s489:
+Fresno FAX GTFS runs 2026-08-10 to 2026-11-01). Outputs: work/spectra/common/ on the Mac mini; code
+07-gkg-builder/spectra/common/. Result: no city-specific source reaches all eight cities; proposed common set =
+Overture, OSM, TIGER/Census, ACS (non-task), GTFS, GHCNh, 3DEP lidar, global canopy v6, BTS noise, and values
+computed from them. WAITING on C1 (set), C2 (sparse attributes: recommended keep all + v20 M11 masking at the
+weakest city's rate), C3 (nationally available product where SF used a California-only one).
+- This chat's session restarted between 20:04 and 01:08 UTC; the work above was found in the repository and on the
+  Mac mini and continued, not repeated.
+Main queue: last job 506. Status lane: last s489. Nothing running; all open work waits on Evangelos.
 ## State on December 12, 2026, 17:15 Pacific (ARCHITECTURE chat; documents only, no Mac mini jobs)
 
 v21 is DONE. Google Doc "GeoMetis Architecture v21" (id 19eEP6Jhhv9znzav0hVDtSucUwny1DrWtZeH6fEHi6TU, folder GEOMETIS

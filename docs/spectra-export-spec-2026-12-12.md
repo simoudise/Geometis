@@ -1,6 +1,20 @@
 # Teacher Model export specification (decision D0), December 12, 2026
 
-INTERNAL. Draft for Evangelos's approval. No export code has run. Job 500 (read-only inventory, 18:44-18:45 UTC) supplied every count below; its output is work/spectra/inventory-2026-12-12.json on the Mac mini, and the code is 07-gkg-builder/spectra/export_inventory.py.
+INTERNAL. Approved by Evangelos on December 12, 2026 (section 0). No export code has run yet. Job 500 (read-only inventory, 18:44-18:45 UTC) supplied every count below; its output is work/spectra/inventory-2026-12-12.json on the Mac mini, and the code is 07-gkg-builder/spectra/export_inventory.py.
+
+## 0. Decisions (Evangelos, December 12, 2026, 11:25 Pacific): APPROVED with these answers
+
+- Q1 yes: the fingerprint rule removes the fingerprints, factor values, reference set and fingerprint distances; the City and the 261 tracts stay.
+- Q2 OK: AlphaEarth (552,861 embeddings; relations 102-104) is excluded from the Teacher Model, because it is a comparison set.
+- Q3 task: the 205,950 Bay Wheels flows are a task and leave every model.
+- Q4 follow the rule: HPMS volume is a task and leaves every model; the v21 megapatch records the departure from v20 M7a.
+- Q5 "we predict the last 2 years we have": TIMS holds complete years through 2025 (2026 ends June 30), so the outcome window is 2024-01-01 to 2025-12-31, the last two complete years (the test plan does not use partial years). Values dated inside the window leave. Values dated after the window stay under the decided rule; Evangelos did not add a rule for them.
+- Q6 agreed: one Teacher Model leaves out the data of every task at once.
+- Recorded by the architecture chat (docs/HANDOFF.md, December 12, 17:15 Pacific; docs/three-model-evaluation-rules-2026-12-12.md), as decided by Evangelos after D0-D6: police, call and citation counts (the 1,579,696 reo:incident_count values) enter no model, following his rule of November 22, 2026 that dangerous-driving enforcement is never an input to crash prediction. This removes them from the Teacher Model. Whether the 1,061,584 311 request counts and the 4,714 red-light and speed camera counts also leave is OPEN.
+- CONFLICT, OPEN: the architecture chat records Bay Wheels flows as a function-view input; Evangelos answered Q3 in this chat with "task". Section 7 asks him which answer stands. Until he answers, the Bay Wheels flows are marked "excluded (task), pending".
+- Q7 agree: the November 23 rule ("kept by name") also covers the Overture and OpenStreetMap base map, the 2023 lidar, the 2022 noise, the ACS 2020-2024 tables and the undated city inventories.
+
+Consequences of the window for the dated sources: incident and 311 counts of 2024-2025 leave (2018-2023 and 2026 stay); weather values of 2024-2025 leave (2023-12-31 and 2026 stay); taxi flows (June 2023 to May 2024) overlap the window and leave whole; red-light camera counts (2024-01 to 2026-09) and speed camera counts (2025-04 to 2026-09) overlap the window and leave whole; work zones, countermeasures, city speed-limit changes, pavement surveys, bikeway installs and curb policies leave when their date falls in 2024-2025. The export reports the exact counts the time rule removes.
 
 ## 1. What the Teacher Model reads
 
@@ -109,6 +123,18 @@ The Mac mini has 24 GB of memory, 8 cores and 742 GiB of free disk. The database
 **If the timing run confirms the estimate:** move training, not the graph, to Google Cloud. The data are public, which the public-data compute rule allows. The project "geometis" has one L4 GPU (24 GB) approved in us-central1. A high-memory CPU machine with 64 GB or more would also hold the whole graph in memory. The export runs on the Mac mini, because the database lives there, and the Parquet files go to a Cloud Storage bucket. Nothing is shrunk in either case.
 
 ## 7. Questions for Evangelos
+
+Open on December 13, 2026:
+
+- **Q8, Bay Wheels: input or task?** Two records disagree. You answered Q3 in the build chat with "task". The architecture chat recorded Bay Wheels flows as a function-view input, and v21 and the evaluation rules follow that record. Under the 2024-2025 window, the choice decides whether H1 can be tested:
+  - all taxi flows (June 2023 to May 2024) overlap the window and leave whole;
+  - police, call and citation counts enter no model.
+  
+  H1's function view then holds Bay Wheels flows (October 2026, after the window) and curb rules. If Bay Wheels is a task, the function view holds curb rules only. Curb rules are regulations, not observed activity, so H1 would test regulations, not activity.
+- **Q9, 311 and camera counts.** Should the 1,061,584 311 request counts and the 4,714 red-light and speed camera counts enter the Teacher Model? Your rule of November 22 covers dangerous-driving enforcement. gkg.edge_for_crash_prediction already removes both kinds of count.
+
+The questions answered on December 12 follow, as asked.
+
 
 1. **Q1, fingerprint entities.** This specification reads "fingerprint entities (city and tract)" as the city fingerprint and the tract fingerprints, with their factor values, reference set and distances. The City entity and the 261 tracts stay in. Is that right?
 2. **Q2, AlphaEarth.** The graph holds 552,861 AlphaEarth embeddings (61,175 segments and 254 tracts, 2017-2025). AlphaEarth is also a comparison set. Proposed: exclude AlphaEarth from the Teacher Model so that the comparison stays clean. This would be a new exclusion, so it needs your approval.
