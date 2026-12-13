@@ -22,7 +22,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - Anthropic API key: ~/.geometis-env on the Mac mini. Runner jobs must `source ~/.geometis-env`.
 - Answer loop: `09-demo/geometis_v0/loop.py` (modes `geometis` and `baseline`), catalog `catalog.md`, old questions `questions.json`.
 - Waymo analyses: `09-demo/waymo/` (H7 service area, H6 urban form).
-- Architecture: Google Doc "GeoMetis Architecture v19" (v20 now current); SPECTRA decisions in the Drive file "v19 patch - SPECTRA review decisions of 11-11-26 and 11-12-26 (draft).md" (id 1IdJA87PJB2ZwhIkR5eg-R6kJoXdn_gm2), edits M1 to M18.
+- Architecture: Google Doc "GeoMetis Architecture v21" (id 19eEP6Jhhv9znzav0hVDtSucUwny1DrWtZeH6fEHi6TU, current since Dec 13 UTC; v20 and v19 unchanged); SPECTRA decisions in the Drive file "v19 patch - SPECTRA review decisions of 11-11-26 and 11-12-26 (draft).md" (id 1IdJA87PJB2ZwhIkR5eg-R6kJoXdn_gm2), edits M1 to M18.
 
 ## Known traps
 
@@ -41,6 +41,48 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
   uko:travelMode for EVERY loader; do not run it without rerunning the loaders whose value edges it removes.
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
+
+## State on December 12, 2026, 17:15 Pacific (ARCHITECTURE chat; documents only, no Mac mini jobs)
+
+v21 is DONE. Google Doc "GeoMetis Architecture v21" (id 19eEP6Jhhv9znzav0hVDtSucUwny1DrWtZeH6fEHi6TU, folder GEOMETIS
+ARCHITECTURE) is a copy of v20 with the 23-edit megapatch applied by Claude (18 text replacements, then 2 block
+replacements and 3 inserted passages under a revision guard). A script rebuilt the expected v21 from v20 plus the patch:
+all 4,096 paragraphs match in text, style and list state. v20 is unchanged. Drive SPECTRA (17.12 Pacific): megapatch
+(1hnHfwXy1pFKfeAtc-jWLQ5bNIBsXwxO-), resolution log (168iQGsalrVX-qOhx1MuGVe1mcpU_fppu), evaluation rules
+(1r4KtbOghf133OV6mINPtxF6jdK8agehE; repo copy docs/three-model-evaluation-rules-2026-12-12.md).
+- v21 covers: three models and H2 beside the Waymo fingerprint-distance hypothesis (new 9.5.14 subsection
+  "Three-model evaluation"); Teacher departure from the 9.5.4 admission rule and a common-source version for the other
+  two; 9.4 export list replaced by the full-GKG export; novelty restated (H1, H2 candidates; H3, H4 tested choices; no
+  claim for location, shape, text, stakeholder, path); L_aux off in the Teacher; comparison sets incl. Patel past-crash
+  ranking and OSMGraphCLIP; Test 2 correction; factor 18 named without method (+ Fingerprint Factor Specification gap);
+  weather ISD -> GHCNh; dropped derived attributes (job 461; Dec 8 drop rule).
+- DECIDED by Evangelos (Dec 12, after D0-D6), and these CHANGE the build chat's export specification:
+  * Bay Wheels flows are a function-view INPUT (export spec Q3).
+  * Police, call and citation counts (reo:incident_count) enter NO model; this resolves the conflict with his Nov 22 rule
+    and gkg.edge_for_crash_prediction. 311 request counts and red-light/speed camera counts: STILL OPEN.
+  * H1's function view is now taxi flows, curb rules and Bay Wheels flows.
+  * Fingerprint entities stay out of all three models. HPMS volume is a task (export spec Q4 settled by D2).
+  * Common-source set fixed on the eight graded cities; "shared" = one adapter maps it with no manual step to the same
+    ontology class, categories present in all eight, overlapping years; SF copy cut to that subset; Tier S out; Tier D
+    item by item with approval; sources that measure or feed a task variable out.
+  * Evaluation rules approved (docs/three-model-evaluation-rules-2026-12-12.md, revision 4, three devil's-advocate
+    passes with simulations): H2 testable only if the lower bound of G_T exceeds the minimum gain; pass needs the lower
+    bound of G_D - 0.25 G_T > 0, G_D >= MG, G_D - G_C >= MG (control = Common distilled from another Common) and no task
+    worse; strong pass at 0.5; one-sided fail rule. Five folds of the Dec 7 baseline, 1 km blocks, 5 seeds, Distilled
+    seed k distills Teacher seed k, Teacher trained per fold. Intervals: block bootstrap plus within-fold seed variance,
+    Welch-Satterthwaite t. Primary crash measure: Poisson deviance within road-class strata with length offset (v20 T1);
+    top-10% capture co-primary, segments and intersections separate. Distillation weight fixed at 1.0 (0.3, 3.0 as
+    sensitivity). Every learned encoder picks trials by a LABEL-FREE criterion (cross-view Recall@10 on the relational
+    block; plus distillation fidelity for Distilled and control); APPROVED DIAGNOSTIC: the chosen trial must rank in the
+    better half by source-group crash deviance in at least 4 of 5 folds, else the choice returns to Evangelos.
+    Embeddings alone decide passes. Running-time task scored as log(observed/scheduled).
+  * Power: H2 passes reliably at a true share of 0.5 only if the Teacher beats the Common Data Model by about 0.15
+    deviance on Test 2's scale; otherwise untestable or inconclusive. v21 states this.
+- STILL OPEN for Evangelos (recorded in v21 9.9): export spec Q5 (outcome window; may remove all taxi or all Bay Wheels
+  flows, then check H1 still has an activity source), Q2 (AlphaEarth), Q7 (dated snapshots), Q1 (City and tracts stay),
+  Q6 (one Teacher for all tasks; v21 assumes it), 311 and camera counts.
+- The build chat must update docs/spectra-export-spec-2026-12-12.md for the decisions above before approval of D0.
+Main queue: last job 500. Status lane: last s480 (unchanged; this chat ran no jobs). Nothing running.
 
 ## State on December 12, 2026, 11:15 Pacific (BUILD chat; ranges main 500-549, status s480-s529)
 
