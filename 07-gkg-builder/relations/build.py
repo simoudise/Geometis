@@ -32,7 +32,14 @@ PBF = Path.home() / "geometis-data/osrm/norcal.osm.pbf"
 TIGER = Path.home() / "geometis-data/gkg/tiger/2024"
 GTFS_CACHE = config.DATA_ROOT / "gtfs" / "mobilitydatabase"
 TIMS_DIR = Path.home() / "Geometis-mini/tims-incoming"
-GEOFENCES = ["us-ca-contra-costa-5", "us-ca-san-francisco"]
+GEOFENCES = os.environ.get("GEOMETIS_GEOFENCES", "us-ca-contra-costa-5,us-ca-san-francisco").split(",")
+# Source set (build plan docs/common-graph-build-plan-2026-12-16.md): "full" builds the GKG as before; "common" builds
+# the San Francisco common-source graph, which leaves out the DataSF, MTC, High Injury Network and Bay Wheels inputs of
+# step_aux (decisions C1 and Q8, December 16, 2026). Every other step runs unchanged; steps that select aux entities by
+# kind then find none of the left-out kinds.
+SOURCE_SET = os.environ.get("GEOMETIS_SOURCE_SET", "full")
+assert SOURCE_SET in ("full", "common"), SOURCE_SET
+COMMON = SOURCE_SET == "common"
 URN_NS = uuid.UUID("6f1c2a5e-3b7d-4e8a-9c41-0d2b7e5f9a10")
 CODE_VERSION = os.environ.get("GKG_CODE_VERSION", "gkg-full")
 ONTO_VERSION = "UKO 15.16.1 / TKO 8.7.3 / REO 1.8.17 / MLO 1.12.0 (release 2026-12-09)"
@@ -482,11 +489,19 @@ def step_aux():
     X("create schema if not exists gkg_load")
     X("delete from gkg.entity where src like 'aux:%'")
     X("truncate gkg.aux_entity")
+    sf = "us-ca-san-francisco"
+    if not COMMON:
+        _aux_city_sources(sf)
+    _aux_tiger_osm_overture()
+
+
+def _aux_city_sources(sf):
+    """DataSF neighborhoods and supervisor districts, MTC Priority Development Areas and the High Injury Network
+    (full source set only)."""
     for f, t in [("sf_find_neighborhoods.geojson", "sffind"), ("sf_analysis_neighborhoods.geojson", "sfan"),
                  ("sf_supervisor_districts_2022.geojson", "sfsup"), ("mtc_pda_pba2050plus.geojson", "pda"),
                  ("sf_hin_2024.geojson", "hin")]:
         _ogr(PUBLIC / f, None, "gkg_load." + t)
-    sf = "us-ca-san-francisco"
     X(f"""insert into gkg.aux_entity select '{sf}', 'urn:urban-kg:Neighborhood:datasf-pty2-tcw4:'||md5(name),
           'uko:Neighborhood', 'neighborhood', name, '{{"scheme":"SF Find Neighborhoods (pty2-tcw4)"}}', geom from gkg_load.sffind on conflict do nothing""")
     X(f"""insert into gkg.aux_entity select '{sf}', 'urn:urban-kg:Neighborhood:datasf-j2bu-swwd:'||md5(nhood),
@@ -502,6 +517,11 @@ def step_aux():
           from gkg_load.hin on conflict do nothing""")
     X(f"""insert into gkg.aux_entity values ('{sf}', 'urn:urban-kg:HighInjuryNetwork:datasf-enwt-3u8m:network', 'uko:HighInjuryNetwork',
           'hin_network', 'San Francisco Vision Zero High Injury Network 2024', '{{"crash_derived": true}}', null)""")
+
+
+def _aux_tiger_osm_overture():
+    """Cities, counties, OSM polygons, brand organizations and data sources (both source sets); Bay Wheels stations
+    (full source set only)."""
     # Cities and counties (TIGER 2024) intersecting each geofence extent.
     _ogr(f"/vsizip/{TIGER}/tl_2024_06_place.zip", None, "gkg_load.place06")
     _ogr(f"/vsizip/{TIGER}/tl_2024_us_county.zip", None, "gkg_load.county", where="STATEFP='06'")
@@ -544,10 +564,22 @@ def step_aux():
             "acs": "Census ACS 5-year / TIGER 2024", "tims": "TIMS SWITRS (SafeTREC), downloaded 2026-11-10",
             "osm": "OpenStreetMap norcal.osm.pbf (2026-10-21)", "datasf": "DataSF (2026-11-20 download)",
             "mtc": "MTC Priority Development Areas, Plan Bay Area 2050+", "gbfs": "Bay Wheels GBFS 2.3 (2026-11-20)"}
+    if COMMON:
+        srcs = {k: v for k, v in srcs.items() if k not in ("datasf", "mtc", "gbfs")}
     for g in GEOFENCES:
         for k, v in srcs.items():
             X("insert into gkg.aux_entity values (%(g)s, %(u)s, 'uko:DataSource', 'data_source', %(n)s, null, null)",
               {"g": g, "u": f"urn:urban-kg:DataSource:{k}", "n": v})
+    if not COMMON:
+        _aux_gbfs()
+    for k in ["neighborhood", "supervisor_district", "pda", "hin_feature", "hin_network", "city", "county", "common_space",
+              "natural_area", "parking", "organization", "data_source", "gbfs_system", "gbfs_station"]:
+        _aux_register(k)
+    X("create index if not exists aux_entity_geom on gkg.aux_entity using gist (geom)")
+
+
+def _aux_gbfs():
+    """Bay Wheels system and stations from the GBFS files (full source set only)."""
     st = json.load(open(PUBLIC / "gbfs/station_information.json"))["data"]["stations"]
     sysinfo = json.load(open(PUBLIC / "gbfs/system_information.json"))["data"]
     X("""insert into gkg.aux_entity values ('us-ca-san-francisco', 'urn:urban-kg:SharedMobilitySystem:gbfs:'||%(i)s,
@@ -560,10 +592,6 @@ def step_aux():
     X("""insert into gkg.aux_entity select b.* from _gb b join gkg.geofence f on f.geofence_id=b.geofence_id
          and ST_Intersects(b.geom, f.extent)""")
     X("drop table _gb")
-    for k in ["neighborhood", "supervisor_district", "pda", "hin_feature", "hin_network", "city", "county", "common_space",
-              "natural_area", "parking", "organization", "data_source", "gbfs_system", "gbfs_station"]:
-        _aux_register(k)
-    X("create index if not exists aux_entity_geom on gkg.aux_entity using gist (geom)")
 
 
 def step_blocks():
