@@ -1,6 +1,6 @@
 # GeoMetis decision register
 
-Started December 16, 2026 by the ontology audit chat, at Evangelos's request. Version 4 (December 16, 2026, ontology audit chat: records the plan of December 16, the chat roles, and the H1 literature check). Version 3 (December 16, 2026, GKG chat: records Evangelos's December 16 answer to Q10). Version 2 (December 16, 2026, architecture chat: records the December 16 decisions on Q8, Q9, C1, C2 and C6; keeps Q10 and the process rules the GKG chat added on December 16).
+Started December 16, 2026 by the ontology audit chat, at Evangelos's request. Version 5 (December 16, 2026, build chat: records the standing rules Evangelos attached to the plan when he handed it to the build chat). Version 4 (December 16, 2026, ontology audit chat: records the plan of December 16, the chat roles, and the H1 literature check). Version 3 (December 16, 2026, GKG chat: records Evangelos's December 16 answer to Q10). Version 2 (December 16, 2026, architecture chat: records the December 16 decisions on Q8, Q9, C1, C2 and C6; keeps Q10 and the process rules the GKG chat added on December 16).
 
 ## How every chat uses this file
 
@@ -58,6 +58,10 @@ Not a question for Evangelos, but still to be set before the run: the scoring ru
 | Dec 16 | An independent check (a separate reviewer that did not build the work) runs before the full training run and before results reach Evangelos. | Evangelos approved the December 16 plan ("I'm fine proceeding with the plan you outlined"), audit chat |
 | Dec 16 | This register is the single place where decisions are recorded and checked. | Evangelos, audit chat, Dec 16 |
 | Dec 16 | Every chat reads this register before asking Evangelos anything, records each new decision of his here in the same turn, and lists any disagreement between records here as one question to him. | Evangelos, GKG chat ("Building the complete San Francisco GKG"), Dec 16 |
+| Dec 16 | Never change a rule, an exclusion or a threshold on your own. If something in the export specification or the evaluation rules cannot be done as written, stop and say what and why. | Evangelos to the build chat, Dec 16 (plan hand-over) |
+| Dec 16 | If a job fails, report the cause and the fix before rerunning a changed job. | Same |
+| Dec 16 | Plan stops for the verification chat: after the export (step 2), after the run plan (step 4, before the full run) and after the results (step 5, before they reach Evangelos). After the timing run (step 3) the choice of machine and any spending are his. Each step ends with a short report to him; at each stop the build chat updates HANDOFF.md and names the project files to replace. | Same |
+| Dec 16 | The verification chat's read-only status jobs (lane s300-s349) are left alone by every other chat. | Same |
 | Dec 16 | Only one chat changes the graph while the SPECTRA build chat exports it. Evangelos asked each chat to list its Mac mini jobs since December 12 so he can confirm this. (Recorded as his stated aim; the confirmation is his.) | Same |
 
 ## 4. Scope and priorities
