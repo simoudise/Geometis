@@ -4,7 +4,7 @@ docs/common-source-inventory-2026-12-13.md section 6). Build chat, plan step 1, 
 For San Francisco and the eight graded cities (Kansas City, Pittsburgh, Seattle, Portland, Sacramento, Oakland,
 Fresno, Riverside), inside each city's TIGER 2024 place polygon (the files job 501 wrote), the script counts the
 category values of the sources the common-source graph reads:
-  Overture 2026-10-21.0  places categories.primary; buildings subtype and class; road segments class, subclass and
+  Overture 2026-10-21.0  places basic_category and taxonomy.primary (the fields gkg/stage3_places.py reads); buildings subtype and class; road segments class, subclass and
                          road_surface values
   OpenStreetMap          the filtered city extracts of job 501 (norcal or the state extract of 2026-12-12): values of
                          highway, crossing, footway, kerb, entrance, lit and the cycleway keys
@@ -45,8 +45,10 @@ def overture(con, poly):
     con.execute(f"CREATE OR REPLACE TEMP TABLE poly AS SELECT ST_GeomFromText('{poly.wkt}') AS g")
     q = lambda sql: {str(k): int(v) for k, v in con.execute(sql).fetchall()}
     r = {}
-    r["place_category"] = q(f"""SELECT p.categories.primary, count(*) FROM read_parquet('{BASE}/theme=places/type=place/*', hive_partitioning=1) p, poly
-                              WHERE {bb} AND ST_Intersects(p.geometry, poly.g) GROUP BY 1""")
+    # The builder (gkg/stage3_places.py) reads basic_category and taxonomy."primary"; this release has no categories column.
+    for col, expr in (("place_basic_category", "basic_category"), ("place_taxonomy_primary", 'taxonomy."primary"')):
+        r[col] = q(f"""SELECT {expr}, count(*) FROM read_parquet('{BASE}/theme=places/type=place/*', hive_partitioning=1) p, poly
+                     WHERE {bb} AND ST_Intersects(p.geometry, poly.g) GROUP BY 1""")
     for col in ("subtype", "class"):
         r[f"building_{col}"] = q(f"""SELECT {col}, count(*) FROM read_parquet('{BASE}/theme=buildings/type=building/*', hive_partitioning=1) b, poly
                                    WHERE {bb} AND ST_Intersects(b.geometry, poly.g) GROUP BY 1""")
