@@ -1,6 +1,6 @@
 # Common-source inventory for the eight graded cities (build step 2), December 12-13, 2026
 
-INTERNAL. Draft for Evangelos's approval. Nothing has been built. The inventory records, for every source the San Francisco GKG uses, whether it exists in each graded city (Kansas City, Pittsburgh, Seattle, Portland, Sacramento, Oakland, Fresno, Riverside) and how complete it is. Existence alone does not qualify a source.
+INTERNAL. Draft for Evangelos's approval. Nothing has been built. Revised December 15, 2026: city datasets now leave by the one-adapter condition of your common-source rule rather than by catalog absence; the Riverside entries are corrected; the transit reference day and the elevation, canopy and lidar questions are settled by your existing rules (section 6). The inventory records, for every source the San Francisco GKG uses, whether it exists in each graded city (Kansas City, Pittsburgh, Seattle, Portland, Sacramento, Oakland, Fresno, Riverside) and how complete it is. Existence alone does not qualify a source.
 
 **Method.**
 - **City limits:** TIGER 2024 place polygons for the eight cities and San Francisco.
@@ -25,7 +25,7 @@ INTERNAL. Draft for Evangelos's approval. Nothing has been built. The inventory 
 | TIGER/Line 2024 tracts, places, blocks; Census 2020 block populations | Yes | National, complete |
 | ACS 5-year 2020-2024 tract tables | Yes | National, complete (income, car ownership and mode share are tasks and enter no model) |
 | LEHD LODES 2024 jobs | Yes | National, complete (jobs are a task) |
-| GTFS transit timetables | Yes | One active static feed or more per city in the Mobility Database: Kansas City (KCATA), Pittsburgh (Port Authority), Seattle (King County Metro, Sound Transit), Portland (TriMet), Sacramento (SacRT), Oakland (AC Transit, BART), Fresno (FAX), Riverside (Riverside Transit Agency). Fresno's FAX static feed is marked inactive there, but its latest file runs from August 10 to November 1, 2026 (s489), and its realtime feeds are active |
+| GTFS transit timetables | Yes | Ten current static feeds in the Mobility Database serve the eight cities: Kansas City (KCATA), Pittsburgh (Port Authority), Seattle (King County Metro, Sound Transit), Portland (TriMet), Sacramento (SacRT), Oakland (AC Transit, BART), Fresno (FAX), Riverside (Riverside Transit Agency). Job 507 read each feed's service dates on December 15, 2026: all ten run service on every Wednesday from December 2 to December 30, 2026. Job 508 kept copies of the ten files with SHA-256 checksums (~/geometis-data/gkg/public/2026-12-15-gtfs-graded) |
 | NOAA GHCNh hourly weather | Yes | A station within 6 km of each city center (Fresno 5.5 km, Kansas City about 3 km, Oakland 4.5 km, Pittsburgh 2.3 km, Portland 1.4 km, Riverside 4.1 km, Sacramento 3.1 km, Seattle 1.9 km). Whether each station still reports is checked at build time; San Francisco's downtown station stopped in August 2024 |
 | USGS 3DEP lidar point clouds (shade, slope) | Yes | Share of the city's bounding box covered: Fresno 100%, Kansas City 100%, Oakland 86%, Pittsburgh 100%, Portland 86%, Riverside 100%, Sacramento 99%, Seattle 100%. Vintages run from 2012 to 2023 and differ by city; the bounding box includes water, which lowers the share |
 | USGS 3DEP 1 m elevation model (grade) | Not established | The National Map query returned tiles for Fresno, Kansas City and Portland only, and none for San Francisco, although the San Francisco GKG uses the 1 m model CA_SanFrancisco_B23. The query is unreliable; the lidar point clouds above can produce the same elevation surface |
@@ -75,27 +75,23 @@ Overture attributes follow the same pattern. Floor counts are present only in Po
 
 ## 4. City-specific sources (the DataSF group and other city feeds)
 
-| San Francisco source | Found in | Fails because |
-|---|---|---|
-| Posted speed limits per segment (DataSF) | Portland, Seattle | Not found for Kansas City, Pittsburgh, Sacramento, Oakland, Fresno, Riverside in the catalogs searched |
-| Traffic signals (DataSF) | Pittsburgh (2022), Portland, Seattle, Sacramento | Not found for Kansas City (only a regional map from the Mid-America Regional Council), Oakland, Fresno, Riverside |
-| Bike network (SFMTA) | Pittsburgh (BikePGH files), Portland, Seattle, Sacramento | Fresno publishes its bikeways only in a plan document; not found as data for Kansas City, Oakland, Riverside |
-| 311 requests with locations | Kansas City (updated Dec 10, 2026), Pittsburgh, Sacramento | Riverside publishes only counts of the top request types, without locations; no open 311 dataset found for Fresno (FresGO) or Portland |
-| Police incident reports | Kansas City, Pittsburgh, Sacramento, Portland (download), Oakland (last 90 days only) | Fresno publishes monthly crime statistics only |
-| Dispatched calls for service | Sacramento, Portland (dashboard) | Not found for the others |
-| Parking citations | Sacramento | Not found for the others |
-| Speed and red-light camera citations | none | San Francisco only |
-| Curb ramps, sidewalk widths | Portland, Seattle (curb ramps, sidewalks) | Not found for the others |
-| Traffic calming | Portland, Seattle, Pittsburgh (speed humps, not updated since 2021) | Not found for the others |
-| Street-use permits and closures | Seattle | Not found for the others |
-| Parking meters and curb rules; SFMTA Digital Curb | Portland, Seattle, Pittsburgh (meter areas) | Not found for the others; the Digital Curb is San Francisco only |
-| Pavement condition | Portland | Not found for the others |
-| Taxi trips | none | San Francisco only |
-| 511 regional feed; MTC Priority Development Areas | Oakland | Bay Area only |
-| Docked bike share stations (GBFS) | Oakland, Pittsburgh, Portland | No docked system found in Fresno or Riverside; Bay Wheels flows are a task anyway |
-| San Francisco neighborhoods and supervisor districts | not compared | City-defined areas with no common definition; census tracts cover the same role |
+**These sources leave by your common-source rule, not by absence.** R-CS counts a source as shared only when one builder adapter maps it, with no manual step, in all eight cities. Each city publishes its speed limits, signals, 311 requests, police incidents, curb rules and similar records in its own dataset, with its own fields and codes. No single adapter can read eight different city schemas without a manual mapping step for each city. So every city-specific source leaves the common set, whether or not all eight cities publish one.
 
-No city-specific source reaches all eight cities. The OpenStreetMap equivalents of several of them do exist in every city, at the coverage shown in section 2: signal nodes, cycleway tags, maxspeed tags, kerbs, crossings and benches.
+The table below records what the searches found, for reference only. Entries marked "found" were seen in a city catalog. Blank cells are unverified: the catalogs of Kansas City and Oakland refused full reads, and the WPRDC portal (Pittsburgh) refuses automated reads, so a dataset may exist where the table shows none. One earlier entry was wrong. Riverside has speed limits in the county's TLMA street layer, and the City of Riverside publishes a speed-bump layer.
+
+| San Francisco source | Found in (partial search) |
+|---|---|
+| Posted speed limits per segment (DataSF) | Portland, Seattle, Riverside (county TLMA street layer) |
+| Traffic signals (DataSF) | Pittsburgh (2022), Portland, Seattle, Sacramento |
+| Bike network (SFMTA) | Pittsburgh (BikePGH files), Portland, Seattle, Sacramento; Fresno publishes its bikeways in a plan document |
+| 311 requests with locations | Kansas City, Pittsburgh, Sacramento; Riverside publishes counts of the top request types without locations |
+| Police incident reports | Kansas City, Pittsburgh, Sacramento, Portland, Oakland (last 90 days); Fresno publishes monthly crime statistics |
+| Traffic calming | Portland, Seattle, Pittsburgh (speed humps, not updated since 2021), Riverside (speed bumps) |
+| Curb ramps, sidewalks | Portland, Seattle |
+| Parking meters, curb rules | Portland, Seattle, Pittsburgh (meter areas) |
+| Taxi trips, SFMTA Digital Curb, 511 feed, MTC Priority Development Areas | San Francisco only, or the Bay Area only |
+
+The OpenStreetMap equivalents of several of these sources exist in every city through one adapter, at the coverage shown in section 2: signal nodes, cycleway tags, speed-limit tags, kerbs, crossings and benches.
 
 ## 5. Proposed common-source set
 
@@ -103,10 +99,10 @@ No city-specific source reaches all eight cities. The OpenStreetMap equivalents 
 2. **OpenStreetMap:** pedestrian ways, crossings, signals, kerbs, benches, entrances and the road tags of section 2.
 3. **TIGER 2024 and Census 2020:** tracts, places, blocks and block populations.
 4. **ACS 2020-2024:** population and households only; the task variables stay out.
-5. **GTFS timetables:** the same San Francisco feeds and reference day (April 17, 2024) that the full GKG uses.
+5. **GTFS timetables:** San Francisco's feeds and the eight cities' feeds, all read on one reference day, Wednesday, December 9, 2026 (section 6).
 6. **NOAA GHCNh hourly weather.**
-7. **USGS 3DEP lidar point clouds.**
-8. **Meta and WRI canopy height:** the global v6 product (see C3).
+7. **USGS 3DEP lidar point clouds,** which also supply elevation and grade (section 6).
+8. **Meta and WRI canopy height:** the global v6 product (section 6).
 9. **BTS road noise 2022.**
 10. **Values computed from these sources:** walking and driving distances (OSRM and r5py on OpenStreetMap and GTFS), walksheds, slope, shade and noise exposure, and level of traffic stress computed from OpenStreetMap speed, lanes and cycleway tags only.
 
@@ -126,8 +122,8 @@ You approved R-CS on December 12, in docs/three-model-evaluation-rules-2026-12-1
 - **Overlapping years.**
   - Overture and OpenStreetMap are current snapshots in all nine cities.
   - ACS 2020-2024 and TIGER 2024 are national.
-  - Lidar vintages run from 2012 to 2023, so they do not overlap. R-CS needs your reading here (C4).
-  - GTFS: the Teacher Model uses San Francisco's timetables of April 17, 2024. Fresno's FAX feed in the Mobility Database covers August 10 to November 1, 2026. The other seven cities' feeds are active, but I have not yet checked that their date ranges include that period; the build checks each feed before it uses the reference day (C5).
+  - Lidar vintages run from 2012 to 2023. On December 12 you agreed (Q7) that the 2023 lidar is a snapshot kept whole under your November 23 rule, so the same rule applies to every city's survey.
+  - GTFS: all ten graded-city feeds run service on every Wednesday in December 2026 (job 507). The common-source graph reads every feed on Wednesday, December 9, 2026, one week after the week of Thanksgiving (November 26) and two weeks before the year-end holidays, when agencies run reduced schedules. The step-3 build checks that San Francisco's own current feeds also run service that day.
 - **Derived items (Tier D) need approval one by one (C6).**
   1. Network distances and nearest-stop distances, from OSRM and r5py on OpenStreetMap and GTFS.
   2. Stop walksheds.
@@ -137,6 +133,7 @@ You approved R-CS on December 12, in docs/three-model-evaluation-rules-2026-12-1
   6. Level of traffic stress, from OpenStreetMap speed, lanes and cycleway tags only.
   
   The builder's geometric relations (near, within, touches and so on) are builder rules, not Tier D values, and follow the full GKG's rules unchanged.
+- **One product for all eight.** R-CS needs one adapter for every city, so the common-source graph uses the global canopy product (v6) instead of the California-only v5. It computes elevation and grade from the lidar point clouds, because the 1 m elevation-model query could not show coverage in every city.
 - **Tier S stays out.**
 - **Crash records in at least three of the eight cities, for the fingerprint-distance test.**
   - Sacramento, Oakland, Fresno and Riverside are covered by TIMS (SWITRS), the source the San Francisco labels come from, with the same fields. So four cities qualify on the same source.
@@ -145,22 +142,14 @@ You approved R-CS on December 12, in docs/three-model-evaluation-rules-2026-12-1
 
 ## 7. Decisions for Evangelos
 
-- **C1.** Approve the common-source set in section 5.
-- **C2. Sparse attributes.** OpenStreetMap and Overture attributes exist everywhere, but their coverage in the weakest city ranges from 0% (lit) to 20% (lanes, surface), against 34-62% in San Francisco. A Common Data Model trained on San Francisco's tags would then meet mostly empty tags in Fresno. Three options:
+- **C1.** Approve the common-source set in section 5. The set rests on one reading of your common-source rule: a city's own dataset needs its own adapter, so city datasets leave (section 4). If you read the rule differently, the set changes.
+- **C2. Sparse attributes.** OpenStreetMap and Overture attributes exist in every city, but their coverage in the weakest city ranges from 0% (lit) to 20% (lanes, surface), against 34-62% in San Francisco. A Common Data Model trained on San Francisco's tags would then meet mostly empty tags in Fresno. Three options:
   - (a) Keep every attribute, and train with missing-source augmentation (v20 M11): during training, mask each attribute in San Francisco at the rate the weakest graded city lacks it. Nothing is dropped. This is the recommended option.
   - (b) Keep only attributes whose coverage in the weakest city reaches a threshold you set (for example 20%).
   - (c) Keep every attribute as San Francisco has it, with no masking.
-- **C3. Same product in every city.** Where San Francisco used a California-only product, the Common Data Model graph uses the product that exists in all eight cities. In practice, that means global canopy v6 instead of California v5, and elevation from the lidar point clouds instead of the 1 m model. The builder's rules stay the same; only the input product changes.
-- **C4. Lidar years.** The point clouds date from 2012 (parts of Kansas City) to 2023 (San Francisco). Two readings:
-  - (a) Lidar counts as a snapshot under your rule of November 23, like the base map, and enters as it is. This is the recommended reading: buildings and terrain change slowly, and no city has a newer survey to choose.
-  - (b) Lidar is treated as dated and must overlap across the eight cities, which no single year does. Shade and slope would then leave the common set.
-- **C5. Transit reference day for the common-source graph.**
-  - (a) Use a Wednesday covered by every city's current feed: October 14, 2026. This is the recommended choice, because the target cities will be built from current feeds.
-  - (b) Use the Teacher Model's April 17, 2024, for San Francisco. This requires 2024 archives for all eight cities, which I have not checked.
-  
-  Either way, distillation matches only road segments and intersections, so the transit day does not affect which entities are matched.
-- **C6. Derived items.** Approve or reject each of the six derived items listed in section 6.
+- **C6. Derived items.** Your common-source rule requires each derived (Tier D) item to be listed and approved. Approve or reject each of the six items in section 6.
 
+C3, C4 and C5 of the December 12 draft are no longer questions: section 6 shows how your existing rules settle them.
 
 ## Sources
 
@@ -170,6 +159,8 @@ You approved R-CS on December 12, in docs/three-model-evaluation-rules-2026-12-1
 - Engage Riverside dataset list (riversideca.gov/data); Fresno Police Department's Monthly Crime Statistics page (fresno.gov).
 - Portland Police Bureau, reported crime open data (portland.gov/police/open-data); Oakland open data portal (data.oaklandca.gov, CrimeWatch past 90 days).
 - DCAT catalogs of Pittsburgh, Portland, Sacramento and Seattle (job 502).
+- Riverside highways layer built from the county's TLMA streets, with a speed-limit field: services1.arcgis.com/pWmBUdSlVpXStHU6/ArcGIS/rest/services/Riverside_Ward_2_WFL1/FeatureServer; City of Riverside Speed Bumps layer: services.arcgis.com/Fu2oOWg1Aw7azh41/ArcGIS/rest/services/Speed_Bumps/FeatureServer/0.
+- Mobility Database latest feeds read by job 507 (gtfs_dates.py) and kept by job 508 (MANIFEST.tsv with SHA-256).
 - USGS 3DEP lidar index (usgs-lidar-public resources.geojson); The National Map 1 m DEM query; NOAA GHCNh station list; Meta and WRI canopy height listing (dataforgood-fb-data forests/v1).
 
 ---

@@ -42,6 +42,24 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 15, 2026, 18:15 Pacific (BUILD chat; ranges main 500-549, status s480-s529)
+
+Evangelos (Dec 15): put to him only what genuinely needs his decision, and verify claims first. Both build-chat
+documents revised:
+- docs/common-source-inventory-2026-12-13.md: city datasets now leave by R-CS's one-adapter condition (each city's
+  schema needs its own adapter), not by catalog absence; the existence table is marked partial; Riverside corrected
+  (county TLMA street layer has speed limits; the city publishes speed bumps). C3 (global canopy v6; elevation from
+  lidar), C4 (lidar = snapshot, by his Q7 answer) and C5 (transit reference day) are settled by his rules. Job 507:
+  all ten graded-city GTFS feeds run service every Wednesday Dec 2-30, 2026 (the Oct 14 date proposed on Dec 12 was
+  WRONG; FAX now runs Nov 2, 2026 - Jan 10, 2027); reference day Wednesday Dec 9, 2026. Job 508 kept the ten feeds
+  (~/geometis-data/gkg/public/2026-12-15-gtfs-graded, MANIFEST.tsv with SHA-256, 82 MB). Open: C1, C2, C6.
+- docs/spectra-export-spec-2026-12-12.md: s490 shows camera counts are MONTHLY, so the 2024-2025 window removes their
+  2024-2025 months only; 2,380 values from 2026 stay (117 red-light, 2,263 speed). 311: 572,426 before 2024 and
+  178,552 from 2026 stay, 310,606 leave. Q9 now covers both. The ARCHITECTURE chat's Dec 15 v21 text ("the window
+  removes every camera count") is not correct unless post-window values also leave, which no decision says; that
+  chat should correct it after Evangelos answers Q9. Window wording and AlphaEarth row updated.
+Main queue: last job 508. Status lane: last s490. Nothing running; open items wait on Evangelos (Q8, Q9, C1, C2, C6).
+
 ## State on December 15, 2026 (ARCHITECTURE chat; documents only, no Mac mini jobs, no spending)
 
 Evangelos: export-spec Q1, Q2, Q5, Q6, Q7 were answered in the build chat on Dec 12 at 11:25 Pacific (recorded in the

@@ -14,7 +14,7 @@ INTERNAL. Approved by Evangelos on December 12, 2026 (section 0). No export code
 - CONFLICT, OPEN: the architecture chat records Bay Wheels flows as a function-view input; Evangelos answered Q3 in this chat with "task". Section 7 asks him which answer stands. Until he answers, the Bay Wheels flows are marked "excluded (task), pending".
 - Q7 agree: the November 23 rule ("kept by name") also covers the Overture and OpenStreetMap base map, the 2023 lidar, the 2022 noise, the ACS 2020-2024 tables and the undated city inventories.
 
-Consequences of the window for the dated sources: incident and 311 counts of 2024-2025 leave (2018-2023 and 2026 stay); weather values of 2024-2025 leave (2023-12-31 and 2026 stay); taxi flows (June 2023 to May 2024) overlap the window and leave whole; red-light camera counts (2024-01 to 2026-09) and speed camera counts (2025-04 to 2026-09) overlap the window and leave whole; work zones, countermeasures, city speed-limit changes, pavement surveys, bikeway installs and curb policies leave when their date falls in 2024-2025. The export reports the exact counts the time rule removes.
+Consequences of the window for the dated sources (corrected December 15): police, call and citation counts leave entirely (decision recorded below); 311 counts of 2024-2025 leave (2018-2023 and 2026 stay, Q9); weather values of 2024-2025 leave (2023-12-31 and 2026 stay); taxi flows (June 2023 to May 2024) overlap the window and leave whole; camera counts are monthly, so their 2024-2025 months leave and their 2026 months stay (job s490; Q9); work zones, countermeasures, city speed-limit changes, pavement surveys, bikeway installs and curb policies leave when their date falls in 2024-2025. The export reports the exact counts the time rule removes.
 
 ## 1. What the Teacher Model reads
 
@@ -25,7 +25,7 @@ Only four rules remove anything. Each is a rule Evangelos has already decided:
 1. **Fingerprint rule** (Evangelos, December 12): the city fingerprint, the tract fingerprints, their factor values, the reference set and the fingerprint distances stay out. The City and the census tracts themselves stay in (question Q1 asks Evangelos to confirm this reading).
 2. **Crash rule** (crash task): crash records (TIMS, NHTSA, DMV), every relation the catalogue marks crash-derived, the intersection risk profiles, the High Injury Network, the CPUC collision counts, and every edge that touches one of these entities. This is the rule of the existing view gkg.edge_for_crash_prediction.
 3. **Task rule** (D2, approved December 12): a task's data never enters any model. The approved task suite holds injury crashes, HPMS volume, held-back tract attributes (jobs, income, car ownership, mode share) and observed transit running times. Values computed from task data leave with it (for example, jobs reachable, which the builder computed from LODES jobs).
-4. **Time rule** (next-tasks item 7): values dated inside the outcome window leave. The window is not fixed yet (question Q5). Section 5 lists every dated source.
+4. **Time rule** (next-tasks item 7): values dated inside the outcome window leave. The window is January 1, 2024 to December 31, 2025 (Q5, decided December 12). Section 5 lists every dated source.
 
 Nothing else is dropped, merged or summarized. Every value entity (each incident count, comfort observation, curb zone, trip flow and weather value) stays a node of its own with its edges.
 
@@ -40,7 +40,7 @@ Two kinds of content are present but not read by the Teacher Model, because of d
 | San Francisco GKG | 8,241,147 | 113,393,371 |
 | Removed by the crash and fingerprint rules | 90,706 | about 626,000 (576,376 plus about 50,000 edges of the CPUC counts) |
 | Removed by the task rule (HPMS, running times, task tract variables) | 100,713 | about 497,000 |
-| AlphaEarth, if Q2 is answered "exclude" | 552,865 | 2,211,444 |
+| AlphaEarth (excluded, Q2) | 552,865 | 2,211,444 |
 | **Teacher Model, before the time rule** | **about 7.50 million** | **about 110.1 million** |
 | Bay Wheels flows, if Q3 makes them a task | 205,950 | about 1.0 million |
 
@@ -131,7 +131,7 @@ Open on December 13, 2026:
   - police, call and citation counts enter no model.
   
   H1's function view then holds Bay Wheels flows (October 2026, after the window) and curb rules. If Bay Wheels is a task, the function view holds curb rules only. Curb rules are regulations, not observed activity, so H1 would test regulations, not activity.
-- **Q9, 311 and camera counts.** Should the 1,061,584 311 request counts and the 4,714 red-light and speed camera counts enter the Teacher Model? Your rule of November 22 covers dangerous-driving enforcement. gkg.edge_for_crash_prediction already removes both kinds of count.
+- **Q9, 311 and camera counts.** Both are monthly counts. Under the time rule, the months inside 2024-2025 leave; the other months enter unless you decide otherwise. 311 request counts: 572,426 values before 2024 and 178,552 from 2026 would enter (310,606 inside the window leave). Camera counts: 2,380 values from January to September 2026 would enter (117 red-light, 2,263 speed); the 2024-2025 months leave. Your rule of November 22 covers dangerous-driving enforcement, and gkg.edge_for_crash_prediction already removes both kinds of count. Should the remaining 311 and camera counts also stay out of every model? (v21, revised December 15, states that the window removes every camera count. That statement holds only if values dated after the window also leave, which no decision says; job s490 read the periods.)
 
 The questions answered on December 12 follow, as asked.
 
