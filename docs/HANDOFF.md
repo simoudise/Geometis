@@ -42,6 +42,36 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 16, 2026, 10:45 Pacific (BUILD chat; plan step 1 in progress)
+
+Step 1, common-source graph in database geometis_common (plan doc docs/common-graph-build-plan-2026-12-16.md, updated
+to what ran). Jobs since 10:30:
+- 510-511: stages 1-5 (identical counts to the full GKG for segments, nodes, pedestrian network, access points, rail,
+  tracts, buildings 190,638, places 78,789; transit on 2026-12-09: 3,818 stops, 161 routes; speed: posted only, 13,324
+  segments / 799 km, the rest 'none'). Stage 4 ran as labels (39,669 crashes); the export removes all TIMS data (C1).
+- 512 FAILED: relations/build.py _ogr wrote to a hard-coded database geometis. Nothing was written there (its scratch
+  schema no longer exists; s492). Fix: commit 2ee20c2 (_ogr follows GEOMETIS_PG_DSN). 513 reran.
+- 513 FAILED at step hpms (gkg.measured_value not created yet). The plan says hpms does not run for the common graph
+  (HPMS is not in C1); tims and crashtype had already run (labels, removed at export). 515b ran the remaining steps.
+- 515: canopy v6 (4 level-9 tiles; Byte, UNITS=METERS, where v5 is centimeters; comfort.py divides by 100 only for v5,
+  commit 46a9676).
+- 515b: relation steps transit to cleanup, and place statistics (population, households, land area: 262 each). Then
+  FAILED at weather step load (it needs step stage's work table). Fix: commit 939a746 (weather.py reads the full GKG's
+  staged year files without downloading, common mode only). Job 516b reruns stage, load, edges, check.
+- 516 RUNNING (started 18:29Z, about 5 hours): lidar ground model, 1,113 tiles within 1,500 m of core features.
+- Queued: 516b weather, 517 comfort (commit 46a9676 switch), 518 statedges, views and the comparison counts against
+  the full GKG, 519 category presence per city (R-CS "categories present in all eight"; counts only).
+- Counts after 515b: 1,002,148 entities, 47,906,170 edges, 24,001,275 distances (full GKG: 8,241,147 / 86,381,732 /
+  27,011,639; most of the difference is the full GKG's activity, incident and fingerprint data).
+Code (branch gkg-full): 5b37baf aux switch (full mode replayed: same 67 statements); cc893bc comfort and stats switches
+(comfort full mode replayed: same 114 statements); 46a9676; 939a746; 6346634 category_presence.py. Mac mini copies are
+installed by each job with an md5 check; the files replaced are kept as *-pre5NN.py.
+Traffic stress for the common graph maps OSM cycleway=track/separate to class IV, lane to II, shared_lane and
+share_busway to III (the OSM definitions of the MTI Report 11-19 facility types).
+Open for Evangelos in the step 1 report: the class-median speed fallback (Tier D, not in C6). The category cut waits
+for job 519.
+Main queue: last job 519 (516b and 515b are inserted names). Status lane: last s495.
+
 ## State on December 16, 2026, 10:30 Pacific (BUILD chat; plan of Dec 16 approved; register version 5)
 
 Evangelos approved the six-step plan (decision register version 4, project and branch ontology-audit). This chat
