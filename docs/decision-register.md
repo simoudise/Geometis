@@ -1,6 +1,6 @@
 # GeoMetis decision register
 
-Started December 16, 2026 by the ontology audit chat, at Evangelos's request. Version 6 (December 16, 2026, build chat: records Evangelos's corrections to his December 16 hand-over prompt, section 7; they restore the records and are not new decisions). Version 5 (December 16, 2026, build chat: records the standing rules Evangelos attached to the plan when he handed it to the build chat). Version 4 (December 16, 2026, ontology audit chat: records the plan of December 16, the chat roles, and the H1 literature check). Version 3 (December 16, 2026, GKG chat: records Evangelos's December 16 answer to Q10). Version 2 (December 16, 2026, architecture chat: records the December 16 decisions on Q8, Q9, C1, C2 and C6; keeps Q10 and the process rules the GKG chat added on December 16).
+Started December 16, 2026 by the ontology audit chat, at Evangelos's request. Version 7 (December 16, 2026, verification chat: corrects the December 12 job-lane row in section 3; records Evangelos's corrections to the verification chat's prompt in section 7; lists the class-median speed question in section 1). Version 6 (December 16, 2026, build chat: records Evangelos's corrections to his December 16 hand-over prompt, section 7; they restore the records and are not new decisions). Version 5 (December 16, 2026, build chat: records the standing rules Evangelos attached to the plan when he handed it to the build chat). Version 4 (December 16, 2026, ontology audit chat: records the plan of December 16, the chat roles, and the H1 literature check). Version 3 (December 16, 2026, GKG chat: records Evangelos's December 16 answer to Q10). Version 2 (December 16, 2026, architecture chat: records the December 16 decisions on Q8, Q9, C1, C2 and C6; keeps Q10 and the process rules the GKG chat added on December 16).
 
 ## How every chat uses this file
 
@@ -14,7 +14,9 @@ Each entry gives its source. "HANDOFF" means docs/HANDOFF.md on branch gkg-full 
 
 ## 1. Open: waiting on Evangelos
 
-No question is open as of version 3. Q8, Q9, C1, C2, C6 and Q10 were decided on December 16 (sections 2, 4 and 5). The ontology audit chat's earlier questions (test 1 cleanup, New York replication; December 7-8) are withdrawn: the three-model design approved December 12 replaced them.
+No question is open as of version 3. Q8, Q9, C1, C2, C6 and Q10 were decided on December 16 (sections 2, 4 and 5).
+
+Open as of version 7 (asked by the build chat in its step 1 report): the class-median speed fallback is a derived (Tier D) value that is not among the six items approved in C6, so R-CS needs Evangelos to approve or reject it for the Common graph. Until he answers, the Common graph stores posted speed only. Source: docs/common-graph-build-plan-2026-12-16.md section 4 (branch gkg-full). Under section 7, correction 7, approving it after the export needs a fresh export and a fresh verification. The ontology audit chat's earlier questions (test 1 cleanup, New York replication; December 7-8) are withdrawn: the three-model design approved December 12 replaced them.
 
 Deferred, not open: item 5b of docs/next-tasks-2026-12-08.md (how factor 18 enters tract fingerprint distances) waits for the fingerprint work and does not block SPECTRA (Q10, December 16).
 
@@ -51,7 +53,7 @@ Not a question for Evangelos, but still to be set before the run: the scoring ru
 | Standing | Plain English: every sentence has a subject doing something; no consultant lingo; US spelling; explain acronyms. | Project instructions |
 | Standing | Changed project files also go to Drive folder SPECTRA, with older copies titled "SUPERSEDED". | HANDOFF standing rules |
 | Nov 15 | Every step that spends money must be needed to answer the question under test. | HANDOFF, test 1-2 entries |
-| Dec 12 | Only the build chat uses the Mac mini (main queue 500-549, status lane s480-s529). The architecture chat works on documents only. The ontology audit chat keeps main queue 300-349 and status lane s300-s349. | HANDOFF Dec 12 afternoon; audit chat records |
+| Dec 12 | Only the build chat uses the Mac mini (main queue 500-549, status lane s480-s529). The architecture chat works on documents only. (Corrected in version 7: the ontology audit chat's lanes are closed. Main queue 300-349 is closed, last used 306; status lane s300-s349 now belongs to the verification chat, last used s322. Source: Evangelos's corrections to the verification chat's prompt, December 16, and the December 16 role entry in section 4.) | HANDOFF Dec 12 afternoon; audit chat records; Evangelos, Dec 16 |
 | Dec 15 | Put to Evangelos only what genuinely needs his decision, and verify claims before asking. | HANDOFF Dec 15 18:15 |
 | Dec 15 | Export-spec questions Q1, Q2, Q5, Q6 and Q7 are answered (December 12, 11:25 Pacific); never ask them again. | Evangelos to the architecture chat, Dec 15; HANDOFF Dec 15 (architecture chat) |
 | Standing | Before any deck draft reaches Evangelos, a separate devil's-advocate agent checks its logic and flow. | Evangelos's stated preference |
@@ -123,6 +125,18 @@ An independent review found places where Evangelos's December 16 prompt to the b
 | 10 | Verdicts use the rules' own labels: H1, H3 and H4 as helps, match, hurts or inconclusive against margin E (or "unusable"); H2 as untestable, strong pass, pass, fail or inconclusive. | Evaluation rules, revision 4 |
 | 11 | No external write-up presents H1 as novel until the transportation-journal and PAMR check is done. | Section 1 |
 | 12 | Main queue 500-549 has about 30 numbers left (last used 519 on December 16). The build chat asks Evangelos for a new range before it runs out. | Section 3, Dec 12 job ranges |
+
+**Corrections to the verification chat's prompt (Evangelos, December 16, 2026).** Like the corrections above, these restore existing records; they are not new decisions.
+
+| No. | Correction | Record it restores |
+|---|---|---|
+| V1 | The Common graph lives in database geometis_common; the verification chat checks it there and the Teacher graph in geometis, with the same read-only connection options. | docs/common-graph-build-plan-2026-12-16.md section 1 |
+| V2 | At the export check, values dated after 2025, dated snapshots and items dated before 2024 stay and are not failures. The check confirms that curb regulations outside the window remain. | Section 5, Q5 and Q7; correction 5 |
+| V3 | AlphaEarth must be absent from all three models' inputs. | Correction 6; Q2, C1 |
+| V4 | The run-plan check also confirms items 8(a)-(g) above, that the timing estimate counted every required run (correction 2), and that OSMGraphCLIP is included (correction 1). | Corrections 1, 2 and 8 |
+| V5 | The results check uses the rules' verdict labels (correction 10), confirms that the 0.3 and 3.0 distillation runs do not change the verdict, that the Teacher beats the past-crash ranking on capture before H2 is described as showing information beyond past crashes, and that embeddings alone decide every pass. | Evaluation rules, revision 4 (R-W, R-H2 crash proxies, R-MG) |
+| V6 | A check that cannot finish inside the 120-second status lane is split into smaller queries or reported as not checked, and the verification chat asks Evangelos. The build chat's own counts never replace an independent check. Read-only sessions use common table expressions, not temporary tables. | Section 3, independent-check rule |
+| V7 | The verification chat keeps its state in its own reports, not in HANDOFF.md, and re-reads the latest register before writing to it. | Section 3, register rules |
 
 ## 6. Earlier decisions still in force (summary)
 
