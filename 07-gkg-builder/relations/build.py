@@ -469,7 +469,7 @@ def _aux_register(kind):
 
 
 def _ogr(src, layer_sql_or_layer, table, where=None, spat=None, extra=None):
-    cmd = ["/opt/homebrew/bin/ogr2ogr", "-f", "PostgreSQL", "PG:dbname=geometis", str(src)]
+    cmd = ["/opt/homebrew/bin/ogr2ogr", "-f", "PostgreSQL", "PG:" + config.PG_DSN, str(src)]  # follows GEOMETIS_PG_DSN (default dbname=geometis)
     if layer_sql_or_layer:
         cmd += [layer_sql_or_layer]
     cmd += ["-nln", table, "-t_srs", "EPSG:4326", "-lco", "GEOMETRY_NAME=geom", "-nlt", "PROMOTE_TO_MULTI",
