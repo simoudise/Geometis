@@ -54,7 +54,14 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - Jobs: 516 lidar ground model done (lidar ground minus USGS 1 m DEM: median -0.001 m, mean absolute 0.043 m);
   516b weather, 517 comfort and 518 finish done (exit 0). 519 FAILED (unqualified column name in
   category_presence.py; reported to Evangelos before the rerun); 520 reruns it.
-- Main queue: last job 520 (about 29 numbers left). Status lane: last s495.
+- 520 FAILED: Overture 2026-10-21.0 places have no categories column (the builder reads basic_category and
+  taxonomy.primary). Reported to Evangelos; columns checked in s496; 521 reruns it.
+- s497 findings: weather is identical in both databases (Fort Point's record ends 2026-03-26 in the source; SFO runs
+  to 2026-12-05). Core segments with a speed: 12,537 of 49,387 in the common graph vs 37,252 in the full GKG; with
+  traffic stress: 6,827 vs 25,127. Missing speed explains most of the gap, which bears on the class-median question.
+- Job 518's edge comparison did not filter the full GKG to San Francisco (the full database also holds the Contra
+  Costa geofence), so its edge differences are not usable; the export manifest (step 2) will compare per geofence.
+- Main queue: last job 521 (28 numbers left). Status lane: last s497.
 
 ## State on December 16, 2026, 10:45 Pacific (BUILD chat; plan step 1 in progress)
 
