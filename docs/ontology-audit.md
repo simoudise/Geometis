@@ -207,3 +207,7 @@ Requested by Evangelos at 17:16. Status job s313 (discovery) and main-queue job 
 - No count of these kinds lacks an origin edge. Every NHTSA and DMV record has one origin edge.
 
 Note carried from HANDOFF: the speed-camera counts mix citations and warnings (865,349 together; 357,753 citations), so any output must say which it uses.
+
+## Handover, December 16, 2026
+
+Evangelos approved the December 16 plan. This chat (ontology audit) stops; a new verification chat takes over its read-only status lane (s300-s349; last used s322) and the stewardship of docs/decision-register.md. Prompts: docs/prompt-build-chat-plan-2026-12-16.md and docs/prompt-verification-chat-2026-12-16.md. Main queue 300-349 is closed (last used 306).
