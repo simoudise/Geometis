@@ -22,7 +22,9 @@ Each entry gives its source. "HANDOFF" means docs/HANDOFF.md on branch gkg-full 
 | C2 | Sparse attributes: (a) keep all and mask during training at the weakest city's missing rate, (b) keep only attributes above a coverage threshold, (c) keep all, no masking. | Same, section 7 | The build chat recommends (a). |
 | C6 | Approve or reject each of six derived values: network and nearest-stop distances; stop walksheds; slope and grade from lidar; shade from lidar and canopy; road-noise exposure; level of traffic stress from OSM tags. | Same, sections 6 and 7 | |
 
-Nothing else is open on any chat as of this version. The ontology audit chat's earlier questions (test 1 cleanup, New York replication; December 7-8) are withdrawn: the three-model design approved December 12 replaced them.
+| Q10 | Are the open items in docs/next-tasks-2026-12-08.md section A (items 2, 3, 4, 5a, 5b) and the GKG chat's December 10 question (who runs the literature-search brief in docs/papers-exoc2t-osmgraphclip-2026-12-10.md section 3) withdrawn by the three-model design, or still open? | GKG chat, Dec 16 | **Conflicting records, see section 2.** |
+
+Nothing else is open on any chat as of this version, apart from Q10, which the GKG chat added on December 16. The ontology audit chat's earlier questions (test 1 cleanup, New York replication; December 7-8) are withdrawn: the three-model design approved December 12 replaced them.
 
 ## 2. Conflicting records
 
@@ -31,6 +33,12 @@ Nothing else is open on any chat as of this version. The ontology audit chat's e
 - Architecture chat, HANDOFF December 12 17:15 and docs/three-model-evaluation-rules-2026-12-12.md (status line): "DECIDED by Evangelos (Dec 12, after D0-D6): Bay Wheels flows are a function-view INPUT."
 - The architecture chat's record is later in the day and says it is his decision. Neither record can be shown to be a copying error from the documents alone. Correction: on December 16 the ontology audit chat told Evangelos that the "input" record was the architecture chat's error; that statement was not supported by the records and is withdrawn.
 - Consequence either way: the 2024-2025 window removes every taxi flow. If Bay Wheels is an input, hypothesis H1's function view holds Bay Wheels flows and curb rules. If it is a task, the function view holds curb rules only, which are regulations rather than observed activity.
+
+**Open items from December 8-10 (Q10).**
+- This register (version 1) says nothing else is open on any chat.
+- docs/next-tasks-2026-12-08.md (branch gkg-full, commit d064754) lists six decisions for Evangelos in section A. Item 1 (lift the November 19 stop) looks settled by D6 on December 12, but D6 lifts the stop "for this design", and item 1 asked about standard graph embeddings in Gate 1; whether that is the same question is an inference, so it is not marked settled here. Items 2 (second place for transfer tests), 3 (his three-test plan), 4 (exposure term), 5a (held-back target list and equal inputs) and 5b (how factor 18 enters tract distances) have no answer in any record the GKG chat has found.
+- The GKG chat asked on December 10 whether Gemini or Claude should run the literature-search brief; no answer is recorded.
+- The three-model design (Dec 11-12) may have replaced Gate 1 and with it some of these items. Neither record says so.
 
 **Items the architecture chat listed as open on December 15 but the approved evaluation rules already settle.** The architecture chat's audit (December 15) called these "genuinely open". docs/three-model-evaluation-rules-2026-12-12.md, approved December 12, settles each one. This register treats the approved rules as authoritative and does not re-ask them:
 - H2 thresholds and minimum gain: rules R-MG and the pass and fail rules.
@@ -56,6 +64,8 @@ Nothing else is open on any chat as of this version. The ontology audit chat's e
 | Standing | Before any deck draft reaches Evangelos, a separate devil's-advocate agent checks its logic and flow. | Evangelos's stated preference |
 | Proposed Dec 16, not decided | Extend the devil's-advocate check to any design before work that costs days or money. | Audit chat proposal, Dec 16 |
 | Dec 16 | This register is the single place where decisions are recorded and checked. | Evangelos, audit chat, Dec 16 |
+| Dec 16 | Every chat reads this register before asking Evangelos anything, records each new decision of his here in the same turn, and lists any disagreement between records here as one question to him. | Evangelos, GKG chat ("Building the complete San Francisco GKG"), Dec 16 |
+| Dec 16 | Only one chat changes the graph while the SPECTRA build chat exports it. Evangelos asked each chat to list its Mac mini jobs since December 12 so he can confirm this. (Recorded as his stated aim; the confirmation is his.) | Same |
 
 ## 4. Scope and priorities
 
