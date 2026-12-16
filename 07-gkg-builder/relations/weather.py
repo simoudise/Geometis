@@ -61,6 +61,7 @@ G = "us-ca-san-francisco"
 W = "gkg_weatherwork"
 U = "urn:urban-kg:"
 DIR = os.path.expanduser("~/geometis-data/gkg/public/2026-12-07-ghcnh")
+COMMON = os.environ.get("GEOMETIS_SOURCE_SET", "full") == "common"
 KIND = "weather"
 SRC = "weather"
 TZ = ZoneInfo("America/Los_Angeles")
@@ -157,6 +158,12 @@ def files():
         for y in range(FIRST_YEAR, now + 1):
             f = f"{DIR}/GHCNh_{st}_{y}.parquet"
             url = f"{BASE}/{y}/parquet/GHCNh_{st}_{y}.parquet"
+            if COMMON:
+                # Common-source graph: read the year files the full GKG loaded, with no new download, so both graphs
+                # hold the same weather records (build plan docs/common-graph-build-plan-2026-12-16.md).
+                if os.path.exists(f):
+                    out.append((st, y, f))
+                continue
             if y == now or not os.path.exists(f):
                 r = subprocess.run(["curl", "-sSfL", "--retry", "5", "--retry-delay", "20", "-m", "600", "-o", f + ".part", url])
                 if r.returncode != 0:
