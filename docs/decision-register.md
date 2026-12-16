@@ -1,6 +1,6 @@
 # GeoMetis decision register
 
-Started December 16, 2026 by the ontology audit chat, at Evangelos's request. Version 3 (December 16, 2026, GKG chat: records Evangelos's December 16 answer to Q10). Version 2 (December 16, 2026, architecture chat: records the December 16 decisions on Q8, Q9, C1, C2 and C6; keeps Q10 and the process rules the GKG chat added on December 16).
+Started December 16, 2026 by the ontology audit chat, at Evangelos's request. Version 4 (December 16, 2026, ontology audit chat: records the plan of December 16, the chat roles, and the H1 literature check). Version 3 (December 16, 2026, GKG chat: records Evangelos's December 16 answer to Q10). Version 2 (December 16, 2026, architecture chat: records the December 16 decisions on Q8, Q9, C1, C2 and C6; keeps Q10 and the process rules the GKG chat added on December 16).
 
 ## How every chat uses this file
 
@@ -18,7 +18,7 @@ No question is open as of version 3. Q8, Q9, C1, C2, C6 and Q10 were decided on 
 
 Deferred, not open: item 5b of docs/next-tasks-2026-12-08.md (how factor 18 enters tract fingerprint distances) waits for the fingerprint work and does not block SPECTRA (Q10, December 16).
 
-Not a question for Evangelos, but still to be set before the run: the scoring rule for the Bay Wheels task (recorded in v21, section 9.9). The literature check of December 12 does not cover H1's December 16 wording (curb regulations), so H1's standing as a candidate novelty claim is unchecked (v21, section 9.5.1).
+Not a question for Evangelos, but still to be set before the run: the scoring rule for the Bay Wheels task (recorded in v21, section 9.9). H1's December 16 wording was checked on December 16 (docs/h1-literature-check-2026-12-16.md): no direct precedent found on arXiv, so H1 stays a candidate claim; transportation journals and PAMR (Liang et al., AAAI 2026) remain to be checked before H1 appears in any external document.
 
 ## 2. Conflicting records
 
@@ -55,7 +55,7 @@ Not a question for Evangelos, but still to be set before the run: the scoring ru
 | Dec 15 | Put to Evangelos only what genuinely needs his decision, and verify claims before asking. | HANDOFF Dec 15 18:15 |
 | Dec 15 | Export-spec questions Q1, Q2, Q5, Q6 and Q7 are answered (December 12, 11:25 Pacific); never ask them again. | Evangelos to the architecture chat, Dec 15; HANDOFF Dec 15 (architecture chat) |
 | Standing | Before any deck draft reaches Evangelos, a separate devil's-advocate agent checks its logic and flow. | Evangelos's stated preference |
-| Proposed Dec 16, not decided | Extend the devil's-advocate check to any design before work that costs days or money. | Audit chat proposal, Dec 16 |
+| Dec 16 | An independent check (a separate reviewer that did not build the work) runs before the full training run and before results reach Evangelos. | Evangelos approved the December 16 plan ("I'm fine proceeding with the plan you outlined"), audit chat |
 | Dec 16 | This register is the single place where decisions are recorded and checked. | Evangelos, audit chat, Dec 16 |
 | Dec 16 | Every chat reads this register before asking Evangelos anything, records each new decision of his here in the same turn, and lists any disagreement between records here as one question to him. | Evangelos, GKG chat ("Building the complete San Francisco GKG"), Dec 16 |
 | Dec 16 | Only one chat changes the graph while the SPECTRA build chat exports it. Evangelos asked each chat to list its Mac mini jobs since December 12 so he can confirm this. (Recorded as his stated aim; the confirmation is his.) | Same |
@@ -72,6 +72,9 @@ Not a question for Evangelos, but still to be set before the run: the scoring ru
 | Dec 12 | D0-D6 approved (docs/spectra-novelty-and-design-2026-12-12.md section 6): export spec; Teacher departs from the v20 admission rule and v21 records it; activity sources split between function view and tasks; L_aux off in the Teacher; comparison sets include the past-crash baseline and OSMGraphCLIP; H1 and H2 are the candidate novelty claims, H3 and H4 tested choices; the November 19 stop on SPECTRA training is lifted for this design. | HANDOFF Dec 12 afternoon |
 | Dec 12 | The eight graded cities: Kansas City, Pittsburgh, Seattle, Portland, Sacramento, Oakland, Fresno, Riverside. Using them for the common-source inventory is part of the approved design; it does not lift the San Francisco-only rule for building their graphs. (The second clause is an inference.) | HANDOFF Dec 12 afternoon |
 | Dec 12 | The common-source set is fixed on the eight cities; a New York version would need a new Common and Distilled pair and a new H2 test. | Evaluation rules, status line; v21 section 9.9 |
+| Dec 16 | Plan approved: (1) San Francisco common-source graph; (2) export of the Teacher and Common graphs, with the graph frozen; (3) timing run on a sample, after which Evangelos decides between the Mac mini and Google Cloud; (4) training and comparison of the Teacher, Common and Distilled models and the comparison sets; (5) independent check before the full run and before reporting; (6) results write-up for Waymo, TomTom and the SFMTA. | Evangelos, audit chat, Dec 16 ("I'm fine proceeding with the plan you outlined") |
+| Dec 16 | Chat roles: the SPECTRA build chat carries the plan and is the only chat that sends main-queue jobs to the Mac mini. The architecture chat and the GKG chat stop work until the build chat reports results; one megapatch then records what was decided and found. A new verification chat does the independent checks and keeps this register; it runs read-only status jobs in the lane s300-s349 only, never main-queue jobs or training. The ontology audit chat hands over to the verification chat and stops. | Same approval. The three role decisions were part of the plan he approved, not separate answers; recorded as covered by that approval. |
+| Dec 16 | The graph is frozen from the start of the export (plan step 2) until results are reported: no chat loads data or releases ontology changes that touch exported classes without Evangelos's approval. | Inference from the approved plan ("the graph stays frozen during the export"); ask before any exception. |
 | Dec 16 | Q10: items 2 (second place for transfer tests), 3 (his three-test plan), 4 (exposure term) and 5a (held-back target list and equal inputs) of docs/next-tasks-2026-12-08.md section A are withdrawn; the three-model design and the December 12 evaluation rules replaced them. Item 5b (factor 18 in tract fingerprint distances) stays open, deferred to the fingerprint work; it does not block SPECTRA. The December 10 question on who runs the literature-search brief is withdrawn, because Claude ran the literature check on December 12. | Evangelos to the GKG chat, Dec 16 |
 
 ## 5. Data, leakage and evaluation rules for the three-model program
