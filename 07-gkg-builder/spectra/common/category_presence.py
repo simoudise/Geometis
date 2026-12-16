@@ -45,7 +45,7 @@ def overture(con, poly):
     con.execute(f"CREATE OR REPLACE TEMP TABLE poly AS SELECT ST_GeomFromText('{poly.wkt}') AS g")
     q = lambda sql: {str(k): int(v) for k, v in con.execute(sql).fetchall()}
     r = {}
-    r["place_category"] = q(f"""SELECT categories.primary, count(*) FROM read_parquet('{BASE}/theme=places/type=place/*', hive_partitioning=1) p, poly
+    r["place_category"] = q(f"""SELECT p.categories.primary, count(*) FROM read_parquet('{BASE}/theme=places/type=place/*', hive_partitioning=1) p, poly
                               WHERE {bb} AND ST_Intersects(p.geometry, poly.g) GROUP BY 1""")
     for col in ("subtype", "class"):
         r[f"building_{col}"] = q(f"""SELECT {col}, count(*) FROM read_parquet('{BASE}/theme=buildings/type=building/*', hive_partitioning=1) b, poly
