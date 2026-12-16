@@ -21,7 +21,6 @@ Each entry gives its source. "HANDOFF" means docs/HANDOFF.md on branch gkg-full 
 | C1 | Approve the common-source set (Overture, OSM, TIGER/Census, ACS non-task, GTFS, GHCNh, 3DEP lidar, global canopy v6, BTS noise, values computed from them). | Build chat, docs/common-source-inventory-2026-12-13.md section 7 | Rests on the reading "a city's own dataset needs its own adapter, so city datasets leave". |
 | C2 | Sparse attributes: (a) keep all and mask during training at the weakest city's missing rate, (b) keep only attributes above a coverage threshold, (c) keep all, no masking. | Same, section 7 | The build chat recommends (a). |
 | C6 | Approve or reject each of six derived values: network and nearest-stop distances; stop walksheds; slope and grade from lidar; shade from lidar and canopy; road-noise exposure; level of traffic stress from OSM tags. | Same, sections 6 and 7 | |
-
 | Q10 | Are the open items in docs/next-tasks-2026-12-08.md section A (items 2, 3, 4, 5a, 5b) and the GKG chat's December 10 question (who runs the literature-search brief in docs/papers-exoc2t-osmgraphclip-2026-12-10.md section 3) withdrawn by the three-model design, or still open? | GKG chat, Dec 16 | **Conflicting records, see section 2.** |
 
 Nothing else is open on any chat as of this version, apart from Q10, which the GKG chat added on December 16. The ontology audit chat's earlier questions (test 1 cleanup, New York replication; December 7-8) are withdrawn: the three-model design approved December 12 replaced them.
