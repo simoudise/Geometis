@@ -41,7 +41,7 @@ One evaluation finding changes the test design. Patel (2026) rebuilt a published
 
 Each hypothesis has a test that removes the part it claims. Only H1 and H2 are candidate novelty claims; H3 and H4 test design choices that v20 asserts.
 
-- **H1. Function from public activity data.** A Teacher Model trained with form-versus-function pairs, where the function view includes public activity aggregates, beats the same Teacher Model trained with two-view pairs only. A second removal test drops only the activity aggregates from the function view.
+- **H1. Function from public curb regulations** (reworded December 16, 2026, by Evangelos's decision). A Teacher Model trained with form-versus-function pairs, where the function view includes the curb regulations (curb zones with their policies and rules: parking, loading, no parking and no stopping, by hour and day), beats the same Teacher Model trained with two-view pairs only. A second removal test drops only the curb regulations from the function view. The earlier wording tested public activity aggregates; no activity source remains as an input (taxi flows leave with the 2024-2025 window, Bay Wheels flows are a task, and police, call, citation, 311 and camera counts enter no model). The literature check in section 2 covered function measured from activity data, not from regulations, so whether H1 still stands as a candidate novelty claim has not been checked.
 - **H2. Distillation (Evangelos's hypothesis).** The Distilled Model beats the Common Data Model. Conditions, fixed before any run: "beats" means a pre-set margin on a fixed task suite, scored on San Francisco areas that neither model saw; both models share architecture, inputs and training budget, and only the Distilled Model sees the Teacher Model's vectors; the Teacher Model must first beat the Common Data Model, or the test cannot separate a failed distillation from a teacher with nothing to give; and a San Francisco result supports claims about San Francisco only.
 - **H3. Typed relations.** The Teacher Model with typed, gated relations beats the same model with all relation types merged into one (v20 baseline B6). Lv et al. (2021) give a reason to expect a small or no difference.
 - **H4. Location kept out of the encoder.** The fixed location block and distance-band negatives lower position leakage and improve the east-west transfer split, compared with feeding location into the encoder.
@@ -53,7 +53,7 @@ No claim is made for location encoding, shape descriptors, the text head, the st
 **Teacher Model.** SPECTRA as v20 section 9.5 specifies, with these changes:
 - Input: the entire GKG, minus the fingerprint entities and minus the leakage exclusions already decided (crash records and crash-derived relations for the crash task; values dated inside the outcome window, per next-tasks item 7). The export specification lists every entity type and relation with "enters" or "excluded, because ...".
 - Training: Phase 1 (contrastive) and Phase 3 (distance-band negatives) only. The text head, stakeholder heads, path head and L_aux stay off, so the Teacher Model learns without any task label.
-- Function view: includes the public activity aggregates (H1).
+- Function view: includes the curb regulations (H1, reworded December 16, 2026).
 
 **Common Data Model.** The same SPECTRA, the same training phases and budget. Input: a San Francisco graph built by the same builder, ontology release and rules, from the sources all eight graded cities share. The source inventory comes first.
 
@@ -72,6 +72,8 @@ No claim is made for location encoding, shape descriptors, the text head, the st
 - inputs: taxi flows, curb rules and incident counts;
 - tasks: injury crashes on segments and intersections, HPMS volume on held-out segments, held-back tract attributes (jobs, income, car ownership, mode share), and observed transit running times;
 - Bay Wheels flows: either an input or a task; Evangelos decides.
+
+Decided by Evangelos, December 16, 2026: Bay Wheels flows are a task; police, call, citation, 311 and camera counts enter no model; taxi flows leave with the 2024-2025 outcome window. Curb rules are the only input from this list.
 
 **Evaluation.**
 - Spatial folds: each model is retrained in every fold.

@@ -142,6 +142,8 @@ You approved R-CS on December 12, in docs/three-model-evaluation-rules-2026-12-1
 
 ## 7. Decisions for Evangelos
 
+Decided by Evangelos, December 16, 2026: C1 approved; C2 option (a), keep every attribute and mask San Francisco's attributes in training at the rate the weakest graded city lacks them (v20 M11); C6 all six derived items approved.
+
 - **C1.** Approve the common-source set in section 5. The set rests on one reading of your common-source rule: a city's own dataset needs its own adapter, so city datasets leave (section 4). If you read the rule differently, the set changes.
 - **C2. Sparse attributes.** OpenStreetMap and Overture attributes exist in every city, but their coverage in the weakest city ranges from 0% (lit) to 20% (lanes, surface), against 34-62% in San Francisco. A Common Data Model trained on San Francisco's tags would then meet mostly empty tags in Fresno. Three options:
   - (a) Keep every attribute, and train with missing-source augmentation (v20 M11): during training, mask each attribute in San Francisco at the rate the weakest graded city lacks it. Nothing is dropped. This is the recommended option.

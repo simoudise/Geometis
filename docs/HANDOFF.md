@@ -42,6 +42,27 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 16, 2026 (BUILD chat; ranges main 500-549, status s480-s529)
+
+DECIDED by Evangelos (Dec 16): Q8 Bay Wheels flows are a TASK (confirming Dec 12); reword H1 to test curb rules
+(regulations); correct every record that says "input". Q9: 311 counts and 2026 camera counts enter no model (so every
+police, call, citation, 311 and camera count is out). C1 common-source set approved; C2 option (a) (keep all
+attributes, mask SF's at the weakest graded city's missing rate, v20 M11); C6 all six Tier D items approved.
+- Repository records corrected: docs/spectra-novelty-and-design-2026-12-12.md (H1 reworded to curb regulations; the
+  Dec 12 literature check covered activity data, so H1's standing as a novelty claim is UNCHECKED; section 4 note);
+  docs/three-model-evaluation-rules-2026-12-12.md (status line now "task", with the correction noted; dependencies
+  1, 2, 4 decided; camera wording); docs/spectra-export-spec-2026-12-12.md (section 0 decisions; totals; appendix
+  rows 105-108 and 129-132 excluded; relation summary CORRECTED: 76 enter whole, 16 in part, sum 138; the Dec 12 draft
+  said 83 and 21, summing to 142); docs/common-source-inventory-2026-12-13.md (decisions recorded).
+- Teacher Model before the remaining time-rule removals: about 4.43 million entities, 92.5 million edges incl.
+  distances (incident counts 2,645,994 entities / ~15.87 M edges and trip flows 424,303 / 1,697,212 edges removed).
+  Memory arithmetic: graph 1.9-2.6 GB, features ~1.1 GB.
+- FOR THE ARCHITECTURE CHAT (it owns v21): v21 still says Bay Wheels is a function-view input and words H1 as
+  public activity data; it also says the window removes every camera count. Apply the three corrections above to
+  v21 (9.5.1 H1, 9.5.4, 9.5.13 sampler, 9.5.14 task suite, 9.9) and log them in the resolution log.
+NEXT (build chat): step 3, the San Francisco common-source graph with the same builder, ontology release and rules.
+Main queue: last job 508. Status lane: last s490.
+
 ## State on December 15, 2026, 18:15 Pacific (BUILD chat; ranges main 500-549, status s480-s529)
 
 Evangelos (Dec 15): put to him only what genuinely needs his decision, and verify claims first. Both build-chat

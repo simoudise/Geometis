@@ -11,7 +11,8 @@ INTERNAL. Approved by Evangelos on December 12, 2026 (section 0). No export code
 - Q5 "we predict the last 2 years we have": TIMS holds complete years through 2025 (2026 ends June 30), so the outcome window is 2024-01-01 to 2025-12-31, the last two complete years (the test plan does not use partial years). Values dated inside the window leave. Values dated after the window stay under the decided rule; Evangelos did not add a rule for them.
 - Q6 agreed: one Teacher Model leaves out the data of every task at once.
 - Recorded by the architecture chat (docs/HANDOFF.md, December 12, 17:15 Pacific; docs/three-model-evaluation-rules-2026-12-12.md), as decided by Evangelos after D0-D6: police, call and citation counts (the 1,579,696 reo:incident_count values) enter no model, following his rule of November 22, 2026 that dangerous-driving enforcement is never an input to crash prediction. This removes them from the Teacher Model. Whether the 1,061,584 311 request counts and the 4,714 red-light and speed camera counts also leave is OPEN.
-- CONFLICT, OPEN: the architecture chat records Bay Wheels flows as a function-view input; Evangelos answered Q3 in this chat with "task". Section 7 asks him which answer stands. Until he answers, the Bay Wheels flows are marked "excluded (task), pending".
+- Decided by Evangelos, December 16, 2026: Q8, Bay Wheels flows are a task (confirming his December 12 answer); Q9, the 311 counts and the 2026 camera counts enter no model, so every 311 and camera count stays out. The next bullet records the conflict as it stood before this decision.
+- RESOLVED (formerly OPEN): the architecture chat records Bay Wheels flows as a function-view input; Evangelos answered Q3 in this chat with "task". Section 7 asks him which answer stands. Until he answers, the Bay Wheels flows are marked "excluded (task), pending".
 - Q7 agree: the November 23 rule ("kept by name") also covers the Overture and OpenStreetMap base map, the 2023 lidar, the 2022 noise, the ACS 2020-2024 tables and the undated city inventories.
 
 Consequences of the window for the dated sources (corrected December 15): police, call and citation counts leave entirely (decision recorded below); 311 counts of 2024-2025 leave (2018-2023 and 2026 stay, Q9); weather values of 2024-2025 leave (2023-12-31 and 2026 stay); taxi flows (June 2023 to May 2024) overlap the window and leave whole; camera counts are monthly, so their 2024-2025 months leave and their 2026 months stay (job s490; Q9); work zones, countermeasures, city speed-limit changes, pavement surveys, bikeway installs and curb policies leave when their date falls in 2024-2025. The export reports the exact counts the time rule removes.
@@ -20,14 +21,16 @@ Consequences of the window for the dated sources (corrected December 15): police
 
 The Teacher Model reads the San Francisco geofence (us-ca-san-francisco) of the GKG: 8,241,147 entities in 203 classes, 86,381,732 edges in 134 relations with data, and 27,011,639 distance measurements (relation 74, kept in their own table). The Contra Costa rows in the same database are not part of the San Francisco GKG, and this specification does not list them.
 
-Only four rules remove anything. Each is a rule Evangelos has already decided:
+Four rules and two later decisions remove content. Evangelos made each of them:
 
 1. **Fingerprint rule** (Evangelos, December 12): the city fingerprint, the tract fingerprints, their factor values, the reference set and the fingerprint distances stay out. The City and the census tracts themselves stay in (question Q1 asks Evangelos to confirm this reading).
 2. **Crash rule** (crash task): crash records (TIMS, NHTSA, DMV), every relation the catalogue marks crash-derived, the intersection risk profiles, the High Injury Network, the CPUC collision counts, and every edge that touches one of these entities. This is the rule of the existing view gkg.edge_for_crash_prediction.
-3. **Task rule** (D2, approved December 12): a task's data never enters any model. The approved task suite holds injury crashes, HPMS volume, held-back tract attributes (jobs, income, car ownership, mode share) and observed transit running times. Values computed from task data leave with it (for example, jobs reachable, which the builder computed from LODES jobs).
+3. **Task rule** (D2, approved December 12): a task's data never enters any model. The approved task suite holds injury crashes, HPMS volume, held-back tract attributes (jobs, income, car ownership, mode share) observed transit running times and Bay Wheels flows (Q8, decided December 16). Values computed from task data leave with it (for example, jobs reachable, which the builder computed from LODES jobs).
 4. **Time rule** (next-tasks item 7): values dated inside the outcome window leave. The window is January 1, 2024 to December 31, 2025 (Q5, decided December 12). Section 5 lists every dated source.
+5. **AlphaEarth decision** (Q2, December 12): AlphaEarth embeddings stay out, because AlphaEarth is a comparison set.
+6. **Incident-count decisions** (December 12 and 16): police, call, citation, 311 and camera counts enter no model.
 
-Nothing else is dropped, merged or summarized. Every value entity (each incident count, comfort observation, curb zone, trip flow and weather value) stays a node of its own with its edges.
+Nothing else is dropped, merged or summarized. Every remaining value entity (each comfort observation, curb zone and rule, and weather value) stays a node of its own with its edges.
 
 Two kinds of content are present but not read by the Teacher Model, because of design choices Evangelos approved on December 12, not because of an exclusion:
 - **Names and free text** (street names, place names, addresses, descriptions): only the text head reads text, and the approved design keeps the text head off.
@@ -41,8 +44,12 @@ Two kinds of content are present but not read by the Teacher Model, because of d
 | Removed by the crash and fingerprint rules | 90,706 | about 626,000 (576,376 plus about 50,000 edges of the CPUC counts) |
 | Removed by the task rule (HPMS, running times, task tract variables) | 100,713 | about 497,000 |
 | AlphaEarth (excluded, Q2) | 552,865 | 2,211,444 |
-| **Teacher Model, before the time rule** | **about 7.50 million** | **about 110.1 million** |
-| Bay Wheels flows, if Q3 makes them a task | 205,950 | about 1.0 million |
+| Subtotal after the rules above | about 7.50 million | about 110.1 million |
+| Police, call, citation, 311 and camera counts (decisions of December 12 and 16, 2026) | 2,645,994 | about 15.87 million |
+| Taxi flows (time rule: the June 2023-May 2024 period overlaps the window) and Bay Wheels flows (task, Q8) | 424,303 | 1,697,212 |
+| **Teacher Model, before the remaining time-rule removals** | **about 4.43 million** | **about 92.5 million** |
+
+The remaining time-rule removals (work zones, countermeasures, city attribute changes and curb policies dated in 2024-2025, and the 2024-2025 weather values) are counted by the export itself.
 
 The time rule removes more once Q5 fixes the window; section 5 shows which sources it touches.
 
@@ -50,24 +57,28 @@ The time rule removes more once Q5 fixes the window; section 5 shows which sourc
 
 Appendix A lists all 203 classes with their counts, sources and marks. In summary:
 
-- **Enter:** the road network (61,175 road segments, 49,521 intersection nodes, 1,658 rail segments), the pedestrian network (60,202 nodes, 37,522 edges, 15,399 sidewalk segments, 16,081 crosswalks, 21,556 access points), 190,640 buildings, 6,528 city blocks, 78,789 places in 102 place classes, transit (3,849 stops, 170 routes, 12,733 trips, 385,120 stop times, 3,820 walksheds, fare products and calendars), parks and natural areas, administrative areas (261 tracts, 158 neighborhoods, 11 supervisor districts, 14 cities, 5 counties, 173 grid cells), curbs (390,190 curb zones, 23,603 policies, 12,979 rules, 30,480 meters), 2,520,705 comfort observations, 35,680 curb ramps, 4,007 seats, 1,817 entrances, 2,645,994 incident, 311 and camera counts, 218,353 taxi flows, 201,754 work zones, 5,839 countermeasures, truck restrictions, 230,962 weather values with 2 stations, 6,185 place statistics minus the task variables, and the ontology individuals that values point to (data sources, procedures, variables, categories, days of the week).
+- **Enter:** the road network (61,175 road segments, 49,521 intersection nodes, 1,658 rail segments), the pedestrian network (60,202 nodes, 37,522 edges, 15,399 sidewalk segments, 16,081 crosswalks, 21,556 access points), 190,640 buildings, 6,528 city blocks, 78,789 places in 102 place classes, transit (3,849 stops, 170 routes, 12,733 trips, 385,120 stop times, 3,820 walksheds, fare products and calendars), parks and natural areas, administrative areas (261 tracts, 158 neighborhoods, 11 supervisor districts, 14 cities, 5 counties, 173 grid cells), curbs (390,190 curb zones, 23,603 policies, 12,979 rules, 30,480 meters), 2,520,705 comfort observations, 35,680 curb ramps, 4,007 seats, 1,817 entrances, 201,754 work zones, 5,839 countermeasures, truck restrictions, 230,962 weather values with 2 stations, 6,185 place statistics minus the task variables, and the ontology individuals that values point to (data sources, procedures, variables, categories, days of the week).
 - **Excluded by the crash rule:** 41,517 crash records, 4,158 risk profiles, 1,918 High Injury Network features, 10,070 CPUC collision counts.
 - **Excluded by the fingerprint rule:** 489 fingerprints, 5,268 factor values, 27,261 fingerprint distances, 1 reference set, 24 factor individuals.
 - **Excluded by the task rule:** 14,612 HPMS volume observations, 77,814 running-time values and the 3,565 transit stop segments, which exist only where 511 observed runs. Among the place statistics: jobs (435), jobs reachable (723), median income and the two income bands (770), zero-vehicle share (254) and commute mode share (2,540).
-- **Waiting for a decision:** 552,861 AlphaEarth embeddings (Q2); 205,950 Bay Wheels flows (Q3).
+- **Excluded by later decisions:** 552,861 AlphaEarth embeddings (Q2); 205,950 Bay Wheels flows (task, Q8); 2,645,994 police, call, citation, 311 and camera counts (December 12 and 16).
+- **Excluded by the time rule as a whole:** 218,353 taxi flows (their single period, June 2023 to May 2024, overlaps the window).
 
 ## 4. Relations
 
 Appendix B lists all 138 relations with their San Francisco edge counts and marks. In summary:
 
-- **83 relations enter whole.** The largest are uko:near (33,274,567 edges), uko:hasTransitAccess (5,669,979), uko:nearTransitStop (3,071,070), uko:sharesBuildingWith (1,396,967) and uko:hasDataSource (1,012,385).
+- **76 relations enter whole.** The largest are uko:near (33,274,567 edges), uko:hasTransitAccess (5,669,979), uko:nearTransitStop (3,071,070), uko:sharesBuildingWith (1,396,967) and uko:hasDataSource (1,012,385).
 - **Relation 74, distance measurements, enters:** 27,011,639 rows from places, stops and intersections to landmarks and districts within 2 km, each with straight and walking meters.
-- **21 relations enter in part.** They follow the values they describe: valueSource, usedProcedure, observedProperty and valueDerivation; the incident-count, curb-policy, countermeasure and work-zone relations under the time rule; and the trip-flow relations under the time rule and Q3.
+- **16 relations enter in part.** They follow the values they describe (hasDataSource, hasPlaceStatistic, observedProperty, valueSource, usedProcedure, travelMode, valueDerivation), or the time rule removes their 2024-2025 values (curb policies and rules, countermeasures, work zones, weather).
 - **14 crash-derived relations leave** (64-66, 75-82, 96, 122, 123).
 - **8 fingerprint relations leave** (88-95).
 - **9 task relations leave:** HPMS 98-101 and running times 124-128.
-- **3 AlphaEarth relations wait for Q2** (102-104).
+- **3 AlphaEarth relations leave** (102-104; Q2).
+- **8 relations leave with the incident counts and trip flows** (105-108, 129-132; decisions of December 12 and 16, 2026).
 - **3 relations have no San Francisco edges:** 71 hasTruckParkingFacility, 72 derivedFrom and 110 curbColor (no colors, by the decision of November 30).
+
+The categories sum to 138. (Corrected December 16, 2026: the December 12 draft said 83 relations enter whole and 21 in part, which summed to 142.)
 
 ## 5. Attributes on entities and the time rule
 
@@ -91,6 +102,8 @@ These sources carry dates, so the time rule applies to them:
 | City speed limits, pavement condition, bikeways | change date, survey date and install date per segment |
 | Curb policies | valid-from and valid-to dates (most start in 2026) |
 
+Since the decisions of December 12 and 16, the incident, 311 and camera counts and all trip flows leave whole, whatever their dates; the time rule still applies to the other rows.
+
 These sources describe the city at one date and are kept whole by the rule of November 23 ("HPMS 2024 kept by name; the same rule decides LODES 2024 and the 2024 timetables"):
 - the 2024 GTFS timetables;
 - the Overture 2026-10-21 base map and the OpenStreetMap extract;
@@ -108,9 +121,9 @@ Some inputs were placed in response to crashes: red-light camera locations, spee
 The Mac mini has 24 GB of memory, 8 cores and 742 GiB of free disk. The database is 28 GB.
 
 **Memory (arithmetic from the counts, not measured):**
-- **Graph structure:** 110.1 million edges become 220 million directed edges for message passing. A compressed sparse row layout with 32-bit node indices, a 16-bit relation code and one 32-bit distance takes 2.2 GB. PyTorch Geometric's default 64-bit indices raise that to 3.1 GB.
-- **Node features:** 7.5 million nodes at an average of 64 numbers each take 1.9 GB.
-- **Training:** full-graph training does not fit. One 256-wide layer over 7.5 million nodes alone needs 7.7 GB, before gradients and before a second layer. Training must therefore sample neighborhoods in mini-batches, as Test 2 did with tiles. With sampling, the peak should stay near 8 to 12 GB. That fits in 24 GB if PostgreSQL does no heavy work at the same time.
+- **Graph structure** (revised December 16 for the decisions of that day): 92.5 million edges become 185 million directed edges for message passing. A compressed sparse row layout with 32-bit node indices, a 16-bit relation code and one 32-bit distance takes 1.9 GB. PyTorch Geometric's default 64-bit indices raise that to 2.6 GB.
+- **Node features:** 4.43 million nodes at an average of 64 numbers each take 1.1 GB.
+- **Training:** full-graph training does not fit. One 256-wide layer over 4.43 million nodes alone needs 4.5 GB, before gradients and before a second layer. Training must therefore sample neighborhoods in mini-batches, as Test 2 did with tiles. With sampling, the peak should stay near 8 to 12 GB. That fits in 24 GB if PostgreSQL does no heavy work at the same time.
 - **Export:** the export writes one Parquet file per relation in chunks, so it never holds all 110 million edges in pandas at once. I estimate 3 to 5 GB of disk.
 
 **Time (estimate, not measured):**
@@ -124,14 +137,14 @@ The Mac mini has 24 GB of memory, 8 cores and 742 GiB of free disk. The database
 
 ## 7. Questions for Evangelos
 
-Open on December 13, 2026:
+Asked on December 13, 2026, and decided on December 16 (decisions recorded in section 0):
 
-- **Q8, Bay Wheels: input or task?** Two records disagree. You answered Q3 in the build chat with "task". The architecture chat recorded Bay Wheels flows as a function-view input, and v21 and the evaluation rules follow that record. Under the 2024-2025 window, the choice decides whether H1 can be tested:
+- **Q8, Bay Wheels: input or task?** DECIDED December 16, 2026: task. Two records disagree. You answered Q3 in the build chat with "task". The architecture chat recorded Bay Wheels flows as a function-view input, and v21 and the evaluation rules follow that record. Under the 2024-2025 window, the choice decides whether H1 can be tested:
   - all taxi flows (June 2023 to May 2024) overlap the window and leave whole;
   - police, call and citation counts enter no model.
   
   H1's function view then holds Bay Wheels flows (October 2026, after the window) and curb rules. If Bay Wheels is a task, the function view holds curb rules only. Curb rules are regulations, not observed activity, so H1 would test regulations, not activity.
-- **Q9, 311 and camera counts.** Both are monthly counts. Under the time rule, the months inside 2024-2025 leave; the other months enter unless you decide otherwise. 311 request counts: 572,426 values before 2024 and 178,552 from 2026 would enter (310,606 inside the window leave). Camera counts: 2,380 values from January to September 2026 would enter (117 red-light, 2,263 speed); the 2024-2025 months leave. Your rule of November 22 covers dangerous-driving enforcement, and gkg.edge_for_crash_prediction already removes both kinds of count. Should the remaining 311 and camera counts also stay out of every model? (v21, revised December 15, states that the window removes every camera count. That statement holds only if values dated after the window also leave, which no decision says; job s490 read the periods.)
+- **Q9, 311 and camera counts.** DECIDED December 16, 2026: both enter no model, in every month. Both are monthly counts. Under the time rule, the months inside 2024-2025 leave; the other months enter unless you decide otherwise. 311 request counts: 572,426 values before 2024 and 178,552 from 2026 would enter (310,606 inside the window leave). Camera counts: 2,380 values from January to September 2026 would enter (117 red-light, 2,263 speed); the 2024-2025 months leave. Your rule of November 22 covers dangerous-driving enforcement, and gkg.edge_for_crash_prediction already removes both kinds of count. Should the remaining 311 and camera counts also stay out of every model? (v21, revised December 15, states that the window removes every camera count. That statement holds only if values dated after the window also leave, which no decision says; job s490 read the periods.)
 
 The questions answered on December 12 follow, as asked.
 
@@ -156,10 +169,10 @@ The questions answered on December 12 follow, as asked.
 
 | Class | Entities | Source tag(s) | Mark |
 |---|---|---|---|
-| reo:IncidentCount | 2,656,064 | reo:camera_count_redlight, reo:camera_count_speed, reo:cpuc_collision_count, reo:incident_count, reo:service_request_count | enters (time rule); the 10,070 CPUC collision counts are crash-derived and leave |
+| reo:IncidentCount | 2,656,064 | reo:camera_count_redlight, reo:camera_count_speed, reo:cpuc_collision_count, reo:incident_count, reo:service_request_count | excluded: police, call, citation, 311 and camera counts enter no model (Evangelos, December 12 and 16, 2026); the 10,070 CPUC collision counts are crash-derived |
 | uko:ComfortObservation | 2,520,705 | comfort | enters |
 | mlo:Embedding | 552,861 | embedding | Q2 (AlphaEarth; proposed excluded) |
-| tko:TripFlow | 424,303 | tko:trip_flow_baywheels, tko:trip_flow_taxi | taxi 218,353 enter (time rule); Bay Wheels 205,950: Q3 |
+| tko:TripFlow | 424,303 | tko:trip_flow_baywheels, tko:trip_flow_taxi | excluded: taxi 218,353 by the time rule (their period overlaps 2024-2025); Bay Wheels 205,950 are a task (Q8) |
 | uko:CurbZone | 390,190 | uko:curb_zone, uko:dc_curb_zone | enters |
 | uko:StopTime | 385,120 | aux:stop_time | enters |
 | uko:MeasuredValue | 230,962 | weather | enters (weather; time rule) |
@@ -468,10 +481,10 @@ The questions answered on December 12 follow, as asked.
 | 102 | mlo:embeddingOf | 552,861 | decision Q2 (AlphaEarth is a comparison set; proposed: excluded) |
 | 103 | mlo:embeddingProducedBy | 552,861 | decision Q2 (AlphaEarth is a comparison set; proposed: excluded) |
 | 104 | mlo:poolingRule | 1,105,722 | decision Q2 (AlphaEarth is a comparison set; proposed: excluded) |
-| 105 | reo:countCategory | 2,656,064 | enters for 311, citation, police and call counts, minus counts dated inside the outcome window; CPUC collision counts are crash-derived and leave |
-| 106 | reo:countPlace | 2,656,064 | as 105 |
-| 107 | reo:recordOrigin | 2,657,912 | as 105; recordOrigin edges of crash reports leave with the reports |
-| 108 | reo:countDayOfWeek | 2,645,565 | as 105 |
+| 105 | reo:countCategory | 2,656,064 | excluded with every incident count (decisions of December 12 and 16, 2026) |
+| 106 | reo:countPlace | 2,656,064 | excluded with every incident count (decisions of December 12 and 16, 2026) |
+| 107 | reo:recordOrigin | 2,657,912 | excluded with every incident count and with the crash reports (decisions of December 12 and 16, 2026) |
+| 108 | reo:countDayOfWeek | 2,645,565 | excluded with every incident count (decisions of December 12 and 16, 2026) |
 | 109 | uko:curbZoneOnSegment | 390,190 | enters |
 | 110 | uko:curbColor | 0 | no San Francisco edges (no curb colors, by decision of Nov 30) |
 | 111 | uko:hasCurbPolicy | 664,789 | enters; policies whose start date falls inside the outcome window leave (time rule) |
@@ -492,10 +505,10 @@ The questions answered on December 12 follow, as asked.
 | 126 | uko:segmentOfRoute | 4,838 | excluded, because observed transit running times are a task (D2); the stop segments exist only where 511 observed runs, so they leave with the times |
 | 127 | uko:runningTimeOf | 77,814 | excluded, because observed transit running times are a task (D2); the stop segments exist only where 511 observed runs, so they leave with the times |
 | 128 | uko:runningTimeRoute | 76,622 | excluded, because observed transit running times are a task (D2); the stop segments exist only where 511 observed runs, so they leave with the times |
-| 129 | tko:flowOrigin | 424,303 | taxi flows enter subject to the time rule (June 2023-May 2024); Bay Wheels flows: decision Q3 |
-| 130 | tko:flowDestination | 424,303 | as 129 |
-| 131 | tko:flowMode | 424,303 | as 129 |
-| 132 | tko:flowSource | 424,303 | as 129 |
+| 129 | tko:flowOrigin | 424,303 | excluded with every trip flow (time rule for taxi; task for Bay Wheels) |
+| 130 | tko:flowDestination | 424,303 | excluded with every trip flow (time rule for taxi; task for Bay Wheels) |
+| 131 | tko:flowMode | 424,303 | excluded with every trip flow (time rule for taxi; task for Bay Wheels) |
+| 132 | tko:flowSource | 424,303 | excluded with every trip flow (time rule for taxi; task for Bay Wheels) |
 | 133 | uko:comfortValueOf | 2,520,705 | enters |
 | 134 | uko:valueDerivation | 2,751,667 | enters for every value that enters; follows its value |
 | 135 | uko:seatingNear | 257,688 | enters |
