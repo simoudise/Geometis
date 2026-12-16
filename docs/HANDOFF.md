@@ -42,6 +42,24 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 15, 2026 (ARCHITECTURE chat; documents only, no Mac mini jobs, no spending)
+
+Evangelos: export-spec Q1, Q2, Q5, Q6, Q7 were answered in the build chat on Dec 12 at 11:25 Pacific (recorded in the
+repository at 01:17 UTC Dec 13, after v21 was applied); remove them from v21's open items and never ask them again.
+Bay Wheels: he answered "task" in the build chat, v21 says "input"; CHANGE NOTHING about Bay Wheels until he answers Q8.
+- v21 updated (7 text replacements, each matched once, read back): 9.9 Three-model design records Q1, Q2, Q5, Q6, Q7
+  as decided and keeps one open point, 311 counts (Q9); the 2024-2025 window removes every taxi flow and every camera
+  count, so 9.5.1 H1, 9.5.13 Sampler 3 and 9.5.14 Task suite no longer list taxi flows; the H2 crash-proxy report
+  names countermeasures only; 9.5.4 Teacher departure excludes AlphaEarth (Q2). Bay Wheels wording untouched.
+- docs/three-model-evaluation-rules-2026-12-12.md updated to match (dependencies section; crash-proxy line).
+- Resolution log gains an addendum (Drive SPECTRA).
+- Audit of the questions this chat put to Evangelos (in the chat reply of Dec 15): Bay Wheels, incident counts,
+  embeddings-alone, the top-10% partner measure and unit, New York and the Q1-Q7 open items were already settled by
+  his decisions or by v20 when asked or listed; the H2 thresholds, minimum gain, distillation weight, east-west line,
+  common-source rule, fingerprints in the common graph, label-free tuning and its diagnostic were genuinely open.
+- OPEN for Evangelos (asked in the build chat, not re-asked here): Q8 Bay Wheels; Q9 311 counts.
+Main queue: last job 506 (build chat). Status lane: last s489. This chat ran no jobs.
+
 ## State on December 12, 2026, 17:20 Pacific (BUILD chat; ranges main 500-549, status s480-s529)
 
 D0 APPROVED (Evangelos, 11:25 Pacific; section 0 of docs/spectra-export-spec-2026-12-12.md): Q1 fingerprint reading
