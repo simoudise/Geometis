@@ -42,6 +42,20 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 16, 2026, 10:30 Pacific (BUILD chat; plan of Dec 16 approved; register version 5)
+
+Evangelos approved the six-step plan (decision register version 4, project and branch ontology-audit). This chat
+carries it and is the only chat that sends main-queue jobs (500-549; status s480-s529). The verification chat runs
+read-only status jobs in s300-s349: leave them alone. Register version 5 (branch ontology-audit, commit 137d8d2)
+adds his standing rules for the plan (never change a rule, exclusion or threshold; report a failed job's cause and fix
+before rerunning a changed job; stops at steps 2, 3, 4 and 5).
+Step 1 (common-source graph) STARTED: build plan docs/common-graph-build-plan-2026-12-16.md (separate database
+geometis_common; switch GEOMETIS_SOURCE_SET=common; stages 1-3 unchanged except transit day 2026-12-09; stage 5 posted
+speed only; aux step without DataSF, MTC, HIN, GBFS; no stage 4, tims, crashtype, hpms; comfort with canopy v6 and
+lidar slope, without DataSF; LTS from OSM only; place statistics without task variables; matching by Overture piece
+key). Found: the class-median speed fallback is a Tier D item that the Dec 13 inventory did not list; it goes to
+Evangelos in the step 1 report (common graph stores posted speed until then).
+Main queue: last job 508. Status lane: last s490.
 ## State on December 16, 2026, afternoon (ARCHITECTURE chat; documents only, no Mac mini jobs, no spending)
 
 v21 updated for Evangelos's Dec 16 decisions (Q8 Bay Wheels = task; Q9 311 and camera counts out in every month; C1;
