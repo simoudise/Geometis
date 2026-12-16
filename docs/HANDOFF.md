@@ -42,6 +42,20 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 16, 2026, 14:30 Pacific (BUILD chat; plan step 1 near its stop)
+
+- Decision register version 6 (branch ontology-audit eea2d02; project copy; Drive SPECTRA "GeoMetis decision register v6
+  2026-12-16 22.10 UTC.md"): section 7 records Evangelos's twelve corrections to the December 16 hand-over. They restore
+  the records and bind steps 2-6: OSMGraphCLIP required and costed; the timing estimate counts every required run;
+  full graphs for all training; timing only after the export check passes; the freeze covers geometis and
+  geometis_common; the run-plan contents (H2 control, C2 masking rates, Bay Wheels scoring rule, past-crash window
+  2022-2023, H4 probes, match shares, baselines first with hashes in the change log); the diagnostic stop; the
+  verdict labels; no H1 novelty claim yet; ask for a new job range before 549.
+- Jobs: 516 lidar ground model done (lidar ground minus USGS 1 m DEM: median -0.001 m, mean absolute 0.043 m);
+  516b weather, 517 comfort and 518 finish done (exit 0). 519 FAILED (unqualified column name in
+  category_presence.py; reported to Evangelos before the rerun); 520 reruns it.
+- Main queue: last job 520 (about 29 numbers left). Status lane: last s495.
+
 ## State on December 16, 2026, 10:45 Pacific (BUILD chat; plan step 1 in progress)
 
 Step 1, common-source graph in database geometis_common (plan doc docs/common-graph-build-plan-2026-12-16.md, updated
