@@ -42,6 +42,30 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 16, 2026, afternoon (ARCHITECTURE chat; documents only, no Mac mini jobs, no spending)
+
+v21 updated for Evangelos's Dec 16 decisions (Q8 Bay Wheels = task; Q9 311 and camera counts out in every month; C1;
+C2 option (a); C6), 14 text replacements in two batches, each matched once, read back (4,096 paragraphs; H1 label bold,
+body plain):
+- 9.5.1: H1 reworded to "function from public curb regulations"; states that H1 is tested in the Teacher Model only
+  (curb regulations come from DataSF and the SFMTA Digital Curb, which C1 leaves out) and that NO literature check
+  covers the new wording. Novelty intro notes the same.
+- 9.5.13: Sampler 3 view B adds curb regulations; Missing-source augmentation adds the C2 per-attribute masking.
+- 9.5.4 Teacher departure: excludes police, call, citation, 311 and camera counts.
+- 9.5.14: Teacher function view = curb regulations; Task suite says no activity source remains as an input and adds
+  Bay Wheels as a task "with a scoring rule to be set before the run"; pre-run check = curb regulations outside the
+  window remain; H2 crash proxies = countermeasures only.
+- 9.9: Bay Wheels record corrected. The correction states the facts: on Dec 12 Evangelos answered "task" in the build
+  chat and "input" in this chat (answer "1. Input" to the first megapatch draft's open points); on Dec 16 he decided
+  "task". The Dec 15 sentence "the window removes every camera count" was WRONG (counts are monthly; job s490) and is
+  replaced by the Q9 decision. C1, C2, C6 recorded.
+- docs/three-model-evaluation-rules-2026-12-12.md status line made exact the same way (both Dec 12 answers).
+- docs/decision-register.md (project) version 2: Q8, Q9, C1, C2, C6 recorded as decided; Q10 (GKG chat) and its two
+  process rules kept; the Dec 15 "genuinely open" note explained (open when asked on Dec 12, settled by the rules later
+  that day).
+- Not questions for Evangelos, recorded as gaps: scoring rule for the Bay Wheels task; H1 novelty unchecked.
+Main queue: last job 508 (build chat). Status lane: last s490. This chat ran no jobs.
+
 ## State on December 16, 2026 (BUILD chat; ranges main 500-549, status s480-s529)
 
 DECIDED by Evangelos (Dec 16): Q8 Bay Wheels flows are a TASK (confirming Dec 12); reword H1 to test curb rules
