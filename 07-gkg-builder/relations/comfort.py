@@ -109,6 +109,29 @@ SOURCE = {"grade": "usgs-3dep-1m-sf-2023", "maxgrade": "usgs-3dep-1m-sf-2023", "
 if os.path.exists(f"{DIR}/lidar_dsm_1m.tif"):
     SOURCE["shade"] = "usgs-3dep-lpc-sf-2023"
 
+# Common-source graph (GEOMETIS_SOURCE_SET=common; build plan docs/common-graph-build-plan-2026-12-16.md, decisions C1
+# and C6 of December 16, 2026). One adapter per source for all eight graded cities, so:
+# - ground elevation (grade, and the ground under the shade model) comes from the lidar point cloud's ground returns
+#   (class 2), not from the USGS 1 m DEM product (C6 item 3); the rasters live in their own folder, COMMON_DIR;
+# - canopy heights come from the global Meta and WRI product v6, not the California v5 edition (C6 item 4);
+# - the DataSF sidewalk widths and curb ramps are left out (C1), so are their variables and uko:curbRampAt;
+# - level of traffic stress uses posted speed and OpenStreetMap lanes and cycleway tags only (C6 item 6): no DataSF
+#   speed limits and no SFMTA bikeway classes. The OSM cycleway tags map to the classes of MTI Report 11-19 as
+#   track or separate -> IV (separated bikeway), lane -> II (bike lane), shared_lane and share_busway -> III (mixed
+#   traffic); any side counts, as with the SFMTA classes in the full build.
+COMMON = os.environ.get("GEOMETIS_SOURCE_SET", "full") == "common"
+COMMON_DIR = os.path.expanduser("~/geometis-data/gkg/public/2026-12-16-common-comfort")
+CYCLEWAY_KEYS = ("cycleway", "cycleway:both", "cycleway:left", "cycleway:right")
+OSM_BIKEWAY = {"track": "IV", "separate": "IV", "lane": "II", "shared_lane": "III", "share_busway": "III"}
+if COMMON:
+    DIR = COMMON_DIR
+    DS = {k: v for k, v in DS.items() if not k.startswith("datasf-") and k not in ("usgs-3dep-1m-sf-2023", "meta-wri-chm-ca")}
+    DS["meta-wri-chm-global-v6"] = ("Meta and WRI High Resolution Canopy Height Maps, global (alsgedi_global_v6_float)",
+                                    "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/", "CC BY 4.0", None, 1.0)
+    for d in (VAR, UNIT, PROC, DERIV, SOURCE):
+        d.pop("width", None); d.pop("ramp", None)
+    SOURCE.update(grade="usgs-3dep-lpc-sf-2023", maxgrade="usgs-3dep-lpc-sf-2023", shade="usgs-3dep-lpc-sf-2023")
+
 
 # --------------------------------------------------------------------------- sun position (NOAA solar calculator equations)
 
@@ -168,7 +191,8 @@ def step_stage():
             if p.get("@type") == "way" and "lit" in p:
                 cw.write_row([p["@id"], p["lit"]]); n_lit += 1
             if p.get("@type") == "way" and "highway" in p:
-                ways.append([p["@id"], json.dumps({k: p[k] for k in ("highway", "lanes", "lanes:forward", "lanes:backward", "oneway") if k in p})])
+                ways.append([p["@id"], json.dumps({k: p[k] for k in ("highway", "lanes", "lanes:forward", "lanes:backward", "oneway")
+                                                    + (CYCLEWAY_KEYS if COMMON else ()) if k in p})])
             elif p.get("@type") == "node" and g and g["type"] == "Point":
                 k = ("seating" if p.get("amenity") == "bench" or p.get("leisure") == "picnic_table" else
                      "entrance" if "entrance" in p and p.get("railway") != "subway_entrance" else None)
@@ -182,6 +206,10 @@ def step_stage():
             cp.write_row(r)
     for t, k in (("osm_way_lit", "way_id"), ("osm_way_tags", "way_id"), ("osm_node", "node_id")):   # osmium writes a closed way twice
         X(f"delete from {W}.{t} a using {W}.{t} b where a.{k}=b.{k} and a.ctid > b.ctid; alter table {W}.{t} add primary key ({k})")
+    if COMMON:
+        log(step="stage", source_set="common", osm_ways_lit=n_lit, osm_nodes=Q(f"select kind, count(*) from {W}.osm_node group by 1"),
+            datasf="left out (C1)")
+        return
     X(f"""drop table if exists {W}.sidewalk; create table {W}.sidewalk (cnn text, side text, sidewalk_f real, width_min real, width_reco real,
           class text, geom geometry(Geometry, 4326));
           drop table if exists {W}.ramp; create table {W}.ramp (locid text primary key, cnn text, crexist text, score real, props jsonb,
@@ -408,6 +436,13 @@ def step_load():
           select e.eid, 'surface', null, null, null, null, s.surface_type from gkg.pedestrian_edge s join gkg.entity e on e.geofence_id=s.geofence_id and e.urn=s.urn
           where s.geofence_id='{G}' and s.in_core and s.surface_type is not null""")
     # sidewalk width (feet -> meters); compass side -> left or right of the segment's stored direction
+    if not COMMON:
+        _load_width()
+    _load_point_entities()
+    _load_observations()
+
+
+def _load_width():
     X(f"""insert into {W}.obs
           select distinct on (m.seg_eid, coalesce(w.side,'Both')) m.seg_eid, 'width', null, null, w.sidewalk_f * 0.3048,
                  case when w.side in ('N','S','E','W') then
@@ -418,18 +453,27 @@ def step_load():
           lateral (select {_bearing_sql('s.geom')} brg) b
           where w.sidewalk_f > 0 and (w.side is null or w.side in ('Both','N','S','E','W'))
           order by m.seg_eid, coalesce(w.side,'Both'), m.shared_m desc""")
-    # curb ramps, seating, entrances (entities)
-    X(f"""insert into gkg.aux_entity (geofence_id, urn, uko_class, kind, name, props, geom)
-          select '{G}', '{U}CurbRamp:datasf:'||locid, 'uko:CurbRamp', 'comfort_curb_ramp', locid, props, geom from {W}.ramp where crexist='1'
+
+
+def _load_point_entities():
+    """Curb ramps (full source set only), seating and entrances, as entities."""
+    ramps = "" if COMMON else f"""select '{G}', '{U}CurbRamp:datasf:'||locid, 'uko:CurbRamp', 'comfort_curb_ramp', locid, props, geom
+          from {W}.ramp where crexist='1'
           union all
-          select '{G}', '{U}Seating:osm:n'||node_id, 'uko:Seating', 'comfort_seating', tags->>'amenity', tags, geom from {W}.osm_node where kind='seating'
+          """
+    X(f"""insert into gkg.aux_entity (geofence_id, urn, uko_class, kind, name, props, geom)
+          {ramps}select '{G}', '{U}Seating:osm:n'||node_id, 'uko:Seating', 'comfort_seating', tags->>'amenity', tags, geom from {W}.osm_node where kind='seating'
           union all
           select '{G}', '{U}BuildingEntrance:osm:n'||node_id, 'uko:BuildingEntrance', 'comfort_entrance', tags->>'entrance', tags, geom
           from {W}.osm_node where kind='entrance'""")
     X(f"""insert into gkg.entity (urn, geofence_id, uko_class, src) select urn, geofence_id, uko_class, '{SRC}' from gkg.aux_entity
           where geofence_id='{G}' and kind in ('comfort_curb_ramp','comfort_seating','comfort_entrance')""")
-    X(f"""insert into {W}.obs select e.eid, 'ramp', null, null, r.score, null, null from {W}.ramp r
-          join gkg.entity e on e.geofence_id='{G}' and e.urn='{U}CurbRamp:datasf:'||r.locid where r.crexist='1' and r.score between 1 and 100""")
+    if not COMMON:
+        X(f"""insert into {W}.obs select e.eid, 'ramp', null, null, r.score, null, null from {W}.ramp r
+              join gkg.entity e on e.geofence_id='{G}' and e.urn='{U}CurbRamp:datasf:'||r.locid where r.crexist='1' and r.score between 1 and 100""")
+
+
+def _load_observations():
     # observation entities and measured values
     X(f"""alter table {W}.obs add column urn text; update {W}.obs set urn = '{U}ComfortObservation:'||var||':'||feature_eid
           ||coalesce(':'||ref_date||'T'||lpad(local_hour::text,2,'0'), '')||coalesce(':'||side, '')""")
@@ -451,6 +495,9 @@ EDGE_SRC = "Comfort attributes 2026-12-06: USGS 3DEP 1 m, Meta/WRI canopy height
 EDGE_METH = "relations/comfort.py (rules in the module docstring)"
 RELS = ["uko:comfortValueOf", "sosa:observedProperty", "sosa:usedProcedure", "uko:valueSource", "uko:valueDerivation",
         "uko:seatingNear", "uko:curbRampAt", "uko:entranceOf"]
+if COMMON:
+    EDGE_SRC = "Comfort attributes, common-source graph: USGS 3DEP lidar, Meta/WRI canopy heights v6, Overture, BTS noise map, OpenStreetMap"
+    RELS.remove("uko:curbRampAt")
 
 
 def step_edges():
@@ -479,6 +526,13 @@ def step_edges():
     X(f"""drop table if exists {W}.node; create table {W}.node as select ne.eid, ST_Transform(n.geom, {EPSG}) g from gkg.intersection_node n
           join gkg.entity ne on ne.geofence_id=n.geofence_id and ne.urn=n.urn where n.geofence_id='{G}';
           create index on {W}.node using gist (g); analyze {W}.node""")
+    if not COMMON:
+        _curb_ramp_edges(sm)
+    _entrance_edges(sm)
+    _domain_range_check()
+
+
+def _curb_ramp_edges(sm):
     edges("uko:curbRampAt", *sm, f"""
           select distinct on (e.eid) e.eid, coalesce(m.node_eid, nn.eid), coalesce(m.dist_m, nn.d)::real
           from {W}.ramp r join gkg.entity e on e.geofence_id='{G}' and e.urn='{U}CurbRamp:datasf:'||r.locid
@@ -487,6 +541,9 @@ def step_edges():
                  where ST_DWithin(n.g, ST_Transform(r.geom,{EPSG}), 30)
                  order by n.g <-> ST_Transform(r.geom,{EPSG}) limit 1) nn on m.node_eid is null
           where r.crexist='1' and coalesce(m.node_eid, nn.eid) is not null""")
+
+
+def _entrance_edges(sm):
     edges("uko:entranceOf", *sm, f"""
           with en as (select e.eid, a.geom from gkg.aux_entity a join gkg.entity e on e.geofence_id=a.geofence_id and e.urn=a.urn
                       where a.geofence_id='{G}' and a.kind='comfort_entrance'),
@@ -496,6 +553,9 @@ def step_edges():
           p1 as (select building_urn, min(place_urn) purn from gkg.place_building where geofence_id='{G}' group by 1 having count(*)=1)
           select b1.eid, pe.eid, null::real from b1 join p1 on p1.building_urn=b1.burn
           join gkg.entity pe on pe.geofence_id='{G}' and pe.urn=p1.purn""")
+
+
+def _domain_range_check():
     removed = {}
     for c in RELS:
         r = B.rid(c)
@@ -520,9 +580,22 @@ def step_lts():
                  bool_or(w.tags->>'lanes:forward' is not null or w.tags->>'lanes:backward' is not null) dir_tagged
           from gkg.osm_crosswalk x join gkg.entity e on e.geofence_id=x.geofence_id and e.urn=x.segment_urn
           join {W}.osm_way_tags w on w.way_id=x.osm_way_id where x.geofence_id='{G}' and x.layer='vehicular' group by e.eid""")
-    rows = Q(f"""select s.geofence_id, s.urn, e.eid, s.road_classification, coalesce(a.city_speed_limit_mph::float, s.speed_limit_mph), l.lanes, l.oneway,
-                        a.bikeway_classes from gkg.road_segment s join gkg.entity e on e.geofence_id=s.geofence_id and e.urn=s.urn
-                 left join gkg.segment_city_attr a on a.seg_eid=e.eid left join {W}.lanes l on l.eid=e.eid
+    if COMMON:
+        X(f"""alter table {W}.lanes add column bikeway text[];
+              update {W}.lanes l set bikeway=b.cls from (
+                select e.eid, array_agg(distinct m.cls) cls
+                from gkg.osm_crosswalk x join gkg.entity e on e.geofence_id=x.geofence_id and e.urn=x.segment_urn
+                join {W}.osm_way_tags w on w.way_id=x.osm_way_id
+                cross join lateral unnest(array[{", ".join(f"w.tags->>'{k}'" for k in CYCLEWAY_KEYS)}]) t(v)
+                join (values {", ".join(f"('{k}','{v}')" for k, v in OSM_BIKEWAY.items())}) m(tag, cls) on m.tag=t.v
+                where x.geofence_id='{G}' and x.layer='vehicular' group by e.eid) b where b.eid=l.eid""")
+        speed, bikeway, city_join = "s.speed_limit_mph", "l.bikeway", ""
+    else:
+        speed, bikeway, city_join = ("coalesce(a.city_speed_limit_mph::float, s.speed_limit_mph)", "a.bikeway_classes",
+                                     "left join gkg.segment_city_attr a on a.seg_eid=e.eid ")
+    rows = Q(f"""select s.geofence_id, s.urn, e.eid, s.road_classification, {speed}, l.lanes, l.oneway,
+                        {bikeway} from gkg.road_segment s join gkg.entity e on e.geofence_id=s.geofence_id and e.urn=s.urn
+                 {city_join}left join {W}.lanes l on l.eid=e.eid
                  where s.geofence_id='{G}' and s.in_core and coalesce(s.subclass, '') not in ('parking_aisle', 'driveway')
                    and coalesce(s.road_classification, '') not in ('track', 'motorway')""")
     out = []

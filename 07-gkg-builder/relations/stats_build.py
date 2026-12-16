@@ -27,6 +27,10 @@ from relations.build import X, Q, log, copy, edges, reset, GEOFENCES, URN_NS
 G = "us-ca-san-francisco"
 SF_COUNTY = "06075"
 SF_CITY = "urn:urban-kg:City:tiger2024:0667000"
+# Common-source graph (GEOMETIS_SOURCE_SET=common, build plan docs/common-graph-build-plan-2026-12-16.md): step tracts
+# keeps these variables only; the steps lodes, commute and fingerprints are not run for it.
+COMMON = __import__("os").environ.get("GEOMETIS_SOURCE_SET", "full") == "common"
+COMMON_VARS = ("VAR_POPULATION", "VAR_HOUSEHOLDS", "VAR_LAND_AREA_KM2")
 DATA = B.config.DATA_ROOT
 DL = DATA / "public" / "2026-11-22b"
 LODES_YEAR = 2024
@@ -281,6 +285,8 @@ def step_tracts():
              p0=TIGER_PERIOD[0], p1=TIGER_PERIOD[1], proc="PROC_TIGER_LAND_AREA", table="tl_2024_06_place ALAND (GEOID 0667000)", source=s_tig),
     ]
     rows = [r for r in rows if r.get("value") is not None]
+    if COMMON:   # common-source graph: population, households and land area only (task rule; C1, ACS non-task variables)
+        rows = [r for r in rows if r["variable"] in COMMON_VARS]
     add_values("place_statistic", "stat:tract", rows)
     log(step="tracts", tracts=len(tracts), sf_tracts=len(city["land"]), statistics=len(rows),
         sf_population=round(tot("pop")[0]), sf_land_km2=round(sf_land, 1))
