@@ -80,15 +80,32 @@ def osm(pbf):
     return {k: dict(v) for k, v in c.items()}
 
 
-def nearest_usw(stations, lon, lat):
-    best = None
+def usw_by_distance(stations, lon, lat, max_km=40.0):
+    """USW stations within max_km of the point, nearest first, as (km, id, name)."""
+    out = []
     for s in stations:
         if not s["GHCN_ID"].startswith("USW"):
             continue
         d = math.hypot((float(s["LONGITUDE"]) - lon) * math.cos(math.radians(lat)), float(s["LATITUDE"]) - lat) * 111.2
-        if best is None or d < best[0]:
-            best = (d, s["GHCN_ID"], s["NAME"].strip())
-    return best
+        if d <= max_km:
+            out.append((d, s["GHCN_ID"], s["NAME"].strip()))
+    return sorted(out)
+
+
+def nearest_usw(stations, lon, lat):
+    return usw_by_distance(stations, lon, lat)[0]
+
+
+def nearest_reporting_usw(con, stations, lon, lat, ghcnh_dir):
+    """Job 522 rule: the nearest USW station within 40 km that has a 2025 GHCNh file. Job 521 took the nearest USW
+    station whatever its record, and six of the eight had no 2025 file (closed or non-hourly city stations)."""
+    tried = []
+    for d, sid, name in usw_by_distance(stations, lon, lat):
+        r = ghcnh(con, sid, ghcnh_dir)
+        if "error" not in r:
+            return {"id": sid, "name": name, "km_from_centroid": round(d, 1), "skipped_without_2025_file": tried}, r
+        tried.append(sid)
+    return {"id": None, "skipped_without_2025_file": tried}, {"error": "no USW station within 40 km has a 2025 file"}
 
 
 def ghcnh(con, sid, ghcnh_dir):
@@ -110,6 +127,26 @@ def ghcnh(con, sid, ghcnh_dir):
         out[v] = con.execute(f"""SELECT count(*) FROM read_parquet('{f}') WHERE {v} IS NOT NULL
                                  AND trim(CAST({v} AS VARCHAR)) <> '' {cond2}""").fetchone()[0]
     return out
+
+
+def weather_only(cities_dir, station_list, ghcnh_dir, out_json):
+    """Rerun the GHCNh part only (job 522) on the result file of job 521, then rewrite the weather summary."""
+    import csv
+    con = duckdb.connect()
+    stations = list(csv.DictReader(open(station_list, encoding="utf-8", errors="replace")))
+    doc = json.loads(Path(out_json).read_text())
+    res = doc["cities"]
+    for c in GRADED:
+        ct = shape(json.loads((Path(cities_dir) / f"{c}.geojson").read_text())["features"][0]["geometry"]).centroid
+        res[c]["ghcnh_station"], res[c]["ghcnh_rows_with_value_2025"] = nearest_reporting_usw(con, stations, ct.x, ct.y, ghcnh_dir)
+        print(c, res[c]["ghcnh_station"], res[c]["ghcnh_rows_with_value_2025"], flush=True)
+    w = {}
+    for v in GHCNH_VARS:
+        w[v] = {"sf_rows": res[SF]["ghcnh_rows_with_value_2025"].get(v),
+                "absent_in": [g for g in GRADED if not res[g]["ghcnh_rows_with_value_2025"].get(v)]}
+    doc["sf_values_missing_in_a_graded_city"]["ghcnh_variables"] = w
+    Path(out_json).write_text(json.dumps(doc, indent=1, default=str))
+    print("ghcnh_variables", {v: x["absent_in"] for v, x in w.items()})
 
 
 def main(cities_dir, osm_dir, station_list, ghcnh_dir, out_json):
@@ -162,4 +199,7 @@ def main(cities_dir, osm_dir, station_list, ghcnh_dir, out_json):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:6])
+    if sys.argv[1] == "--weather-only":
+        weather_only(*sys.argv[2:6])
+    else:
+        main(*sys.argv[1:6])
