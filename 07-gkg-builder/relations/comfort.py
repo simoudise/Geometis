@@ -120,6 +120,9 @@ if os.path.exists(f"{DIR}/lidar_dsm_1m.tif"):
 #   track or separate -> IV (separated bikeway), lane -> II (bike lane), shared_lane and share_busway -> III (mixed
 #   traffic); any side counts, as with the SFMTA classes in the full build.
 COMMON = os.environ.get("GEOMETIS_SOURCE_SET", "full") == "common"
+# Canopy height units: California v5 stores centimeters (UNITS=CENTIMETERS); global v6 stores whole meters as bytes
+# (UNITS=METERS, read by job 515).
+CHM_DIVISOR = 1.0 if COMMON else 100.0
 COMMON_DIR = os.path.expanduser("~/geometis-data/gkg/public/2026-12-16-common-comfort")
 CYCLEWAY_KEYS = ("cycleway", "cycleway:both", "cycleway:left", "cycleway:right")
 OSM_BIKEWAY = {"track": "IV", "separate": "IV", "lane": "II", "shared_lane": "III", "share_busway": "III"}
@@ -255,7 +258,7 @@ def step_rasters():
     shapes = [(wkb.loads(bytes(g)), h) for g, h in rows if h > 0]
     bld = rasterize(shapes, out_shape=dem.shape, transform=tr, fill=0, dtype="float32")
     with rasterio.open(f"{DIR}/chm_1m.tif") as r:
-        chm = r.read(1, window=rasterio.windows.from_bounds(X0, Y0, X1, Y1, r.transform), out_shape=dem.shape).astype("float32") / 100.0
+        chm = r.read(1, window=rasterio.windows.from_bounds(X0, Y0, X1, Y1, r.transform), out_shape=dem.shape).astype("float32") / CHM_DIVISOR
     obj = np.maximum(chm, bld)
     lidar_share = 0.0
     if os.path.exists(f"{DIR}/lidar_dsm_1m.tif"):
