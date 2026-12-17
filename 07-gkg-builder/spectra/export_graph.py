@@ -57,9 +57,9 @@ TASK_CLASSES = {"uko:TrafficVolumeObservation", "uko:TransitRunningTimeObservati
 TASK_SRC = {"tko:trip_flow_baywheels", "hpms_volume", "uko:transit_running_time", "uko:transit_stop_segment"}
 TASK_VARS = {"VAR_COMMUTE_MODE_SHARE", "VAR_JOB_COUNT", "VAR_JOBS_REACHABLE", "VAR_MEDIAN_HOUSEHOLD_INCOME",
              "VAR_HOUSEHOLDS_INCOME_BELOW_35K", "VAR_HOUSEHOLDS_INCOME_100K_PLUS", "VAR_ZERO_VEHICLE_HOUSEHOLD_SHARE"}
-# Place statistics whose treatment the export spec does not settle (appendix A keeps every non-task statistic;
-# appendix B, relation 83, also removes "fingerprint-only statistics" without naming them). Kept until Evangelos
-# decides; the manifest counts them.
+# Place statistics the export spec left unsettled (appendix A kept every non-task statistic; appendix B, relation 83,
+# also removed unnamed "fingerprint-only statistics"). Evangelos decided on December 17 to keep them (register v11);
+# the manifest counts them.
 UNSETTLED_VARS = {"VAR_WORKERS_16_PLUS", "VAR_MEDIAN_WEEKDAY_NOON_METER_RATE", "VAR_METERED_CURB_SHARE"}
 INCIDENT_SRC = {"reo:incident_count", "reo:service_request_count", "reo:camera_count_redlight", "reo:camera_count_speed"}
 TIME_SRC = {"tko:trip_flow_taxi"}
@@ -216,7 +216,7 @@ class Export:
             self.man["common_rule_sources"] = sorted(n for _, n in out)
             self.mark([e for e, _ in out], "common", "data-source individuals outside the common-source set (C1)")
         uv = "', '".join(sorted(UNSETTLED_VARS))
-        self.man["unsettled_place_statistics_kept"] = {r[0]: r[1] for r in self.q(f"""
+        self.man["place_statistics_kept_by_decision_dec17"] = {r[0]: r[1] for r in self.q(f"""
             select regexp_replace(m.variable, '^uko:', ''), count(*) from gkg.measured_value m join gkg.entity e on e.eid = m.eid
             where e.geofence_id = '{SF}' and m.kind = 'place_statistic'
               and regexp_replace(m.variable, '^uko:', '') in ('{uv}') group by 1""")}
