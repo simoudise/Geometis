@@ -17,8 +17,9 @@ echo "image family: $IMG"
 gcloud compute instances create spectra-l4-timing --project=$PROJECT --zone=$ZONE \
   --machine-type=g2-standard-8 --accelerator=type=nvidia-l4,count=1 --maintenance-policy=TERMINATE \
   --image-project=deeplearning-platform-release --image-family=$IMG --boot-disk-size=150GB \
-  --scopes=cloud-platform --labels=purpose=spectra-timing \
+  --service-account=$SA --scopes=cloud-platform --labels=purpose=spectra-timing \
   --max-run-duration=3h --instance-termination-action=DELETE \
   --metadata=install-nvidia-driver=True,bucket=$BUCKET,commit=$COMMIT \
   --metadata-from-file=startup-script="$(dirname "$0")/vm-l4-timing.sh" || exit 1
-echo "created; results will appear in $BUCKET/results/l4-timing/"
+echo "created"
+watch_and_delete spectra-l4-timing $BUCKET/results/l4-timing 190

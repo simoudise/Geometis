@@ -1,10 +1,10 @@
 #!/bin/bash
-# Startup script on spectra-l4-timing. Logs go to the bucket; the VM deletes itself when done or on failure.
+# Startup script (the machine powers off when done; the Mac mini job deletes it) on spectra-l4-timing. Logs go to the bucket; the VM deletes itself when done or on failure.
 md() { curl -s -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/$1"; }
 BUCKET=$(md attributes/bucket); COMMIT=$(md attributes/commit); NAME=$(md name); ZONE=$(md zone | awk -F/ '{print $NF}')
 W=/opt/spectra; mkdir -p $W && cd $W
 exec > >(tee -a $W/run.log) 2>&1
-finish() { gcloud storage cp $W/run.log $W/*.json $BUCKET/results/l4-timing/ 2>/dev/null; gcloud compute instances delete $NAME --zone=$ZONE --quiet; }
+finish() { gcloud storage cp $W/run.log $W/*.json $BUCKET/results/l4-timing/ 2>/dev/null; echo done | gcloud storage cp - $BUCKET/results/l4-timing/DONE; shutdown -h now; }
 trap finish EXIT
 for i in $(seq 1 60); do nvidia-smi && break; sleep 10; done
 gcloud storage cp -r $BUCKET/export/2026-12-17-r2 $BUCKET/export/export-sha256-2026-12-17-r2.txt $BUCKET/code/$COMMIT.tar.gz . || exit 1
