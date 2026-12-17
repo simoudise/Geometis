@@ -1,0 +1,260 @@
+"""Load one SPECTRA export (Teacher or Common, folder written by spectra/export_graph.py) into memory for training.
+
+Every node and every relation of the export is loaded; nothing is sampled or dropped here (correction 3: training
+uses the full exported graphs). Relation 74 (distance measurements, distances.parquet) is loaded as a relation with
+the walking distance as its edge value.
+
+Memory layout (for 64 million edges on a 24 GB machine):
+- nodes: one dense index 0..N-1; a lookup array maps database eid to index.
+- node type: the export's `src` column (51 kinds in the Teacher graph). Each type has its own input encoder.
+- position: x, y in EPSG:3310 meters from the entity's own geometry (attribute tables and aux entities) or, for
+  values, from the feature the value describes. Position is never an encoder input (v20 M3); it feeds the
+  distance-matched negatives and the relative edge features (distance and bearing).
+- relations: one key per relation and direction ("fwd" carries subject -> object messages, "rev" the reverse).
+  Each key stores its edges sorted by destination: dst_unique, indptr, src (int32) and value (float32).
+
+Input features (timing-harness version, December 17, 2026): numeric, boolean and low-cardinality categorical
+columns of the attribute tables, numeric keys of aux-entity properties, and value plus variable for measured
+values, each through the fixed transform sign(x) * log1p(|x|) (nothing fitted on data, v20 M9), plus an 8-number
+shape block from the geometry. The run plan (plan step 4) fixes the final feature list, the form and function
+groups and the C2 masking rates; those change the input encoders only, which the timing run measures separately.
+"""
+import json, os, time
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+
+SHAPE_DIM = 8
+MAX_CAT = 32          # categorical columns with more levels than this are treated as text and not read
+MAX_PROP_KEYS = 32    # numeric property keys kept per aux kind
+TEXT_COLS = {"name", "urn", "gers_id", "geofence_id", "from_node", "to_node", "build_id", "lts_inputs",
+             "taxonomy_hierarchy", "props", "geom_wkb_hex", "connector_id", "feed_id", "stop_id", "route_id",
+             "trip_id", "parent_urn", "route_urns", "agency_urn", "stop_urn", "route_urn", "origin_urn",
+             "segment_urn", "osm_way_id", "osm_version", "layer", "cnn", "sig_num", "geoid", "short_name", "long_name",
+             "pedestrian_node", "intersection_node"}
+ATTR_TABLE = {"road_segment": "road_segment", "intersection_node": "intersection_node",
+              "pedestrian_edge": "pedestrian_edge", "pedestrian_node": "pedestrian_node", "rail_segment": "rail_segment",
+              "access_point": "access_point", "building": "building", "place": "place", "transit_stop": "transit_stop",
+              "transit_route": "transit_route", "walkshed_area": "walkshed_area", "census_tract": "census_tract",
+              "transit_agency": "transit_agency", "service_calendar": "service_calendar"}
+
+
+def slog(v):
+    v = np.nan_to_num(np.asarray(v, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+    return (np.sign(v) * np.log1p(np.abs(v))).astype(np.float32)
+
+
+def log(**k):
+    print(json.dumps({"t": time.strftime("%H:%M:%S"), **k}, default=str), flush=True)
+
+
+def rss_gb():
+    """Peak resident memory of this process so far, in GiB (macOS reports bytes, Linux kilobytes)."""
+    import resource, sys
+    m = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return round(m / (2 ** 30 if sys.platform == "darwin" else 2 ** 20), 2)
+
+
+class GKGraph:
+    def __init__(self, folder, verbose=True):
+        t0 = time.time()
+        self.folder = folder
+        nodes = pq.read_table(os.path.join(folder, "nodes.parquet"), columns=["eid", "src"]).to_pandas()
+        self.eid = nodes.eid.to_numpy(np.int64)
+        self.N = len(self.eid)
+        self.lookup = np.full(int(self.eid.max()) + 1, -1, np.int32)
+        self.lookup[self.eid] = np.arange(self.N, dtype=np.int32)
+        # Node type: the export's src, except that aux entities take their aux kind and measured values their value
+        # kind, because one src can hold entities of different kinds (src "comfort" holds curb ramps, seats,
+        # entrances and comfort observations).
+        tname = nodes.src.to_numpy(object).copy()
+        aux = pq.read_table(os.path.join(folder, "aux_entities.parquet"), columns=["eid", "kind"]).to_pandas()
+        ai = self.lookup[aux.eid.to_numpy(np.int64)]
+        tname[ai[ai >= 0]] = ("aux/" + aux.kind[ai >= 0]).to_numpy(object)
+        V = os.path.join(folder, "values")
+        for f in sorted(os.listdir(V)):
+            ve = pq.read_table(os.path.join(V, f), columns=["eid"]).column("eid").to_numpy()
+            vi = self.lookup[ve]
+            tname[vi[vi >= 0]] = "value/" + f[:-8]
+        cats = pd.Categorical(tname)
+        self.type_names = list(cats.categories)
+        self.ntype = cats.codes.astype(np.int16)
+        self.xy = np.full((self.N, 2), np.nan, np.float64)
+        self.shape = np.zeros((self.N, SHAPE_DIM), np.float32)
+        self.feat = {}            # type name -> (local index array, float32 matrix)
+        if verbose:
+            log(step="nodes", n=self.N, types=len(self.type_names), s=round(time.time() - t0, 1), rss_gb=rss_gb())
+        self._attributes()
+        self._aux()
+        self._values()
+        for t in self.type_names:   # types with no readable column get one constant input
+            if t not in self.feat:
+                ix = np.where(self.ntype == self.type_names.index(t))[0]
+                self.feat[t] = (ix, np.ones((len(ix), 1), np.float32))
+        # row[i]: row of node i in its type's matrix; nodes of a type that its table does not cover point to an
+        # appended all-zero row.
+        self.row = np.zeros(self.N, np.int32)
+        for t, (ix, m) in list(self.feat.items()):
+            ti = self.type_names.index(t)
+            allix = np.where(self.ntype == ti)[0]
+            m = np.r_[m, np.zeros((1, m.shape[1]), np.float32)]
+            self.row[allix] = len(m) - 1
+            self.row[ix] = np.arange(len(ix), dtype=np.int32)
+            self.feat[t] = (ix, m)
+        if verbose:
+            log(step="features", s=round(time.time() - t0, 1), rss_gb=rss_gb(),
+                with_xy=int(np.isfinite(self.xy[:, 0]).sum()),
+                dims={t: int(m.shape[1]) for t, (_, m) in self.feat.items()})
+        self._edges(verbose)
+        self.in_dims = {t: int(m.shape[1]) + SHAPE_DIM for t, (_, m) in self.feat.items()}
+        if verbose:
+            log(step="loaded", s=round(time.time() - t0, 1), rss_gb=rss_gb(), keys=len(self.keys),
+                edges=int(sum(len(k["src"]) for k in self.keys.values())))
+
+    # ---------- geometry ----------
+    def _geom(self, idx, wkb_hex):
+        import shapely
+        from pyproj import Transformer
+        ok = pd.notna(wkb_hex)
+        idx, g = idx[ok], shapely.from_wkb(np.asarray(wkb_hex[ok], dtype=object))
+        c = shapely.centroid(g)
+        x, y = shapely.get_x(c), shapely.get_y(c)
+        if np.nanmax(np.abs(x)) <= 180:
+            x, y = Transformer.from_crs(4326, 3310, always_xy=True).transform(x, y)
+            g = shapely.transform(g, lambda a: np.c_[Transformer.from_crs(4326, 3310, always_xy=True).transform(a[:, 0], a[:, 1])])
+        self.xy[idx, 0], self.xy[idx, 1] = x, y
+        b = shapely.bounds(g)
+        w, h = b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]
+        th = np.arctan2(h, w)
+        s = self.shape
+        s[idx, 0] = slog(shapely.length(g)) / 8
+        s[idx, 1] = slog(shapely.area(g)) / 10
+        s[idx, 2], s[idx, 3] = np.sin(2 * th), np.cos(2 * th)
+        s[idx, 4] = slog(shapely.get_num_coordinates(g)) / 5
+        s[idx, 5] = (shapely.get_type_id(g) == 0).astype(np.float32)
+        s[idx, 6] = np.isin(shapely.get_type_id(g), [1, 5]).astype(np.float32)
+        s[idx, 7] = np.isin(shapely.get_type_id(g), [3, 6]).astype(np.float32)
+
+    # ---------- features ----------
+    def _table_matrix(self, df):
+        cols = []
+        for c in df.columns:
+            if c in TEXT_COLS or c in ("eid", "seg_eid", "node_eid") or c.endswith("_wkb_hex") or c.endswith("_date"):
+                continue
+            s = df[c]
+            if pd.api.types.is_bool_dtype(s.dtype):
+                cols.append(s.fillna(False).astype(bool).to_numpy(np.float32)[:, None])
+            elif pd.api.types.is_numeric_dtype(s.dtype):
+                v = s.astype("float64").to_numpy(np.float64, na_value=np.nan)
+                cols.append(np.c_[slog(v), np.isnan(v).astype(np.float32)])
+            else:
+                lv = s.dropna().unique()
+                if 0 < len(lv) <= MAX_CAT:
+                    cols.append(pd.get_dummies(pd.Categorical(s, categories=sorted(lv)), dummy_na=True).to_numpy(np.float32))
+        return np.concatenate(cols, 1) if cols else np.ones((len(df), 1), np.float32)
+
+    def _attributes(self):
+        A = os.path.join(self.folder, "attributes")
+        for t, tbl in ATTR_TABLE.items():
+            f = os.path.join(A, f"{tbl}.parquet")
+            if t not in self.type_names or not os.path.exists(f):
+                continue
+            df = pq.read_table(f).to_pandas()
+            if "eid" not in df.columns:
+                continue
+            ix = self.lookup[df.eid.to_numpy(np.int64)]
+            keep = ix >= 0
+            df, ix = df[keep], ix[keep]
+            geo = next((c for c in df.columns if c.endswith("_wkb_hex")), None)
+            if geo:
+                self._geom(ix, df[geo].to_numpy(object))
+            self.feat[t] = (ix, self._table_matrix(df.drop(columns=[geo] if geo else [])))
+        # Segment and node city attributes join their segment or node (extra columns appended).
+        for tbl, key, t in (("segment_city_attr", "seg_eid", "road_segment"), ("node_city_attr", "node_eid", "intersection_node")):
+            f = os.path.join(A, f"{tbl}.parquet")
+            if os.path.exists(f) and t in self.feat:
+                df = pq.read_table(f).to_pandas()
+                ix0, m0 = self.feat[t]
+                extra = self._table_matrix(df)
+                pos = pd.Series(np.arange(len(ix0)), index=ix0).reindex(self.lookup[df[key].to_numpy(np.int64)]).to_numpy()
+                add = np.zeros((len(ix0), extra.shape[1] + 1), np.float32)
+                ok = ~np.isnan(pos)
+                add[pos[ok].astype(int), :-1] = extra[ok]
+                add[pos[ok].astype(int), -1] = 1.0
+                self.feat[t] = (ix0, np.c_[m0, add])
+
+    def _aux(self):
+        df = pq.read_table(os.path.join(self.folder, "aux_entities.parquet"),
+                           columns=["eid", "kind", "props", "geom_wkb_hex"]).to_pandas()
+        ix = self.lookup[df.eid.to_numpy(np.int64)]
+        df = df[ix >= 0].assign(ix=ix[ix >= 0])
+        self._geom(df.ix.to_numpy(), df.geom_wkb_hex.to_numpy(object))
+        for t in np.unique(self.type_names_of(df.ix.to_numpy())):
+            sub = df[self.ntype[df.ix.to_numpy()] == self.type_names.index(t)]
+            if not t.startswith("aux/"):
+                continue
+            P = pd.DataFrame([json.loads(p) if isinstance(p, str) else {} for p in sub.props])
+            num = {}
+            for c in P.columns:
+                v = pd.to_numeric(P[c], errors="coerce")
+                if v.notna().mean() >= 0.5:
+                    num[c] = v
+            keys = sorted(num, key=lambda c: -num[c].notna().sum())[:MAX_PROP_KEYS]
+            m = np.concatenate([np.c_[slog(num[c].to_numpy(np.float64)), num[c].isna().to_numpy(np.float32)] for c in keys], 1) \
+                if keys else np.ones((len(sub), 1), np.float32)
+            self.feat[t] = (sub.ix.to_numpy(), m.astype(np.float32))
+
+    def type_names_of(self, ix):
+        return np.array(self.type_names, dtype=object)[self.ntype[ix]]
+
+    def _values(self):
+        V = os.path.join(self.folder, "values")
+        parts = [pq.read_table(os.path.join(V, f), columns=["eid", "feature_eid", "variable", "value"]).to_pandas()
+                 for f in sorted(os.listdir(V))]
+        df = pd.concat(parts, ignore_index=True)
+        ix = self.lookup[df.eid.to_numpy(np.int64)]
+        fe = df.feature_eid.fillna(-1).to_numpy(np.int64)
+        fx = np.where((fe >= 0) & (fe < len(self.lookup)), self.lookup[np.clip(fe, 0, len(self.lookup) - 1)], -1)
+        ok = (ix >= 0)
+        has = ok & (fx >= 0)
+        self.xy[ix[has]] = self.xy[fx[has]]
+        df = df[ok].assign(ix=ix[ok])
+        for t in np.unique(self.type_names_of(df.ix.to_numpy())):
+            sub = df[self.ntype[df.ix.to_numpy()] == self.type_names.index(t)]
+            if not t.startswith("value/"):
+                continue
+            var = pd.get_dummies(pd.Categorical(sub.variable), dummy_na=False).to_numpy(np.float32)
+            self.feat[t] = (sub.ix.to_numpy(), np.c_[slog(sub.value.to_numpy(np.float64)), var].astype(np.float32))
+
+    # ---------- edges ----------
+    def _add_key(self, name, s, d, v):
+        o = np.argsort(d, kind="stable")
+        s, d, v = s[o], d[o], v[o]
+        du, start = np.unique(d, return_index=True)
+        indptr = np.r_[start, len(d)].astype(np.int64)
+        self.keys[name] = {"dst": du.astype(np.int32), "indptr": indptr, "src": s.astype(np.int32),
+                           "val": v.astype(np.float32)}
+
+    def _edges(self, verbose):
+        self.keys = {}
+        E = os.path.join(self.folder, "edges")
+        files = sorted(os.listdir(E))
+        jobs = [(f[:-8], os.path.join(E, f), "subj", "obj", "value_m") for f in files]
+        jobs.append(("rel_074_uko_hasDistanceMeasurement", os.path.join(self.folder, "distances.parquet"), "subj", "target", "walk_m"))
+        for name, f, sc, oc, vc in jobs:
+            t = pq.read_table(f, columns=[sc, oc, vc])
+            s = self.lookup[t.column(sc).to_numpy()]
+            o = self.lookup[t.column(oc).to_numpy()]
+            v = np.nan_to_num(t.column(vc).to_numpy(zero_copy_only=False).astype(np.float32), nan=-1.0)
+            del t
+            if (s < 0).any() or (o < 0).any():
+                raise ValueError(f"{name}: endpoint outside the node table")
+            self._add_key(name + ":fwd", s, o, v)
+            self._add_key(name + ":rev", o, s, v)
+            if verbose and len(s) > 1_000_000:
+                log(step="edges", rel=name, n=len(s), rss_gb=rss_gb())
+        # Number of keys with at least one edge into each node (used to share the fan-out among relations).
+        self.nkeys = np.zeros(self.N, np.int16)
+        for k in self.keys.values():
+            self.nkeys[k["dst"]] += 1
+        self.key_names = sorted(self.keys)
