@@ -9,7 +9,7 @@ for i in $(seq 1 48); do
   [ "$n" = "0" ] && break; echo "waiting for $n spectra- machine(s) to finish"; sleep 300; done
 [ "$n" = "0" ] || { echo "another spectra- machine still exists; stop"; exit 1; }
 gcloud compute instances create spectra-osmgc-cpu --project=$PROJECT --zone=$ZONE \
-  --machine-type=c2d-standard-32 --image-project=ubuntu-os-cloud --image-family=ubuntu-2204-lts --boot-disk-size=200GB \
+  --machine-type=c2d-standard-32 --image-project=ubuntu-os-cloud --image-family=ubuntu-2404-lts-amd64 --boot-disk-size=200GB \
   --boot-disk-type=pd-ssd --service-account=$SA --scopes=cloud-platform --labels=purpose=spectra-osmgc-timing \
   --max-run-duration=4h --instance-termination-action=DELETE \
   --metadata=bucket=$BUCKET,commit=$COMMIT --metadata-from-file=startup-script="$(dirname "$0")/vm-osmgc-cpu.sh" || exit 1

@@ -14,9 +14,13 @@ for i in $(seq 1 54); do
 [ "$n" = "0" ] || { echo "another spectra- machine still exists; stop"; exit 1; }
 [ -n "$IMG" ] || { echo "no PyTorch deep learning image found; stop"; exit 1; }
 echo "image family: $IMG"
-# L4 cards can be out of stock in one zone (job 542: us-central1-a), so try each us-central1 zone in turn.
+# L4 cards can be out of stock (jobs 542 and 544: us-central1-a, -b, -c), so try every US zone with quota in turn.
 ok=""
-for z in us-central1-a us-central1-b us-central1-c us-central1-f; do
+# Zones that offer g2-standard-8 in US regions where the project has L4 quota (s518), us-central1 first.
+ZONES=$(gcloud compute machine-types list --filter="name=g2-standard-8" --format="value(zone)" \
+        | grep -E "^us-(central1|east1|east4|west1|west4)-" | sort | awk '/^us-central1/{print; next}{rest=rest" "$0} END{print rest}')
+echo "zones to try: $(echo $ZONES | tr '\n' ' ')"
+for z in $ZONES; do
   if gcloud compute instances create spectra-l4-timing --project=$PROJECT --zone=$z \
   --machine-type=g2-standard-8 --accelerator=type=nvidia-l4,count=1 --maintenance-policy=TERMINATE \
   --image-project=deeplearning-platform-release --image-family=$IMG --boot-disk-size=150GB \
@@ -26,7 +30,7 @@ for z in us-central1-a us-central1-b us-central1-c us-central1-f; do
   --metadata-from-file=startup-script="$(dirname "$0")/vm-l4-timing.sh"; then ok=$z; break; fi
   echo "no L4 capacity in $z; trying the next zone"
 done
-[ -n "$ok" ] || { echo "no L4 capacity in any us-central1 zone; stop"; exit 1; }
+[ -n "$ok" ] || { echo "no L4 capacity in any listed zone; stop"; exit 1; }
 ZONE=$ok
 echo "created"
 watch_and_delete spectra-l4-timing $BUCKET/results/l4-timing 190

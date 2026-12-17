@@ -1,4 +1,5 @@
 #!/bin/bash
+# Ubuntu 24.04 (Python 3.12): job 543 failed on Ubuntu 22.04 because torchgeo 0.7 needs Python 3.11 or later.
 # Startup script (the machine powers off when done; the Mac mini job deletes it) on spectra-osmgc-cpu.
 md() { curl -s -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/$1"; }
 BUCKET=$(md attributes/bucket); COMMIT=$(md attributes/commit); NAME=$(md name); ZONE=$(md zone | awk -F/ '{print $NF}')
