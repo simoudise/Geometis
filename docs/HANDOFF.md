@@ -42,6 +42,29 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 16, 2026, 17:35 Pacific (BUILD chat; plan step 2 STOP: export ready for the verification chat)
+
+- Evangelos kept the three unsettled place statistics (register v11; project, branch ontology-audit, Drive v11).
+- FREEZE of geometis and geometis_common started 2026-12-17 01:24:58 UTC (work/spectra/FREEZE-2026-12-17.txt on the
+  Mac mini). No load or ontology release touches either database until results are reported, without Evangelos's
+  approval and a fresh export and verification (register section 7, correction 7).
+- Job 526 stopped at its md5 check (the new export_graph.py had not reached the Mac mini); job 527, unchanged, ran
+  the full export, exit 0, about 4 minutes, peak memory 6.4 GB.
+- Export (export_graph.py commit 4b322bc), on the Mac mini in ~/geometis-data/spectra-export/2026-12-17/:
+  teacher/ (695 MB): 4,181,097 nodes, 63,735,610 edges in 91 relation files, 26,989,639 distance rows,
+    values comfort 2,520,705 / place_statistic 1,463 / weather 60,426, aux entities 1,054,059.
+  common/ (580 MB): 3,485,398 nodes, 55,369,839 edges in 71 relation files, 24,001,275 distance rows,
+    values comfort 2,460,835 / place_statistic 786 / weather 60,426, aux entities 419,073.
+  Manifests: work/spectra/export-manifest-{teacher,common}-2026-12-17.json; every Parquet file's SHA-256 in
+  work/spectra/export-sha256-2026-12-17.txt (212 lines). Each manifest records the database state at start and end
+  (unchanged) and an empty notes list. File row counts equal the manifest totals.
+- Export spec corrected (commit 7ca73e5; Drive "spectra-export-spec-2026-12-12 (corrected 2026-12-17 01.40
+  UTC).md"; the 2026-12-16 09.21 copy retitled SUPERSEDED): distance rows 26,989,639, curb policies mostly start in
+  2025 (19,839 removed by the time rule, 3,951 kept).
+- Next: the verification chat checks the export (register section 7, V1-V3, V6). Plan step 3, the timing run,
+  starts only after that check passes (correction 4).
+- Main queue: last job 527 (22 left). Status lane: last s500.
+
 ## State on December 16, 2026, 17:00 Pacific (BUILD chat; plan step 2 in progress: dry run done, one question open)
 
 - Export code: 07-gkg-builder/spectra/export_graph.py (commit ab1edd2). Read-only connection; one COPY per table;
