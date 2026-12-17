@@ -32,7 +32,16 @@ INTERNAL. Build chat. Plan step 3 started after the verification chat passed the
 **OSMGraphCLIP (correction 1).** The published checkpoint (osmgraphclip-ms-l40, code at commit 7c28143) runs without training. Two ways to use it were timed:
 
 - **Location encoder only** (the authors' README calls this the inference path: coordinates in, no OpenStreetMap data at query time): 20 s for all 110,696 road segments and intersections.
-- **Graph encoder with band features** (the full multiscale model, the use the December 10 note recommended): for each location, the authors' pipeline reads the OpenStreetMap features within 1 km and within bands of 2, 10 and 20 km from a local PostGIS copy of the Northern California extract (database `osm_norcal`, 11 GB, loaded in 4 minutes by job 531), encodes their text with a sentence encoder, and builds the graph. Job 536 measured 74 s of Mac mini time per location with 4 parallel workers (283 s per location per worker; 36 locations measured so far; the authors' text-encoding cache did not shorten it). For all 110,696 locations that is about **2,270 Mac mini hours (95 days)** for this step alone. Graph building and encoding are still being timed and come on top.
+- **Graph encoder with band features** (the full multiscale model; Evangelos chose this use on December 17, register version 13): for each location, the authors' pipeline reads the OpenStreetMap features within 1 km and within bands of 2, 10 and 20 km from a local PostGIS copy of the Northern California extract (database `osm_norcal`, 11 GB, loaded in 4 minutes by job 531), encodes their text with a sentence encoder, and builds the graph. Job 536 ran 100 sampled locations with 4 parallel workers on the Mac mini:
+
+| Stage | Time for 100 locations | Per location |
+|---|---|---|
+| Map data and band features | 7,521 s | 75 s |
+| Graph building | 1,527 s | 15 s |
+| Encoding with the checkpoint | 6 s | under 0.1 s |
+| Total | 9,054 s | 91 s |
+
+  Graph building failed for 12 of the 100 locations: the authors' shared text-encoding cache (an SQLite file) raised "bad parameter or other API misuse" errors when 4 workers used it at once. The cache did not shorten the map-data stage. The cloud test therefore runs without the cache. At 91 s per location, all 110,696 segments and intersections take about **2,800 Mac mini hours (about 115 days)**. Job 536 was stopped after this half (this chat, status job s509); the second half would have measured the same pipeline again.
 
 **Training-budget anchor.** San Francisco holds 93 two-km tiles with at least 16 entities (job s504). Test 2's training took one step per tile per epoch.
 
@@ -68,18 +77,17 @@ No rule fixes how long each run trains; the run plan (step 4) must. Three budget
 | One pass: every training entity is an anchor once | about 18,000 (2 years) |
 | Twenty passes (20 epochs, an epoch being every entity once) | about 307,000 |
 
-Add OSMGraphCLIP's graph encoder (about 2,270 hours if chosen) and the heads (about 160 hours).
+Add OSMGraphCLIP's graph encoder (about 2,800 hours) and the heads (about 160 hours).
 
 **The Mac mini cannot do this work.** Even the smallest budget takes about half a year of uninterrupted computing.
 
 ## 4. What is not measured
 
 - **Google Cloud speed.** Neither this workspace nor the Mac mini has Google Cloud credentials, so no cloud machine was timed. The project "geometis" has one L4 graphics card approved in us-central1. A g2-standard-8 machine (one L4, 8 processors, 32 GB) costs about $0.85 per hour on demand (Google Cloud price list, December 2026).
-- **OSMGraphCLIP graph building and encoding** after the data step: job 536 is still running.
 
 ## 5. Decisions for Evangelos
 
-1. **Machine.** The Mac mini is ruled out. Measuring the cloud needs a short paid test: run the same timing script on the approved L4 machine (about 2 hours, under $5), after Evangelos signs in to Google Cloud himself and the r2 Parquet files (1.3 GB of public data) go to a Cloud Storage bucket. The test gives the cloud cost for each budget in section 3.
-2. **OSMGraphCLIP.** Location encoder only (20 seconds) or the full graph encoder with bands (about 95 Mac mini days for its data step; a cloud machine with more processors would shorten it, not measured). Correction 1 keeps OSMGraphCLIP in either case; the choice is how it is used.
+1. **Machine.** DECIDED December 17 (register version 13): Google Cloud; setup in docs/google-cloud-setup-2026-12-17.md. The Mac mini is ruled out. Measuring the cloud needs a short paid test: run the same timing script on the approved L4 machine (about 2 hours, under $5), after Evangelos signs in to Google Cloud himself and the r2 Parquet files (1.3 GB of public data) go to a Cloud Storage bucket. The test gives the cloud cost for each budget in section 3.
+2. **OSMGraphCLIP.** DECIDED December 17 (register version 13): the full map-graph encoder with bands.
 
 The training budget (section 3) is a run-plan item for step 4, which the verification chat checks; the cloud test shows what each budget costs.

@@ -42,6 +42,20 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 17, 2026, 13:10 Pacific (BUILD chat; waiting for Evangelos's Google Cloud sign-in)
+
+- Job 536 warm half (100 locations, 4 workers, Mac mini): map data and bands 7,521 s, graph building 1,527 s (88
+  built, 12 failed on the authors' shared SQLite text-encoding cache), encoding 6 s; 91 s per location, about
+  2,800 Mac mini hours for all 110,696 locations. Stopped after the warm half by status job s509 (its own
+  processes only). docs/spectra-timing-2026-12-17.md section 1 updated; sections 5 marked DECIDED (register v13).
+- Cloud scripts prepared, not run: 07-gkg-builder/spectra/cloud/ (commit 5fb0146): 00-bucket-upload.sh (private
+  bucket gs://spectra-geometis-sf), 10-l4-timing.sh + vm-l4-timing.sh (g2-standard-8, max 3 h, self-delete),
+  20-osmgc-cpu.sh + vm-osmgc-cpu.sh (c2d-standard-32, max 4 h, self-delete, no text cache). osmgc_timing.py has
+  --no-cache.
+- Job 537 (gcloud-cli install) running at 13:05 Pacific. Next: Evangelos does the console steps and signs in on
+  the Mac mini; on "signed in" the build chat uploads and runs the two paid tests only.
+- Main queue: last job 537. Status lane: last s509.
+
 ## State on December 17, 2026, 11:45 Pacific (BUILD chat; step 3 decisions received, Google Cloud setup)
 
 - Evangelos decided (decision register version 13; project, branch ontology-audit 7436aea, Drive v13):
