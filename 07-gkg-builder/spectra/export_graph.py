@@ -18,8 +18,9 @@ Removal rules, applied in this order (an entity carries the first rule that remo
   incident     police, call, citation, 311 and camera counts (decisions of December 12 and 16)
   time         outcome window 2024-01-01 to 2025-12-31 (Q5): taxi flows (their period overlaps the window);
                weather values observed inside it (local date); work zones whose period overlaps it; countermeasures
-               installed inside it; curb policies whose start date (policyValidFrom) falls inside it, and the curb
-               rules whose every policy leaves; segment bikeway-class edges whose install date falls inside it.
+               installed inside it; DataSF curb policies whose start date (policyValidFrom) falls inside it, and the
+               curb rules whose every policy leaves (the SFMTA Digital Curb policies are exempt: their single
+               START_DATE, 2025-01-01, is a dataset snapshot date; Evangelos, December 17, register v12); segment bikeway-class edges whose install date falls inside it.
                City segment attributes dated inside the window (speed limit, pavement condition, bikeway classes)
                are set to null in the attribute file.
   common       (Common graph only; C1) data-source individuals of sources outside the common-source set
@@ -200,8 +201,10 @@ class Export:
                   "time", "work zones whose period overlaps the window")
         self.mark(self.aux_eids("a.kind = 'countermeasure' and " + in_window("a.props->>'installDate'")),
                   "time", "countermeasures installed inside the window")
-        self.mark(self.aux_eids("a.kind in ('curb_policy', 'dc_curb_policy') and " + in_window("a.props->>'policyValidFrom'")),
-                  "time", "curb policies whose start date falls inside the window")
+        # Digital Curb policies (kind dc_curb_policy) are exempt: all 19,834 carry the same START_DATE, 2025-01-01, with
+        # no end date, which Evangelos treats as a dataset snapshot date (December 17, register v12, decision 2).
+        self.mark(self.aux_eids("a.kind = 'curb_policy' and " + in_window("a.props->>'policyValidFrom'")),
+                  "time", "DataSF curb policies whose start date falls inside the window (Digital Curb exempt)")
         rid = self.rid_of("uko:hasCurbRule")
         if rid is not None:
             parents = {}
