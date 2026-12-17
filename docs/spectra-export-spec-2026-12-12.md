@@ -1,6 +1,6 @@
 # Teacher Model export specification (decision D0), December 12, 2026
 
-INTERNAL. Approved by Evangelos on December 12, 2026 (section 0). Exported December 17, 2026 by job 527 (07-gkg-builder/spectra/export_graph.py; manifests work/spectra/export-manifest-{teacher,common}-2026-12-17.json on the Mac mini). Two December 12 statements are corrected on December 17 (distance count; curb policy start years). Job 500 (read-only inventory, 18:44-18:45 UTC) supplied every count below; its output is work/spectra/inventory-2026-12-12.json on the Mac mini, and the code is 07-gkg-builder/spectra/export_inventory.py.
+INTERNAL. Approved by Evangelos on December 12, 2026 (section 0). Revised December 17, 2026 for Evangelos's decisions on the verification chat's export check (register version 12: Digital Curb policies exempt from the time rule, section 5; wording of relations 87, 111 and 120 and of Q1, Q2 and Q7). First exported December 17, 2026 by job 527 (07-gkg-builder/spectra/export_graph.py; manifests work/spectra/export-manifest-{teacher,common}-2026-12-17.json on the Mac mini). Two December 12 statements are corrected on December 17 (distance count; curb policy start years). Job 500 (read-only inventory, 18:44-18:45 UTC) supplied every count below; its output is work/spectra/inventory-2026-12-12.json on the Mac mini, and the code is 07-gkg-builder/spectra/export_inventory.py.
 
 ## 0. Decisions (Evangelos, December 12, 2026, 11:25 Pacific): APPROVED with these answers
 
@@ -23,7 +23,7 @@ The Teacher Model reads the San Francisco geofence (us-ca-san-francisco) of the 
 
 Four rules and two later decisions remove content. Evangelos made each of them:
 
-1. **Fingerprint rule** (Evangelos, December 12): the city fingerprint, the tract fingerprints, their factor values, the reference set and the fingerprint distances stay out. The City and the census tracts themselves stay in (question Q1 asks Evangelos to confirm this reading).
+1. **Fingerprint rule** (Evangelos, December 12): the city fingerprint, the tract fingerprints, their factor values, the reference set and the fingerprint distances stay out. The City and the census tracts themselves stay in (Q1, decided December 12).
 2. **Crash rule** (crash task): crash records (TIMS, NHTSA, DMV), every relation the catalogue marks crash-derived, the intersection risk profiles, the High Injury Network, the CPUC collision counts, and every edge that touches one of these entities. This is the rule of the existing view gkg.edge_for_crash_prediction.
 3. **Task rule** (D2, approved December 12): a task's data never enters any model. The approved task suite holds injury crashes, HPMS volume, held-back tract attributes (jobs, income, car ownership, mode share) observed transit running times and Bay Wheels flows (Q8, decided December 16). Values computed from task data leave with it (for example, jobs reachable, which the builder computed from LODES jobs).
 4. **Time rule** (next-tasks item 7): values dated inside the outcome window leave. The window is January 1, 2024 to December 31, 2025 (Q5, decided December 12). Section 5 lists every dated source.
@@ -100,7 +100,7 @@ These sources carry dates, so the time rule applies to them:
 | Work zones | start and end date per permit |
 | Countermeasures | install date (4,206 of 5,839 have one) |
 | City speed limits, pavement condition, bikeways | change date, survey date and install date per segment |
-| Curb policies | valid-from and valid-to dates (corrected December 17, 2026: most start in 2025, not 2026; the export removes 19,839 policies that start in 2024-2025 and keeps 3,951, of which 3,487 start in 2026, 164 are undated and about 300 start in 2003-2022; job 525) |
+| Curb policies | valid-from and valid-to dates. DataSF meter and regulation policies: the time rule applies to each policy's start date. SFMTA Digital Curb policies (19,834): EXEMPT. Every one carries the same START_DATE, 2025-01-01, with no end date, so Evangelos decided on December 17, 2026 (register version 12, decision 2) to treat that date as a dataset snapshot date, as Q7 does for dated snapshots; the policies and their curb rules enter whole. (The December 17 export, job 527, removed them under the rule as first written; the re-export keeps them.) |
 
 Since the decisions of December 12 and 16, the incident, 311 and camera counts and all trip flows leave whole, whatever their dates; the time rule still applies to the other rows.
 
@@ -112,7 +112,7 @@ These sources describe the city at one date and are kept whole by the rule of No
 - the ACS 2020-2024 tract tables;
 - the city inventories without dates (signals, curb ramps, seating).
 
-Q7 asks Evangelos to confirm that the rule extends to the sources after the timetables.
+Q7 (decided December 12) extends the rule to the sources after the timetables.
 
 Some inputs were placed in response to crashes: red-light camera locations, speed cameras and safety countermeasures. The decided rules remove them only when they are dated inside the window. The ones dated before the window stay. This is stated so that it is not hidden; next-tasks item 7 named them, but they are not a decided exclusion.
 
@@ -171,7 +171,7 @@ The questions answered on December 12 follow, as asked.
 |---|---|---|---|
 | reo:IncidentCount | 2,656,064 | reo:camera_count_redlight, reo:camera_count_speed, reo:cpuc_collision_count, reo:incident_count, reo:service_request_count | excluded: police, call, citation, 311 and camera counts enter no model (Evangelos, December 12 and 16, 2026); the 10,070 CPUC collision counts are crash-derived |
 | uko:ComfortObservation | 2,520,705 | comfort | enters |
-| mlo:Embedding | 552,861 | embedding | Q2 (AlphaEarth; proposed excluded) |
+| mlo:Embedding | 552,861 | embedding | excluded: AlphaEarth (Q2, decided December 12) |
 | tko:TripFlow | 424,303 | tko:trip_flow_baywheels, tko:trip_flow_taxi | excluded: taxi 218,353 by the time rule (their period overlaps 2024-2025); Bay Wheels 205,950 are a task (Q8) |
 | uko:CurbZone | 390,190 | uko:curb_zone, uko:dc_curb_zone | enters |
 | uko:StopTime | 385,120 | aux:stop_time | enters |
@@ -358,7 +358,7 @@ The questions answered on December 12 follow, as asked.
 | reo:RoadSurfaceCondition | 5 | reo_individual | enters |
 | uko:River | 4 | place | enters |
 | uko:BikewayClass | 4 | uko_individual | enters |
-| mlo:PoolingRule | 3 | mlo_individual | Q2 (AlphaEarth; proposed excluded) |
+| mlo:PoolingRule | 3 | mlo_individual | excluded: AlphaEarth (Q2, decided December 12) |
 | uko:Cemetery | 3 | place | enters |
 | uko:ValueDerivation | 2 | uko_individual | enters |
 | uko:TransitTimeVariable | 2 | uko_individual | enters |
@@ -371,7 +371,7 @@ The questions answered on December 12 follow, as asked.
 | uko:Arena | 1 | place | enters |
 | uko:VolumeMethod | 1 | uko_individual | enters |
 | uko:VolumeMode | 1 | uko_individual | enters |
-| mlo:EmbeddingModel | 1 | mlo_individual | Q2 (AlphaEarth; proposed excluded) |
+| mlo:EmbeddingModel | 1 | mlo_individual | excluded: AlphaEarth (Q2, decided December 12) |
 
 ## Appendix B. Relations
 
@@ -463,7 +463,7 @@ The questions answered on December 12 follow, as asked.
 | 84 | sosa:observedProperty | 2,835,666 | enters for every value that enters; follows its value |
 | 85 | uko:valueSource | 6,134,840 | enters for every value that enters; edges of crash records leave with the records |
 | 86 | sosa:usedProcedure | 5,496,579 | enters for every value that enters; follows its value |
-| 87 | uko:travelMode | 3,263 | enters, except mode-share values (a task) |
+| 87 | uko:travelMode | 3,263 | none enters: every edge links a task statistic (2,540 mode share, 723 jobs reachable; verification check of December 17) |
 | 88 | uko:fingerprintOf | 489 | excluded, because it joins fingerprint entities (Evangelos, Dec 12: fingerprint entities stay out of the Teacher Model) |
 | 89 | uko:usesReferenceSet | 488 | excluded, because it joins fingerprint entities (Evangelos, Dec 12: fingerprint entities stay out of the Teacher Model) |
 | 90 | uko:hasReferenceMember | 234 | excluded, because it joins fingerprint entities (Evangelos, Dec 12: fingerprint entities stay out of the Teacher Model) |
@@ -478,16 +478,16 @@ The questions answered on December 12 follow, as asked.
 | 99 | uko:volumeMode | 14,612 | excluded, because HPMS volume is a task in the approved suite (D2) and a task's data never enters any model; conflicts with v20 M7a, see Q4 |
 | 100 | uko:volumeMethod | 14,612 | excluded, because HPMS volume is a task in the approved suite (D2) and a task's data never enters any model; conflicts with v20 M7a, see Q4 |
 | 101 | uko:volumeSource | 14,612 | excluded, because HPMS volume is a task in the approved suite (D2) and a task's data never enters any model; conflicts with v20 M7a, see Q4 |
-| 102 | mlo:embeddingOf | 552,861 | decision Q2 (AlphaEarth is a comparison set; proposed: excluded) |
-| 103 | mlo:embeddingProducedBy | 552,861 | decision Q2 (AlphaEarth is a comparison set; proposed: excluded) |
-| 104 | mlo:poolingRule | 1,105,722 | decision Q2 (AlphaEarth is a comparison set; proposed: excluded) |
+| 102 | mlo:embeddingOf | 552,861 | excluded: AlphaEarth is a comparison set (Q2, decided December 12) |
+| 103 | mlo:embeddingProducedBy | 552,861 | excluded: AlphaEarth is a comparison set (Q2, decided December 12) |
+| 104 | mlo:poolingRule | 1,105,722 | excluded: AlphaEarth is a comparison set (Q2, decided December 12) |
 | 105 | reo:countCategory | 2,656,064 | excluded with every incident count (decisions of December 12 and 16, 2026) |
 | 106 | reo:countPlace | 2,656,064 | excluded with every incident count (decisions of December 12 and 16, 2026) |
 | 107 | reo:recordOrigin | 2,657,912 | excluded with every incident count and with the crash reports (decisions of December 12 and 16, 2026) |
 | 108 | reo:countDayOfWeek | 2,645,565 | excluded with every incident count (decisions of December 12 and 16, 2026) |
 | 109 | uko:curbZoneOnSegment | 390,190 | enters |
 | 110 | uko:curbColor | 0 | no San Francisco edges (no curb colors, by decision of Nov 30) |
-| 111 | uko:hasCurbPolicy | 664,789 | enters; policies whose start date falls inside the outcome window leave (time rule) |
+| 111 | uko:hasCurbPolicy | 664,789 | enters; DataSF policies whose start date falls inside the outcome window leave (time rule); SFMTA Digital Curb policies are exempt (section 5, December 17) |
 | 112 | uko:meterOnZone | 30,480 | enters |
 | 113 | uko:hasCurbRule | 46,000 | follows its policy |
 | 114 | uko:curbActivity | 12,979 | follows its rule |
@@ -496,7 +496,7 @@ The questions answered on December 12 follow, as asked.
 | 117 | uko:countermeasureType | 5,839 | enters; countermeasures installed inside the outcome window leave (time rule) |
 | 118 | uko:countermeasureOn | 8,110 | as 117 |
 | 119 | uko:hasControlType | 1,226 | enters |
-| 120 | uko:bikewayClass | 8,533 | enters |
+| 120 | uko:bikewayClass | 8,533 | enters; edges of segments whose bikeway install date falls inside the outcome window leave (time rule, section 5) |
 | 121 | uko:workZoneOn | 547,474 | enters; work zones dated inside the outcome window leave (time rule) |
 | 122 | reo:reportedInPlace | 1,658 | excluded, because it is crash-derived (crash rule for the crash task) |
 | 123 | reo:avOperator | 1,848 | excluded, because it is crash-derived (crash rule for the crash task) |
