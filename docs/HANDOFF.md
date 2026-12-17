@@ -42,6 +42,34 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 17, 2026, 06:50 Pacific (BUILD chat; plan step 2 STOP again: re-export ready for the verification chat)
+
+Evangelos's decisions on the verification chat's export check (docs/verification-export-check-2026-12-17.md;
+register version 12, branch ontology-audit 45e4faa): (1) rebuild the Common graph's missing value edges, an approved
+exception to the freeze; (2) Digital Curb policies exempt from the time rule (their single START_DATE 2025-01-01 is a
+dataset snapshot date); (3) export both graphs again; (4) stop for the verification chat; (5) spec wording; (6) ask
+for a new job range before 549.
+- s501 (cause): job 518's statedges reset observedProperty, usedProcedure and valueSource for every loader; the full
+  GKG has each relation once per comfort and weather value under the loader's own provenance. Cause and fix were
+  reported to Evangelos before the run.
+- Job 528 (approved load, geometis_common): deleted the 2,691,797 statedges-provenance valueSource edges of comfort
+  and weather values, reran weather edges and comfort edges (not statedges). Now every comfort (2,460,835) and weather
+  (230,962) value has observedProperty, usedProcedure, valueSource, valueDerivation and comfortValueOf or
+  hasFeatureOfInterest exactly once under its loader's provenance; no value lacks an edge, none is duplicated. Only
+  observedProperty and usedProcedure totals changed (786 -> 2,692,583 each). Recorded in FREEZE-2026-12-17.txt.
+- export_graph.py commit 4c85bdf: the time rule removes DataSF curb policies (kind curb_policy) only; Digital Curb
+  policies and their rules enter. Tested on the synthetic database. Export spec commit 9ecfd1c: section 5 curb row,
+  relations 87, 111, 120, Q1/Q2/Q7 wording.
+- Job 529, re-export into ~/geometis-data/spectra-export/2026-12-17-r2/ (the first export stays untouched):
+  teacher/ (700 MB): 4,210,701 nodes, 64,456,676 edges, 26,989,639 distance rows; curb policies kept 23,598 of 23,603
+    (5 DataSF policies started inside the window); time rule removed 434,218 entities (was 463,822).
+  common/ (602 MB): 3,485,398 nodes, 60,412,361 edges (55,369,839 + 5,042,522 restored value edges), 24,001,275
+    distance rows.
+  Manifests work/spectra/export-manifest-{teacher,common}-2026-12-17-r2.json; checksums
+  work/spectra/export-sha256-2026-12-17-r2.txt (212 lines); notes empty; databases unchanged during the export.
+- Next: the verification chat checks the r2 export. The timing run waits for that check (correction 4).
+- Main queue: last job 529 (20 left; new range requested from Evangelos). Status lane: last s501.
+
 ## State on December 16, 2026, 17:35 Pacific (BUILD chat; plan step 2 STOP: export ready for the verification chat)
 
 - Evangelos kept the three unsettled place statistics (register v11; project, branch ontology-audit, Drive v11).
