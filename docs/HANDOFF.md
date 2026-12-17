@@ -42,6 +42,20 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 17, 2026, 15:45 Pacific (BUILD chat; L4 test done, OpenStreetMap test running)
+
+- Job 543 failed (Ubuntu 22.04 has Python 3.10; torchgeo 0.7 needs 3.11+; machine ran about 17 min); job 544 found
+  no L4 capacity in us-central1 a, b, c (f has no g2 machines). Both reported to Evangelos before the reruns.
+  s518: L4 quota 1 in us-central1, us-east1, us-east4, us-west1, us-west4, us-east5, us-south1 (GPUS_ALL_REGIONS 1).
+- Job 545: L4 machine created in us-west1-b after 9 zones were out of stock; ran about 8 minutes; deleted.
+  Results ~/Geometis-mini/work/spectra/timing/l4-2026-12-17/ (torch 2.9.1+cu129): seconds per step, 3 layers:
+  Teacher 5.63 (train 4.86, sampling 0.49), Common 4.34, distillation 4.36, GraphSAGE 1.12 / 1.02; inference
+  1.02 s per 4,096 entities. Only 2.7 times faster than the Mac mini processor: the step is not bound by arithmetic.
+  Estimated L4 hours for all 1,030 runs: Test 2 budget about 1,700 (71 days on one card, about $1,450 on demand);
+  one pass about 7,100 (about $6,100); 20 passes about 119,000.
+- Running: job 546 (OSMGraphCLIP on c2d-standard-32, Ubuntu 24.04, us-central1-a). Main queue last 546.
+  Status lane last s521.
+
 ## State on December 17, 2026, 14:40 Pacific (BUILD chat; paid cloud tests running)
 
 - Evangelos finished the console steps and signed in on the Mac mini (gcloud-cli 596, job 537). s510: project
