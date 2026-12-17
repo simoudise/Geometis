@@ -57,7 +57,8 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
   Mac mini job deletes them (watch_and_delete); Google's hard limit stays (3 h L4, 4 h CPU). L4 test tries zones
   a, b, c, f. Code: gkg-full c2d51a2.
 - Running: job 543 (OSMGraphCLIP on c2d-standard-32, 32 workers, 200 locations, no text cache). Queued: job 544
-  (L4 timing). Main queue: last 544 (5 left: 545-549; ask Evangelos for a new range). Status lane: last s515.
+  (L4 timing). Main queue: last 544; then 545-549, then 550-599 (approved by Evangelos December 17, register version 14).
+  Status lane: last s515; then s516-s529, then s530-s579.
 
 ## State on December 17, 2026, 13:10 Pacific (BUILD chat; waiting for Evangelos's Google Cloud sign-in)
 
