@@ -67,8 +67,12 @@ for a new job range before 549.
     distance rows.
   Manifests work/spectra/export-manifest-{teacher,common}-2026-12-17-r2.json; checksums
   work/spectra/export-sha256-2026-12-17-r2.txt (212 lines); notes empty; databases unchanged during the export.
-- Next: the verification chat checks the r2 export. The timing run waits for that check (correction 4).
-- Main queue: last job 529 (20 left; new range requested from Evangelos). Status lane: last s501.
+- Next: the verification chat checks the r2 export (Evangelos informed it on December 17). The timing run waits for
+  that check (correction 4).
+- Main queue: last job 529; Evangelos assigned 530-549 for the next jobs (December 17). Status lane: last s501.
+- Project copies replaced on December 17: docs/spectra-export-spec-2026-12-12.md (commit 9ecfd1c version) and this
+  file. Drive SPECTRA: export spec "(revised 2026-12-17 14.55 UTC)" (id 1rB8lG8IlsEkH2dIwM9fl3F-zkqB4pit8); the
+  01.40 UTC copy is marked SUPERSEDED. HANDOFF has no Drive copy (over the 64 KB upload limit).
 
 ## State on December 16, 2026, 17:35 Pacific (BUILD chat; plan step 2 STOP: export ready for the verification chat)
 
