@@ -584,7 +584,7 @@ def step_lts():
           from gkg.osm_crosswalk x join gkg.entity e on e.geofence_id=x.geofence_id and e.urn=x.segment_urn
           join {W}.osm_way_tags w on w.way_id=x.osm_way_id where x.geofence_id='{G}' and x.layer='vehicular' group by e.eid""")
     if COMMON:
-        X(f"""alter table {W}.lanes add column bikeway text[];
+        X(f"""alter table {W}.lanes add column if not exists bikeway text[];
               update {W}.lanes l set bikeway=b.cls from (
                 select e.eid, array_agg(distinct m.cls) cls
                 from gkg.osm_crosswalk x join gkg.entity e on e.geofence_id=x.geofence_id and e.urn=x.segment_urn
