@@ -42,6 +42,37 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 16, 2026, 16:05 Pacific (BUILD chat; plan step 1 STOP: report sent, two questions)
+
+Step 1 is built in database geometis_common (build plan docs/common-graph-build-plan-2026-12-16.md, section 5 holds
+the per-source results). What each adapter produced (San Francisco geofence):
+- Overture 2026-10-21.0: 61,175 road segments, 49,521 intersections, 72,482 pedestrian edges, 60,202 pedestrian
+  nodes, 21,556 access points, 1,658 rail pieces, 190,638 buildings, 78,789 places (all identical to the full GKG).
+- TIGER/Census and ACS (non-task): 261 tracts, 6,528 blocks, 14 cities, 5 counties; population, households and land
+  area per tract (262 values each; the full GKG holds 6,185 tract statistics).
+- GTFS on Wednesday 2026-12-09: 16 feeds, 17 agencies, 161 routes, 3,818 stops, 12,519 trips, 375,695 stop times,
+  3,786 walksheds (full GKG, 2024 timetables: 3,849 stops, 385,120 stop times).
+- GHCNh: identical to the full GKG (SFO through 2026-12-05; Fort Point's source record ends 2026-03-26).
+- Lidar (3DEP 2023 point cloud): ground model, 1,113 tiles, agrees with the USGS 1 m DEM to 0.043 m mean absolute
+  difference; surface model shared with the full GKG. Canopy v6 (meters). BTS noise. OSM tags for lighting, seating,
+  entrances, lanes and cycleways.
+- Comfort observations: 2,460,835 (full GKG 2,520,705; the difference is the DataSF sidewalk widths and curb ramps).
+- Speed: posted only. Core segments with a speed 12,537 of 49,387 (full GKG 37,252); with traffic stress 6,827 (full
+  GKG 25,127). Missing speed explains most of the gap (s497).
+- Labels only, removed at export (C1): 39,669 TIMS crashes and their relations, 4,158 intersection risk profiles.
+Category presence (jobs 521, 522; ~/Geometis-mini/work/spectra/common/category-presence-2026-12-16.json): of San
+Francisco's values, these are missing in at least one graded city: place basic categories 56 of 260 (726 of 75,134
+places), building classes 28 of 58 (783 of 162,863 buildings), segment classes 3 of 17 (289 of 53,880 segments, 269
+of them trunk roads, which Sacramento, Fresno and Riverside lack inside city limits), road surface "metal" (47), OSM
+highway values 19 of 47 (837 ways), and smaller OSM tag sets. GHCNh: every variable present in all eight except
+present weather at the Fresno station chosen (Chandler downtown airport, the nearest with a 2025 file).
+Jobs 519-522: 519 and 520 failed (query column names), 521's weather part used stations without 2025 files; each
+cause and fix was reported to Evangelos before the rerun.
+Questions put to Evangelos (register section 1): (1) the class-median speed fallback; (2) whether the category cut
+relabels values (the item stays, the missing value is dropped or replaced by a coarser level present in all eight)
+or removes items. Nothing is cut until he answers; the export (step 2) waits for both answers.
+Main queue: last job 522 (27 numbers left). Status lane: last s497.
+
 ## State on December 16, 2026, 14:30 Pacific (BUILD chat; plan step 1 near its stop)
 
 - Decision register version 6 (branch ontology-audit eea2d02; project copy; Drive SPECTRA "GeoMetis decision register v6

@@ -52,3 +52,9 @@ C2 (masking at the weakest city's missing rate) acts at training time, not in th
 ## 5. What the step 1 report records, per source
 
 Entity and edge counts per source and per relation, compared with the full GKG. Also attribute missing rates, and anything an adapter could not do as the rules say.
+
+## 5. Results of the build (December 16, 2026)
+
+The per-source counts, the category-presence results and the two open questions are in docs/HANDOFF.md, entry
+"December 16, 2026, 16:05 Pacific". Jobs 509-522 built the graph; the logs are in jobs/logs on the Mac mini. The
+category cut is not applied yet: Evangelos decides whether it relabels values or removes items (register section 1).
