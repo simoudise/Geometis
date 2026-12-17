@@ -42,6 +42,24 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 16, 2026, 16:30 Pacific (BUILD chat; plan step 1 CLOSED; step 2 export next)
+
+Evangelos's decisions (register versions 9 and 10, project copy, branch ontology-audit 02bb6a3, Drive SPECTRA v10):
+class-median speed fallback approved; the category cut uses the "source can express the category" reading (no
+Overture or OSM value cut, no road class merged; two independent reviewers proposed and checked it); statutory
+default speeds enter as one adapter with a table of state defaults (San Francisco: California's rule).
+- Job 523 loaded class-median speeds; job 524 reran stage 5 keeping all three sources. Core segments now match the
+  full GKG exactly by speed source (posted 12,537; class median 6,771; statutory 17,944; none 12,135). Traffic stress:
+  25,348 core segments in the common graph, 25,127 in the full GKG (the common graph uses OSM cycleway tags, the full
+  GKG uses SFMTA bikeway classes).
+- Category cut: nothing to cut. The only variable missing anywhere was present weather at the Fresno station the
+  script chose (Chandler); Fresno Yosemite International (USW00093193) reports it in 2025 (s498: 784 MW1 values).
+- To record in the test plan's change log before any held-out result is read: the reading, Overture 2026-10-21.0,
+  TIGER 2024 place polygons, category-presence-2026-12-16.json (jobs 521-522, s498).
+- Comfort.py on the Mac mini is commit of job 523 (md5 789fe618...); main queue last job 524 (25 left); status s498.
+- Next: plan step 2, the export of the Teacher (geometis) and Common (geometis_common) graphs per the export spec
+  with register section 7 corrections. The freeze of both databases starts with the export.
+
 ## State on December 16, 2026, 16:05 Pacific (BUILD chat; plan step 1 STOP: report sent, two questions)
 
 Step 1 is built in database geometis_common (build plan docs/common-graph-build-plan-2026-12-16.md, section 5 holds
