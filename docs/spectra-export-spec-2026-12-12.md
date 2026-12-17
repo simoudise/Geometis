@@ -1,6 +1,6 @@
 # Teacher Model export specification (decision D0), December 12, 2026
 
-INTERNAL. Approved by Evangelos on December 12, 2026 (section 0). No export code has run yet. Job 500 (read-only inventory, 18:44-18:45 UTC) supplied every count below; its output is work/spectra/inventory-2026-12-12.json on the Mac mini, and the code is 07-gkg-builder/spectra/export_inventory.py.
+INTERNAL. Approved by Evangelos on December 12, 2026 (section 0). Exported December 17, 2026 by job 527 (07-gkg-builder/spectra/export_graph.py; manifests work/spectra/export-manifest-{teacher,common}-2026-12-17.json on the Mac mini). Two December 12 statements are corrected on December 17 (distance count; curb policy start years). Job 500 (read-only inventory, 18:44-18:45 UTC) supplied every count below; its output is work/spectra/inventory-2026-12-12.json on the Mac mini, and the code is 07-gkg-builder/spectra/export_inventory.py.
 
 ## 0. Decisions (Evangelos, December 12, 2026, 11:25 Pacific): APPROVED with these answers
 
@@ -19,7 +19,7 @@ Consequences of the window for the dated sources (corrected December 15): police
 
 ## 1. What the Teacher Model reads
 
-The Teacher Model reads the San Francisco geofence (us-ca-san-francisco) of the GKG: 8,241,147 entities in 203 classes, 86,381,732 edges in 134 relations with data, and 27,011,639 distance measurements (relation 74, kept in their own table). The Contra Costa rows in the same database are not part of the San Francisco GKG, and this specification does not list them.
+The Teacher Model reads the San Francisco geofence (us-ca-san-francisco) of the GKG: 8,241,147 entities in 203 classes, 86,381,732 edges in 134 relations with data, and 26,989,639 distance measurements (relation 74, kept in their own table). The Contra Costa rows in the same database are not part of the San Francisco GKG, and this specification does not list them.
 
 Four rules and two later decisions remove content. Evangelos made each of them:
 
@@ -40,7 +40,7 @@ Two kinds of content are present but not read by the Teacher Model, because of d
 
 | | Entities | Edges (incl. distances) |
 |---|---|---|
-| San Francisco GKG | 8,241,147 | 113,393,371 |
+| San Francisco GKG | 8,241,147 | 113,371,371 |
 | Removed by the crash and fingerprint rules | 90,706 | about 626,000 (576,376 plus about 50,000 edges of the CPUC counts) |
 | Removed by the task rule (HPMS, running times, task tract variables) | 100,713 | about 497,000 |
 | AlphaEarth (excluded, Q2) | 552,865 | 2,211,444 |
@@ -69,7 +69,7 @@ Appendix A lists all 203 classes with their counts, sources and marks. In summar
 Appendix B lists all 138 relations with their San Francisco edge counts and marks. In summary:
 
 - **76 relations enter whole.** The largest are uko:near (33,274,567 edges), uko:hasTransitAccess (5,669,979), uko:nearTransitStop (3,071,070), uko:sharesBuildingWith (1,396,967) and uko:hasDataSource (1,012,385).
-- **Relation 74, distance measurements, enters:** 27,011,639 rows from places, stops and intersections to landmarks and districts within 2 km, each with straight and walking meters.
+- **Relation 74, distance measurements, enters:** 26,989,639 rows (corrected December 17, 2026: the December 12 text said 27,011,639, an addition error; the breakdown in appendix B sums to 26,989,639, and job 525 counted 26,989,639) from places, stops and intersections to landmarks and districts within 2 km, each with straight and walking meters.
 - **16 relations enter in part.** They follow the values they describe (hasDataSource, hasPlaceStatistic, observedProperty, valueSource, usedProcedure, travelMode, valueDerivation), or the time rule removes their 2024-2025 values (curb policies and rules, countermeasures, work zones, weather).
 - **14 crash-derived relations leave** (64-66, 75-82, 96, 122, 123).
 - **8 fingerprint relations leave** (88-95).
@@ -100,7 +100,7 @@ These sources carry dates, so the time rule applies to them:
 | Work zones | start and end date per permit |
 | Countermeasures | install date (4,206 of 5,839 have one) |
 | City speed limits, pavement condition, bikeways | change date, survey date and install date per segment |
-| Curb policies | valid-from and valid-to dates (most start in 2026) |
+| Curb policies | valid-from and valid-to dates (corrected December 17, 2026: most start in 2025, not 2026; the export removes 19,839 policies that start in 2024-2025 and keeps 3,951, of which 3,487 start in 2026, 164 are undated and about 300 start in 2003-2022; job 525) |
 
 Since the decisions of December 12 and 16, the incident, 311 and camera counts and all trip flows leave whole, whatever their dates; the time rule still applies to the other rows.
 
@@ -450,7 +450,7 @@ The questions answered on December 12 follow, as asked.
 | 71 | uko:hasTruckParkingFacility | 0 | no San Francisco edges (no truck parking facility in the geofence) |
 | 72 | uko:derivedFrom | 0 | no San Francisco edges (no URN lineage rows in San Francisco) |
 | 73 | uko:hasDataSource | 1,012,385 | enters, except edges from crash records (crash rule) and from fingerprint entities |
-| 74 | uko:hasDistanceMeasurement | 27,011,639 | enters (stored in gkg.distance_measurement: 24,005,926 to points and 2,983,713 to boundaries, each with straight and walking meters) |
+| 74 | uko:hasDistanceMeasurement | 26,989,639 | enters (stored in gkg.distance_measurement: 24,005,926 to points and 2,983,713 to boundaries, each with straight and walking meters) |
 | 75 | reo:atIntersectionNode | 20,294 | excluded, because it is crash-derived (crash rule for the crash task) |
 | 76 | reo:hasCollisionCausationFactor | 16,999 | excluded, because it is crash-derived (crash rule for the crash task) |
 | 77 | reo:incidentCollisionType | 38,772 | excluded, because it is crash-derived (crash rule for the crash task) |
