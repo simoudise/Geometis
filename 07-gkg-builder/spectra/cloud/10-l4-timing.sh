@@ -3,7 +3,7 @@
 set -u; . "$(dirname "$0")/common.sh"; need_login
 COMMIT=${1:?code commit}
 IMG=$(gcloud compute images list --project=deeplearning-platform-release --no-standard-images \
-      --filter="family~^pytorch-.*cu12.*ubuntu-2204 AND status=READY" --sort-by=~creationTimestamp --limit=1 --format="value(family)")
+      --filter="family~^pytorch AND family~cu12 AND status=READY" --sort-by=~creationTimestamp --limit=1 --format="value(family)")
 [ -n "$IMG" ] || { echo "no PyTorch deep learning image found; stop"; exit 1; }
 echo "image family: $IMG"
 gcloud compute instances create spectra-l4-timing --project=$PROJECT --zone=$ZONE \

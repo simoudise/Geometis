@@ -2,6 +2,12 @@
 # Paid test 2: OSMGraphCLIP map-graph pipeline on a 32-processor machine, 200 locations, 32 workers.
 set -u; . "$(dirname "$0")/common.sh"; need_login
 COMMIT=${1:?code commit}
+# The project may run 32 processors at a time in all regions (CPUS_ALL_REGIONS = 32, job s510), so this machine
+# waits until no other spectra- machine exists (at most 4 hours).
+for i in $(seq 1 48); do
+  n=$(gcloud compute instances list --filter="name~^spectra-" --format="value(name)" | wc -l | tr -d ' ')
+  [ "$n" = "0" ] && break; echo "waiting for $n spectra- machine(s) to finish"; sleep 300; done
+[ "$n" = "0" ] || { echo "another spectra- machine still exists; stop"; exit 1; }
 gcloud compute instances create spectra-osmgc-cpu --project=$PROJECT --zone=$ZONE \
   --machine-type=c2d-standard-32 --image-project=ubuntu-os-cloud --image-family=ubuntu-2204-lts --boot-disk-size=200GB \
   --boot-disk-type=pd-ssd --scopes=cloud-platform --labels=purpose=spectra-osmgc-timing \
