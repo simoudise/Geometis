@@ -42,6 +42,30 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 16, 2026, 17:00 Pacific (BUILD chat; plan step 2 in progress: dry run done, one question open)
+
+- Export code: 07-gkg-builder/spectra/export_graph.py (commit ab1edd2). Read-only connection; one COPY per table;
+  Parquet per relation, per value kind and per attribute table; manifest with per-rule counts and SHA-256. Tested end
+  to end on a synthetic PostgreSQL database in the cloud workspace (every rule checked by hand).
+- Job 525, dry run (counts only), both graphs, about 2 minutes each, exit 0. Manifests:
+  work/spectra/export-dry-{teacher,common}-2026-12-17.json on the Mac mini.
+  Teacher: 8,241,147 -> 4,181,097 entities (fingerprint 33,043; crash 57,663; task 306,663; AlphaEarth 552,865;
+  incident 2,645,994; time 463,822); edges 86,381,732 -> 63,735,610; distances 26,989,639 kept whole.
+  Common: 3,699,787 -> 3,485,398 entities (crash 43,827 = TIMS and risk profiles; time 170,536 weather values;
+  fingerprint 23 factor individuals; common 3 data sources: TIMS, HPMS, LODES); edges 56,242,623 -> 55,369,839;
+  distances 24,001,275 kept.
+- Spec arithmetic error found: the San Francisco distance rows are 26,989,639 (24,005,926 + 2,983,713, the spec's
+  own breakdown), not 27,011,639. s500 confirmed no distance row leaves San Francisco. The spec gets corrected at the
+  step 2 stop.
+- Finding for Evangelos (fact, not a rule change): 19,835 of the curb policies start in 2025, so the time rule
+  removes them; 3,951 curb policies remain (3,487 starting 2026, 164 undated, about 300 from 2003-2022), with 30,531
+  of 664,789 hasCurbPolicy edges. Correction 5's check passes (curb regulations outside the window remain), but H1
+  rests on far fewer policies than the spec's "most start in 2026" implied.
+- Question open (asked 00:50 UTC): keep or remove three place statistics the spec does not settle (workers 16+,
+  median noon meter rate, metered curb share). The full export waits for the answer; the freeze of both databases
+  starts with it.
+- Main queue: last job 525 (24 left). Status lane: last s500.
+
 ## State on December 16, 2026, 16:30 Pacific (BUILD chat; plan step 1 CLOSED; step 2 export next)
 
 Evangelos's decisions (register versions 9 and 10, project copy, branch ontology-audit 02bb6a3, Drive SPECTRA v10):
