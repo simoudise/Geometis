@@ -42,6 +42,28 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 17, 2026, 11:20 Pacific (BUILD chat; plan step 3 STOP: timing done, machine decision is Evangelos's)
+
+- Verification chat passed the r2 export (docs/verification-export-check-r2-2026-12-17.md). Evangelos started step 3.
+  Every job read 2026-12-17-r2 only, after checking all 212 files against the r2 checksum list.
+- Code (branch gkg-full, 07-gkg-builder/spectra/train/): gkgraph.py (loads a whole export: 52 node types, 184
+  relation keys for the Teacher), sampler_model.py (typed neighbor sampler sharing a fan-out of 15/10/5 among the
+  relations reaching each node; SPECTRA encoder with per-relation gating; layer-wise trimming), timing.py,
+  osmgc_timing.py, estimate.py. Results and decisions: docs/spectra-timing-2026-12-17.md.
+- Jobs: 530 (untrimmed encoder, 26.8 s/Teacher step), 533 (trimmed: Teacher 15.1 s, Common 11.3 s per step, CPU;
+  MPS slower; peak memory 12-17 GB), s504 (93 tiles of 2 km), 531 (osm2pgsql 2.3.1; NEW database osm_norcal,
+  Northern California OSM, 11 GB, loaded in 229 s; ~/osmgc-venv; authors' repo at
+  ~/geometis-data/osmgraphclip, commit 7c28143), 532 and 534 failed (torch 2.16 lacks torch.jit.script; then a
+  mixed-version environment); causes and fixes reported to Evangelos before each rerun. 535 built ~/osmgc-venv-t28
+  (torch 2.8.0, torch_geometric 2.6.1) and timed the location encoder (20 s for 110,696 locations); this chat
+  stopped 535 (s506-s508, its own processes only) to rerun the sample with the SBERT cache: job 536, still running
+  at 11:20 Pacific (283 s per location per worker, 74 s per location with 4 workers).
+- Estimate: 1,030 trained runs. Mac mini: about 4,100-4,500 h at Test 2's budget, about 18,000 h at one pass per
+  run, about 307,000 h at 20 passes; OSMGraphCLIP graph encoder about 2,270 h for its data step. Mac mini ruled out.
+- Waiting on Evangelos: (1) machine: a short paid L4 test on Google Cloud (he signs in; r2 Parquet to a bucket);
+  (2) OSMGraphCLIP location encoder only or full graph encoder with bands. Training budget is a step-4 run-plan item.
+- Main queue: last job 536 (range 530-549). Status lane: last s508.
+
 ## State on December 17, 2026, 06:50 Pacific (BUILD chat; plan step 2 STOP again: re-export ready for the verification chat)
 
 Evangelos's decisions on the verification chat's export check (docs/verification-export-check-2026-12-17.md;

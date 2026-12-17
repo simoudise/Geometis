@@ -78,6 +78,8 @@ def spectra_step(G, enc, opt, trees, rng, device, L, distill=False, teacher_dim=
     opt.zero_grad(); loss.backward(); opt.step()
     if device.type == "mps":
         torch.mps.synchronize()
+    elif device.type == "cuda":
+        torch.cuda.synchronize()
     t3 = time.time()
     nedges = sum(len(s) for per in B.hop_edges for (s, _, _) in per.values())
     return {"sample_s": t1 - t0, "batch_s": t2 - t1, "train_s": t3 - t2, "total_s": t3 - t0,
@@ -114,6 +116,8 @@ def sage_step(G, enc, opt, rng, device, L):
     opt.zero_grad(); loss.backward(); opt.step()
     if device.type == "mps":
         torch.mps.synchronize()
+    elif device.type == "cuda":
+        torch.cuda.synchronize()
     t3 = time.time()
     nedges = sum(len(s) for per in B.hop_edges for (s, _, _) in per.values())
     return {"sample_s": t1 - t0, "batch_s": t2 - t1, "train_s": t3 - t2, "total_s": t3 - t0,
@@ -197,7 +201,7 @@ def main():
              "edges_directed": int(sum(len(k["src"]) for k in G.keys.values())), "keys": len(G.key_names),
              "types": len(G.type_names), "with_xy": int(np.isfinite(G.xy[:, 0]).sum()), "runs": {}}
         for dname in a.devices.split(","):
-            if dname == "mps" and not torch.backends.mps.is_available():
+            if (dname == "mps" and not torch.backends.mps.is_available()) or (dname == "cuda" and not torch.cuda.is_available()):
                 continue
             dev = torch.device(dname)
             confs = [("spectra_L3", 3, "spectra"), ("spectra_L2", 2, "spectra"), ("merged_sage_L3", 3, "sage"), ("infer_L3", 3, "infer")]
