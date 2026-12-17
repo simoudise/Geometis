@@ -42,6 +42,23 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 17, 2026, 14:40 Pacific (BUILD chat; paid cloud tests running)
+
+- Evangelos finished the console steps and signed in on the Mac mini (gcloud-cli 596, job 537). s510: project
+  geometis, billing on, Compute Engine and Cloud Storage on; us-central1 quotas CPUS 200, C2D_CPUS 100, L4 1;
+  CPUS_ALL_REGIONS 32, so test machines run one at a time.
+- Job 538 uploaded 217 objects (1.84 GB) to the private bucket gs://spectra-geometis-sf: r2 export, its checksum
+  list, norcal.osm.pbf, code archive edff696 (spectra/train and spectra/cloud).
+- Failures, each reported to Evangelos before the rerun: 539 (image-family filter refused; no machine); 540
+  (default compute identity has no permissions; idle machine deleted after about 6 minutes by s513/s514; job 541
+  stopped before it created anything); 542 (no L4 capacity in us-central1-a; it created the identity
+  spectra-runner with roles/storage.objectAdmin on the bucket only, no key).
+- Cloud scripts now: machines run as spectra-runner, write results/<test>/DONE to the bucket and power off; the
+  Mac mini job deletes them (watch_and_delete); Google's hard limit stays (3 h L4, 4 h CPU). L4 test tries zones
+  a, b, c, f. Code: gkg-full c2d51a2.
+- Running: job 543 (OSMGraphCLIP on c2d-standard-32, 32 workers, 200 locations, no text cache). Queued: job 544
+  (L4 timing). Main queue: last 544 (5 left: 545-549; ask Evangelos for a new range). Status lane: last s515.
+
 ## State on December 17, 2026, 13:10 Pacific (BUILD chat; waiting for Evangelos's Google Cloud sign-in)
 
 - Job 536 warm half (100 locations, 4 workers, Mac mini): map data and bands 7,521 s, graph building 1,527 s (88
