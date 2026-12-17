@@ -45,6 +45,8 @@ def main():
     ap.add_argument("--postgis-url", default="postgresql:///osm_norcal")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--bbox-size", type=float, default=1000)
+    ap.add_argument("--no-cache", action="store_true",
+                    help="do not pass --embedding-cache-path (job 536: the shared SQLite cache raised errors with 4 workers)")
     a = ap.parse_args()
     sys.path.insert(0, a.repo)
     import torch
@@ -87,12 +89,12 @@ def main():
         r = subprocess.run([py, os.path.join(a.repo, "create_multiscale_dataset.py"), "--output-dir", d, "--locations-file", loc,
                             "--band-radii", "2000", "10000", "20000", "--bbox-size", str(a.bbox_size), "--backend", "postgis",
                             "--postgis-url", a.postgis_url, "--workers", str(a.workers), "--no-resume",
-                            "--embedding-cache-path", cache], env=env, cwd=a.repo)
+                            ] + ([] if a.no_cache else ["--embedding-cache-path", cache]), env=env, cwd=a.repo)
         h["dataset_s"] = time.time() - t0; h["dataset_rc"] = r.returncode
         t0 = time.time()
         r = subprocess.run([py, os.path.join(a.repo, "create_graphs.py"), "--output-dir", d, "--tagw-path",
                             os.path.join(a.repo, "data", "all_tags30_frequency1.json"), "--embedding-backend", "sbert",
-                            "--workers", str(a.workers), "--no-resume", "--embedding-cache-path", cache], env=env, cwd=a.repo)
+                            "--workers", str(a.workers), "--no-resume"] + ([] if a.no_cache else ["--embedding-cache-path", cache]), env=env, cwd=a.repo)
         h["graphs_s"] = time.time() - t0; h["graphs_rc"] = r.returncode
         from osmgraphclip.data.multiscale_dataset import MultiscaleOsmDataset, _collate_multiscale
         ds = MultiscaleOsmDataset(d, mode="both", resolution_mode="finest")
