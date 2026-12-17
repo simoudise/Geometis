@@ -68,40 +68,50 @@ def main():
         res["location_encoder_all_s"] = time.time() - t0
     log(location_encoder=res["location_encoder_all_s"], n=len(P))
 
-    # 2. Graph encoder with bands, on a sample.
+    # 2. Graph encoder with bands, on a sample, in two halves that share the authors' SBERT embedding cache
+    # (--embedding-cache-path, which their documentation provides for large builds). The first half warms the cache;
+    # the second half measures the steady per-location time used for the full count.
     rng = np.random.default_rng(0)
     S = P.iloc[rng.choice(len(P), size=min(a.sample, len(P)), replace=False)]
-    os.makedirs(a.outdir, exist_ok=True)
-    loc = os.path.join(a.outdir, "locations.csv")
-    S[["lat", "lon"]].to_csv(loc, index=False)
     env = dict(os.environ, PYTHONPATH=a.repo)
     py = sys.executable
-    t0 = time.time()
-    r = subprocess.run([py, os.path.join(a.repo, "create_multiscale_dataset.py"), "--output-dir", a.outdir, "--locations-file", loc,
-                        "--band-radii", "2000", "10000", "20000", "--bbox-size", str(a.bbox_size), "--backend", "postgis",
-                        "--postgis-url", a.postgis_url, "--workers", str(a.workers), "--no-resume"], env=env, cwd=a.repo)
-    res["dataset_s"] = time.time() - t0; res["dataset_rc"] = r.returncode
-    log(dataset_s=res["dataset_s"], rc=r.returncode)
-    t0 = time.time()
-    r = subprocess.run([py, os.path.join(a.repo, "create_graphs.py"), "--output-dir", a.outdir, "--tagw-path",
-                        os.path.join(a.repo, "data", "all_tags30_frequency1.json"), "--embedding-backend", "sbert",
-                        "--workers", str(a.workers), "--no-resume"], env=env, cwd=a.repo)
-    res["graphs_s"] = time.time() - t0; res["graphs_rc"] = r.returncode
-    log(graphs_s=res["graphs_s"], rc=r.returncode)
-    from osmgraphclip.data.multiscale_dataset import MultiscaleOsmDataset, _collate_multiscale
-    ds = MultiscaleOsmDataset(a.outdir, mode="both", resolution_mode="finest")
-    res["sample_built"] = len(ds)
-    t0 = time.time()
-    with torch.no_grad():
-        for i in range(0, len(ds), 64):
-            b = _collate_multiscale([ds[j] for j in range(i, min(i + 64, len(ds)))])
-            model.encode_graph_and_bands(b["osm"], b.get("bands"))
-    res["encode_s"] = time.time() - t0
-    n = max(res["sample_built"], 1)
-    res["per_location_s"] = (res["dataset_s"] + res["graphs_s"] + res["encode_s"]) / n
+    cache = os.path.join(a.outdir, "sbert-cache.sqlite")
+    os.makedirs(a.outdir, exist_ok=True)
+    halves = {}
+    for half, part in (("warm", S.iloc[: len(S) // 2]), ("timed", S.iloc[len(S) // 2:])):
+        d = os.path.join(a.outdir, half); os.makedirs(d, exist_ok=True)
+        loc = os.path.join(d, "locations.csv")
+        part[["lat", "lon"]].to_csv(loc, index=False)
+        h = {"n": len(part)}
+        t0 = time.time()
+        r = subprocess.run([py, os.path.join(a.repo, "create_multiscale_dataset.py"), "--output-dir", d, "--locations-file", loc,
+                            "--band-radii", "2000", "10000", "20000", "--bbox-size", str(a.bbox_size), "--backend", "postgis",
+                            "--postgis-url", a.postgis_url, "--workers", str(a.workers), "--no-resume",
+                            "--embedding-cache-path", cache], env=env, cwd=a.repo)
+        h["dataset_s"] = time.time() - t0; h["dataset_rc"] = r.returncode
+        t0 = time.time()
+        r = subprocess.run([py, os.path.join(a.repo, "create_graphs.py"), "--output-dir", d, "--tagw-path",
+                            os.path.join(a.repo, "data", "all_tags30_frequency1.json"), "--embedding-backend", "sbert",
+                            "--workers", str(a.workers), "--no-resume", "--embedding-cache-path", cache], env=env, cwd=a.repo)
+        h["graphs_s"] = time.time() - t0; h["graphs_rc"] = r.returncode
+        from osmgraphclip.data.multiscale_dataset import MultiscaleOsmDataset, _collate_multiscale
+        ds = MultiscaleOsmDataset(d, mode="both", resolution_mode="finest")
+        h["built"] = len(ds)
+        t0 = time.time()
+        with torch.no_grad():
+            for i in range(0, len(ds), 64):
+                b = _collate_multiscale([ds[j] for j in range(i, min(i + 64, len(ds)))])
+                model.encode_graph_and_bands(b["osm"], b.get("bands"))
+        h["encode_s"] = time.time() - t0
+        h["per_location_s"] = (h["dataset_s"] + h["graphs_s"] + h["encode_s"]) / max(h["built"], 1)
+        halves[half] = h
+        log(half=half, **h)
+        json.dump({**res, "halves": halves}, open(a.outjson, "w"), indent=1)
+    res["halves"] = halves
+    res["per_location_s"] = halves["timed"]["per_location_s"]
     res["all_locations_h"] = res["per_location_s"] * len(P) / 3600
-    res["note"] = ("per-location time with --workers %d; the full run repeats the same pipeline over every location"
-                   % a.workers)
+    res["note"] = ("steady per-location time (second half, warm SBERT cache) with --workers %d; the full run repeats the "
+                   "same pipeline over every location" % a.workers)
     json.dump(res, open(a.outjson, "w"), indent=1)
     log(**{k: v for k, v in res.items() if k != "locations_total"})
 
