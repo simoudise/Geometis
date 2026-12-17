@@ -2,8 +2,16 @@
 # Paid test 1: SPECTRA timing on one L4. The VM deletes itself at the end, and Google deletes it after 3 hours anyway.
 set -u; . "$(dirname "$0")/common.sh"; need_login
 COMMIT=${1:?code commit}
+# Pick the newest PyTorch Deep Learning VM family on Ubuntu 22.04 (job 539: server-side regular-expression filters
+# on family are refused, so the list is filtered here).
 IMG=$(gcloud compute images list --project=deeplearning-platform-release --no-standard-images \
-      --filter="family~^pytorch AND family~cu12 AND status=READY" --sort-by=~creationTimestamp --limit=1 --format="value(family)")
+      --format="value(family,creationTimestamp)" | grep -E "^pytorch-.*ubuntu-2204-nvidia" | sort -k2 -r | head -1 | awk '{print $1}')
+# The project may run 32 processors at a time in all regions (job s510), so wait until no other spectra- machine
+# exists (at most 4.5 hours).
+for i in $(seq 1 54); do
+  n=$(gcloud compute instances list --filter="name~^spectra-" --format="value(name)" | wc -l | tr -d ' ')
+  [ "$n" = "0" ] && break; echo "waiting for $n spectra- machine(s) to finish"; sleep 300; done
+[ "$n" = "0" ] || { echo "another spectra- machine still exists; stop"; exit 1; }
 [ -n "$IMG" ] || { echo "no PyTorch deep learning image found; stop"; exit 1; }
 echo "image family: $IMG"
 gcloud compute instances create spectra-l4-timing --project=$PROJECT --zone=$ZONE \
