@@ -42,6 +42,19 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 17, 2026, 11:45 Pacific (BUILD chat; step 3 decisions received, Google Cloud setup)
+
+- Evangelos decided (decision register version 13; project, branch ontology-audit 7436aea, Drive v13):
+  (1) training runs on Google Cloud; he has not used it before and asked for detailed instructions;
+  (2) OSMGraphCLIP uses the full map-graph encoder.
+- Instructions: docs/google-cloud-setup-2026-12-17.md (his console steps: billing, budget alert, Compute Engine API,
+  quota; then on the Mac mini: gcloud auth login, project geometis, region us-central1). The build chat then
+  creates the private bucket gs://spectra-geometis-sf, uploads r2 + checksums, norcal.osm.pbf and a code snapshot,
+  and runs two paid tests (L4 training timing, under $5; 32-processor OSMGraphCLIP graph building, a few dollars)
+  before any full-run spending, which is his decision. Every cloud resource is named "spectra-", has a hard
+  maximum run time and deletes itself.
+- Job 537 (install gcloud-cli on the Mac mini) is queued behind job 536.
+
 ## State on December 17, 2026, 11:20 Pacific (BUILD chat; plan step 3 STOP: timing done, machine decision is Evangelos's)
 
 - Verification chat passed the r2 export (docs/verification-export-check-r2-2026-12-17.md). Evangelos started step 3.
