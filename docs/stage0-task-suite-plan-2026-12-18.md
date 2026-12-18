@@ -34,7 +34,7 @@ The rules name five tasks. The crash task decides H2; the other four enter H2 on
 
 ## 3. The baselines
 
-- **B0.** The source mean by cell, as in Test 2's b0: road class by area type for T1 and T2, and the overall source mean for T3 and T4 (rules, R-MG). Area type uses Test 2's fixed cut points on tract population density (under 1,000, 1,000 to 5,000, over 5,000 people per square kilometer). In San Francisco almost every tract exceeds 5,000, so B0 reduces in practice to road class. For T5, B0 is the source mean by distance band (PROPOSED).
+- **B0.** The source mean by cell, as in Test 2's b0: road class by area type for T1 and T2, and the overall source mean for T3 and T4 (rules, R-MG). Area type uses Test 2's fixed cut points on tract population density (under 1,000, 1,000 to 5,000, over 5,000 people per square kilometer). Job 559 measured the T1 units: 34,468 in high-density tracts, 13,131 mid, 9,761 low and 5,617 outside any tract (area type "unknown"), in 41 cells. (An earlier draft of this plan guessed that almost every tract exceeds 5,000; that guess was wrong.) For T5, B0 is the source mean by distance band (PROPOSED).
 - **M2, the hand-chosen GKG attributes.** See question 1. The December 7 list cannot be used unchanged.
 - **M2-common.** M2 limited to attributes whose sources are in the common-source set (C1). Curb zones and the city inventories drop out (DataSF and SFMTA are outside C1).
 - **AlphaEarth.** The 64 values for 2021, pooled within 15 m of each segment, as on December 7. PROPOSED: intersections take the mean of their incident segments; tracts take the length-weighted mean over their segments; the other units follow the embedding rules above.
