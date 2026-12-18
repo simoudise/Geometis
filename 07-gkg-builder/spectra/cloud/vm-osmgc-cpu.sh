@@ -9,6 +9,8 @@ finish() { gcloud storage cp $W/run.log $W/*.json $BUCKET/results/osmgc-cpu/ 2>/
 trap finish EXIT
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q && apt-get install -y -q postgresql postgresql-contrib postgis osm2pgsql python3-venv python3-dev git build-essential || exit 1
+# Larger PostgreSQL memory settings for many parallel band queries (job 546 waited up to 12 minutes per query).
+sudo -u postgres psql -c "alter system set shared_buffers='16GB'" -c "alter system set work_mem='256MB'" -c "alter system set max_connections=200" && systemctl restart postgresql
 sudo -u postgres createuser -s root; createdb osm_norcal && psql -d osm_norcal -c "create extension postgis; create extension hstore;" || exit 1
 gcloud storage cp $BUCKET/osm/norcal.osm.pbf $BUCKET/code/$COMMIT.tar.gz . || exit 1
 mkdir -p r2/teacher && gcloud storage cp -r $BUCKET/export/2026-12-17-r2/teacher/attributes r2/teacher/ || exit 1
@@ -21,5 +23,5 @@ python3 -m venv venv && venv/bin/pip install -q --upgrade pip && venv/bin/pip in
   psycopg2-binary python-dotenv h3 pyarrow huggingface_hub tqdm || exit 1
 mkdir code && tar -xzf $COMMIT.tar.gz -C code
 OT=$(find code -name osmgc_timing.py | head -1)
-/usr/bin/time -v venv/bin/python $OT $W/r2 $W/repo $W/osmgc-out $W/osmgc-timing-cpu32.json --sample 200 --workers 32 --no-cache \
+/usr/bin/time -v venv/bin/python $OT $W/r2 $W/repo $W/osmgc-out $W/osmgc-timing-cpu32.json --sample 200 --workers $(md attributes/workers) --no-cache \
   --postgis-url postgresql:///osm_norcal
