@@ -38,8 +38,8 @@ def main():
             fails.append(f"ENTER[{t}] differs from the specification: code {sorted(GG.ENTER[t])} spec {sorted(cols)}")
     G = GG.GKGraph(graph, verbose=False)
     for t, m in G.feature_manifest.items():
-        for k in m.get("props_read", []):
-            if GG.DENY_KEY.search(str(k)):
+        for k, c in m.get("props", {}).items():
+            if GG.DENY_KEY.search(str(k)) and not c.startswith("denied"):
                 fails.append(f"{t}: denied key read: {k}")
     worst = []
     for t, (ix, mat) in G.feat.items():

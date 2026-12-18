@@ -37,8 +37,9 @@ def main():
         with torch.no_grad():
             nodes, hops, ncum = SM.sample_fast(G, seeds, [1, 1, 1], None, take_all=True)
             r_tree, _ = enc(FM.make_view(FM.HostBatch(G, nodes, hops, dev, ncum), kidx, None, dtype=dt))
-        r_full = FI.full_embed(G, enc, seeds, dev, dt, chunk=4096)
-        r_full2 = FI.full_embed(G, enc, seeds, dev, dt, chunk=1000)
+        kp = G.kept if case == "restricted" else None
+        r_full = FI.full_embed(G, enc, seeds, dev, dt, keep=kp)
+        r_full2 = FI.full_embed(G, enc, seeds, dev, dt, keep=kp, edge_budget=5000, max_nodes=700)
         d1, d2 = rel(r_full, r_tree[:len(seeds)]), rel(r_full2, r_full)
         good = d1 < 1e-9 and d2 < 1e-12
         ok &= good

@@ -26,7 +26,8 @@ import pyarrow.parquet as pq
 
 SHAPE_DIM = 8
 MAX_CAT = 32          # categorical columns with more levels than this are treated as text and not read
-MAX_PROP_KEYS = 32    # numeric property keys kept per aux kind
+TEXT_DISTINCT = 0.5   # a string property whose distinct values exceed this share of its non-missing rows is free text
+TEXT_MEANLEN = 40     # ... as is one whose values average more than 40 characters
 HASH_BUCKETS = 32     # columns for a categorical attribute with more than MAX_CAT values
 TEXT_COLS = {"name", "urn", "gers_id", "geofence_id", "from_node", "to_node", "build_id", "lts_inputs",
              "taxonomy_hierarchy", "props", "geom_wkb_hex", "connector_id", "feed_id", "stop_id", "route_id",
@@ -69,9 +70,15 @@ ENTER = {t: [c for c in cols if c not in REMOVED_BY_DECISION] for t, cols in ENT
 # location codes (cnn, locid, invenid, zip codes, GEOIDs), and dates. Every key read is listed in
 # feature_manifest for the verification chat.
 import re as _re
+# Property keys that never enter: coordinates and location codes (v20 M3), identifiers (keys only) and calendar dates
+# (time rule only). Code review 2, defect 4, added grid, segment, xcoord/ycoord, position, location and district.
 DENY_KEY = _re.compile(r"(^|[^a-z])(lat|latitude|lon|lng|longitude|x|y|easting|northing|coord\w*|point\w*|geom\w*|"
                        r"shape\w*|centroid)([^a-z]|$)|id$|^@|^id|cnn|objectid|globalid|osm|wikidata|ref$|zip|postcode|"
-                       r"geoid|fips|tract|address|date|update|time|year|month|epoch", _re.I)
+                       r"geoid|fips|tract|address|date|update|year|month|epoch|grid|segment|xcoord|ycoord|position|"
+                       r"location|district|block", _re.I)
+# Times of day (for example a curb rule's ruleStartTime) enter as hours after midnight (spec line 86, "curb rule
+# hours"); calendar timestamps stay out through DENY_KEY's date words.
+TIME_OF_DAY = _re.compile(r"^\s*(\d{1,2}):(\d{2})(:\d{2})?\s*$")
 
 ATTR_TABLE = {"road_segment": "road_segment", "intersection_node": "intersection_node",
               "pedestrian_edge": "pedestrian_edge", "pedestrian_node": "pedestrian_node", "rail_segment": "rail_segment",
@@ -268,20 +275,39 @@ class GKGraph:
             if not t.startswith("aux/"):
                 continue
             P = pd.DataFrame([json.loads(p) if isinstance(p, str) else {} for p in sub.props])
-            num, denied = {}, []
+            # Export spec appendix C: numeric and categorical keys enter; free-text keys are not read; identifier
+            # keys are keys only; date keys feed the time rule (code review 2, defect 4).
+            cols, cls = {}, {}
             for c in P.columns:
                 if DENY_KEY.search(str(c)):
-                    denied.append(c)
+                    cls[str(c)] = "denied: identifier, location or date"
                     continue
-                v = pd.to_numeric(P[c], errors="coerce")
-                if v.notna().mean() >= 0.5:
-                    num[c] = v
-            keys = sorted(num, key=lambda c: -num[c].notna().sum())[:MAX_PROP_KEYS]
-            self.feature_manifest[t] = {"props_read": keys, "props_denied_by_name": sorted(map(str, denied))}
-            m = np.concatenate([np.c_[slog(num[c].to_numpy(np.float64)), num[c].isna().to_numpy(np.float32)] for c in keys], 1) \
-                if keys else np.ones((len(sub), 1), np.float32)
+                raw = P[c]
+                nn = raw.dropna()
+                if len(nn) == 0:
+                    cls[str(c)] = "empty"
+                    continue
+                v = pd.to_numeric(raw, errors="coerce")
+                if v.notna().sum() >= 0.5 * len(nn):
+                    cols[str(c)] = v.astype("float64"); cls[str(c)] = "numeric"
+                    continue
+                st = nn.astype(str)
+                tod = st.str.extract(TIME_OF_DAY.pattern)
+                if tod[0].notna().mean() >= 0.5:
+                    h = raw.astype(str).str.extract(TIME_OF_DAY.pattern)
+                    cols[str(c)] = h[0].astype(float) + h[1].astype(float) / 60.0; cls[str(c)] = "time of day (hours)"
+                    continue
+                if st.nunique() > TEXT_DISTINCT * len(st) or st.str.len().mean() > TEXT_MEANLEN:
+                    cls[str(c)] = "free text (not read)"
+                    continue
+                cols[str(c)] = raw.where(raw.isna(), raw.astype(str)).astype("object"); cls[str(c)] = "categorical"
+            if cols:
+                m, grp = self._table_matrix(pd.DataFrame(cols, index=sub.index))
+            else:
+                m, grp = np.ones((len(sub), 1), np.float32), [("constant", 1)]
+            self.feature_manifest[t] = {"props": cls, "columns": int(m.shape[1])}
             self.feat[t] = (sub.ix.to_numpy(), m.astype(np.float32))
-            self.groups[t] = [(str(c), 2) for c in keys] if keys else [("constant", 1)]
+            self.groups[t] = grp
 
     def type_names_of(self, ix):
         return np.array(self.type_names, dtype=object)[self.ntype[ix]]

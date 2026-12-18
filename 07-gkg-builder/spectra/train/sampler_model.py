@@ -155,10 +155,11 @@ class Encoder(nn.Module):
         self.gate = None if untyped else nn.ModuleList([nn.ModuleDict({k: nn.Linear(hidden, 1) for k in keys}) for _ in range(layers)])
         # One update layer and one normalization layer per node type and layer, as in Test 2 (spectra.py) and v20
         # section 9.5 (code review defect 3).
-        self.self_lin = nn.ModuleList([nn.ModuleDict({self._k(t): nn.Linear(hidden, hidden) for t in in_dims})
-                                       for _ in range(layers)])
-        self.norm = nn.ModuleList([nn.ModuleDict({self._k(t): nn.LayerNorm(hidden) for t in in_dims})
-                                   for _ in range(layers)])
+        # The untyped variant (H3, baseline B6) shares one update and one normalization layer across types, as Test 2's
+        # S-pub-untyped did (code review 2, defect 8).
+        tkeys = ["all"] if untyped else [self._k(t) for t in in_dims]
+        self.self_lin = nn.ModuleList([nn.ModuleDict({k: nn.Linear(hidden, hidden) for k in tkeys}) for _ in range(layers)])
+        self.norm = nn.ModuleList([nn.ModuleDict({k: nn.LayerNorm(hidden) for k in tkeys}) for _ in range(layers)])
         self.out = nn.Linear(hidden, hidden)
 
     @staticmethod
@@ -166,7 +167,10 @@ class Encoder(nn.Module):
         return name.replace(".", "_").replace(":", "_")
 
     def per_type(self, mods, x, types, n):
-        """Apply each node type's own module to that type's rows among the first n rows of x."""
+        """Apply each node type's own module to that type's rows among the first n rows of x (the shared module in the
+        untyped variant)."""
+        if self.untyped:
+            return mods["all"](x[:n])
         out = torch.empty_like(x[:n])
         for t, (loc, _) in types.items():
             sel = loc[loc < n]
@@ -248,57 +252,84 @@ def info_nce(a, p, dm_neg, valid, tau=0.15, tau_plus=0.05):
     return -(torch.log(pos / denom)).mean()
 
 
+class TypeGrid:
+    """Square-cell index of one node type's candidate entities (EPSG:3310), sorted by cell, for the
+    distance-matched negatives. Replaces a k-d tree ball query, which returned every candidate within 1 km (up to
+    about 60,000 downtown) for every anchor (code review 2, defect 6)."""
+    def __init__(self, xy, ids, cell=125.0):
+        self.cell = cell
+        c = np.floor(xy / cell).astype(np.int64)
+        self.cx0, self.cy0 = int(c[:, 0].min()), int(c[:, 1].min())
+        self.nx = int(c[:, 0].max() - self.cx0 + 1)
+        self.ny = int(c[:, 1].max() - self.cy0 + 1)
+        code = (c[:, 0] - self.cx0) * self.ny + (c[:, 1] - self.cy0)
+        o = np.argsort(code, kind="stable")
+        self.ids, self.code = ids[o], code[o]
+
+    def box(self, x, y, r):
+        """Global ids of the candidates in the cells that cover the square [x-r, x+r] x [y-r, y+r]."""
+        c0 = np.floor((np.array([x, y]) - r) / self.cell).astype(np.int64) - [self.cx0, self.cy0]
+        c1 = np.floor((np.array([x, y]) + r) / self.cell).astype(np.int64) - [self.cx0, self.cy0]
+        x0, x1 = max(c0[0], 0), min(c1[0], self.nx - 1)
+        y0, y1 = max(c0[1], 0), min(c1[1], self.ny - 1)
+        if x0 > x1 or y0 > y1:
+            return np.zeros(0, np.int64)
+        cx = np.arange(x0, x1 + 1)
+        lo = np.searchsorted(self.code, cx * self.ny + y0)
+        hi = np.searchsorted(self.code, cx * self.ny + y1, side="right")
+        return np.concatenate([self.ids[a:b] for a, b in zip(lo, hi)])
+
+
 def distance_matched(G, trees, anchors, k, band, rng, dup_cos=0.995):
     """Test 2's distance-matched negatives (09-demo/test2/spectra.py, v19 patch M2), on the full graph: for each
     anchor, k entities of the same type drawn uniformly without replacement from those whose straight-line distance
     lies inside the band and whose raw features are not near-duplicates of the anchor's (cosine >= dup_cos).
-    The candidate pool is the type's tree (type_trees), so fold-aware training passes trees built on its training
-    nodes only. Walking a random permutation of the ball in chunks and keeping the first k eligible candidates gives
-    the same distribution as drawing k from all eligible candidates. Returns (n, k) global indices, -1 where fewer
-    than k exist."""
+    The candidate pool is the type's grid (type_trees), so fold-aware training passes grids built on its training
+    nodes only. Candidates in the covering cells are visited in a uniformly random order and the first k that pass
+    the band, self and duplicate tests are kept, which gives the same distribution as drawing k from all eligible
+    candidates. Returns (n, k) global indices, -1 where fewer than k exist."""
     out = -np.ones((len(anchors), k), np.int64)
-    balls = {}
-    for ti in np.unique(G.ntype[anchors]):      # one vectorized ball query per type
-        if ti not in trees:
-            continue
-        rows = np.where((G.ntype[anchors] == ti) & np.isfinite(G.xy[anchors, 0]))[0]
-        if len(rows):
-            tree, ids = trees[ti]
-            for r, b in zip(rows, tree.query_ball_point(G.xy[anchors[rows]], band[1])):
-                balls[r] = ids[np.asarray(b, np.int64)]
     for r, a in enumerate(anchors):
         ti = G.ntype[a]
-        if r not in balls:
+        if ti not in trees or not np.isfinite(G.xy[a, 0]):
             continue
-        ball = balls[r]
-        if len(ball) == 0:
+        cand = trees[ti].box(G.xy[a, 0], G.xy[a, 1], band[1])
+        M = len(cand)
+        if M == 0:
             continue
-        ball = ball[rng.permutation(len(ball))]
         t = G.type_names[ti]
         fa = np.r_[G.feat[t][1][G.row[a]], G.shape[a]]
         fa = fa / (np.linalg.norm(fa) + 1e-8)
         got = []
-        for c0 in range(0, len(ball), 4 * k):
-            c = ball[c0:c0 + 4 * k]
-            dd = np.hypot(*(G.xy[c] - G.xy[a]).T)
-            f = np.c_[G.feat[t][1][G.row[c]], G.shape[c]]
-            cs = (f @ fa) / (np.linalg.norm(f, axis=1) + 1e-8)
-            got.extend(c[(dd >= band[0]) & (c != a) & (cs < dup_cos)].tolist())
-            if len(got) >= k:
-                break
+        first = rng.choice(M, size=min(M, 8 * k), replace=False)       # uniformly random order, no repeats
+        orders = [first]
+        while orders:
+            order = orders.pop()
+            for c0 in range(0, len(order), 4 * k):
+                c = cand[order[c0:c0 + 4 * k]]
+                dd = np.hypot(*(G.xy[c] - G.xy[a]).T)
+                ok = (dd >= band[0]) & (dd <= band[1]) & (c != a)
+                if ok.any():
+                    f = np.c_[G.feat[t][1][G.row[c[ok]]], G.shape[c[ok]]]
+                    cs = (f @ fa) / (np.linalg.norm(f, axis=1) + 1e-8)
+                    got.extend(c[ok][cs < dup_cos].tolist())
+                if len(got) >= k:
+                    break
+            if len(got) < k and order is first and len(first) < M:
+                rest = np.setdiff1d(np.arange(M), first, assume_unique=True)
+                orders.append(rest[rng.permutation(len(rest))])
         got = got[:k]
         out[r, :len(got)] = got
     return out
 
 
 def type_trees(G, min_n=32, allowed=None):
-    """One k-d tree per node type over nodes with a position; allowed (bool array over nodes) limits the pool, for
-    example to a fold's training nodes."""
-    from scipy.spatial import cKDTree
+    """One grid index per node type over nodes with a position; allowed (bool array over nodes) limits the pool,
+    for example to a fold's training nodes."""
     trees = {}
     ok = np.isfinite(G.xy[:, 0]) if allowed is None else (np.isfinite(G.xy[:, 0]) & allowed)
     for ti in range(len(G.type_names)):
         ids = np.where((G.ntype == ti) & ok)[0]
         if len(ids) >= min_n:
-            trees[ti] = (cKDTree(G.xy[ids]), ids)
+            trees[ti] = TypeGrid(G.xy[ids], ids)
     return trees

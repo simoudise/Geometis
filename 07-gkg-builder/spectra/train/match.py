@@ -46,7 +46,7 @@ def one_to_one(a, b):
 
 def match_segments(T, C):
     m = T.merge(C, on="gers_id", suffixes=("_t", "_c"))
-    L = m.length_m_t.to_numpy()
+    L = m.length_m.to_numpy()
     ok = (np.abs(m.gers_from_frac_t - m.gers_from_frac_c).to_numpy() * L <= TOL_M) & \
          (np.abs(m.gers_to_frac_t - m.gers_to_frac_c).to_numpy() * L <= TOL_M)
     return one_to_one(m.eid_t.to_numpy()[ok], m.eid_c.to_numpy()[ok])
@@ -112,21 +112,20 @@ def build(export_dir, out_dir):
 
 
 def pairs(match_file, teacher_run, common_export, out_npz):
-    """Distillation pairs for one Teacher run: Common-graph node index -> the Teacher run's relational block, for
-    matched entities that the Teacher embedded (its fold's source entities)."""
+    """Distillation pairs for one Teacher run: Common entity id -> the Teacher run's relational block, for matched
+    entities that the Teacher embedded (its fold's source entities). The file stores entity ids, not graph
+    positions, plus the Teacher run's fold and seed, which train.py checks (code review 2, defect 9)."""
     mt = pd.read_parquet(match_file)
-    tn = np.load(os.path.join(teacher_run, "embed-source-nodes.npy"))
+    te = np.load(os.path.join(teacher_run, "embed-source-eids.npy"))
     tv = np.load(os.path.join(teacher_run, "embed-source.npy"))
     run = json.load(open(os.path.join(teacher_run, "run.json")))
-    te = pq.read_table(os.path.join(run["args"]["graph"], "nodes.parquet"), columns=["eid"]).column(0).to_numpy()
-    ce = pq.read_table(os.path.join(common_export, "nodes.parquet"), columns=["eid"]).column(0).to_numpy()
-    t_row = pd.Series(np.arange(len(tn)), index=te[tn])            # teacher eid -> row of embed-source
-    c_ix = pd.Series(np.arange(len(ce)), index=ce)                  # common eid -> node index
-    ok = mt.teacher_eid.isin(t_row.index) & mt.common_eid.isin(c_ix.index)
-    m = mt[ok]
-    np.savez(out_npz, node=c_ix[m.common_eid].to_numpy(np.int64), vec=tv[t_row[m.teacher_eid].to_numpy()],
-             fold=run["args"]["fold"], seed=run["args"]["seed"])
-    print(json.dumps({"pairs": int(len(m)), "match_rows": int(len(mt)), "teacher_source_embedded": int(len(tn))}))
+    ce = set(pq.read_table(os.path.join(common_export, "nodes.parquet"), columns=["eid"]).column(0).to_numpy().tolist())
+    t_row = pd.Series(np.arange(len(te)), index=te)
+    m = mt[mt.teacher_eid.isin(t_row.index) & mt.common_eid.isin(ce)]
+    np.savez(out_npz, common_eid=m.common_eid.to_numpy(np.int64), teacher_eid=m.teacher_eid.to_numpy(np.int64),
+             vec=tv[t_row[m.teacher_eid].to_numpy()], fold=run["args"]["fold"], seed=run["args"]["seed"],
+             teacher_ident=json.dumps(run.get("ident", {})))
+    print(json.dumps({"pairs": int(len(m)), "match_rows": int(len(mt)), "teacher_source_embedded": int(len(te))}))
 
 
 if __name__ == "__main__":
