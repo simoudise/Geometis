@@ -2,6 +2,7 @@
 # Paid test 1: SPECTRA timing on one L4. The VM deletes itself at the end, and Google deletes it after 3 hours anyway.
 set -u; . "$(dirname "$0")/common.sh"; need_login
 COMMIT=${1:?code commit}
+TARGS=${2:-}   # extra timing.py arguments, e.g. --fast
 # Pick the newest PyTorch Deep Learning VM family on Ubuntu 22.04 (job 539: server-side regular-expression filters
 # on family are refused, so the list is filtered here).
 IMG=$(gcloud compute images list --project=deeplearning-platform-release --no-standard-images \
@@ -26,7 +27,7 @@ for z in $ZONES; do
   --image-project=deeplearning-platform-release --image-family=$IMG --boot-disk-size=150GB \
   --service-account=$SA --scopes=cloud-platform --labels=purpose=spectra-timing \
   --max-run-duration=3h --instance-termination-action=DELETE \
-  --metadata=install-nvidia-driver=True,bucket=$BUCKET,commit=$COMMIT \
+  --metadata=install-nvidia-driver=True,bucket=$BUCKET,commit=$COMMIT,timing_args="$TARGS" \
   --metadata-from-file=startup-script="$(dirname "$0")/vm-l4-timing.sh"; then ok=$z; break; fi
   echo "no L4 capacity in $z; trying the next zone"
 done

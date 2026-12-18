@@ -73,7 +73,11 @@ def make_view(B, key_index, rng=None, p_key=0.0, p_edge=0.0, dtype=torch.float32
         pkey, pdst = pcode // n, pcode % n
         bounds = np.searchsorted(pkey, np.arange(nk + 1))
         T = lambda a, dt=torch.long: torch.from_numpy(np.ascontiguousarray(a)).to(dev, dt)
-        layers.append({"src": T(s), "inv": T(inv), "ef": T(ef, dtype), "cnt": T(cnt, dtype), "pkey": T(pkey),
+        # Averaging matrix A (pairs x nodes): A[p, v] = (edges of pair p from v) / (edges of pair p), so A @ h is the
+        # mean source state of each pair; layer l's sources lie within L-l hops. One sparse product replaces a gather of
+        # every edge's state.
+        A = torch.sparse_coo_tensor(np.vstack([inv, s]), (1.0 / cnt[inv]), (len(pcode), B.ncum[B.L - l])).coalesce()
+        layers.append({"A": A.to(dev, dtype), "inv": T(inv), "ef": T(ef, dtype), "cnt": T(cnt, dtype), "pkey": T(pkey),
                        "pdst": T(pdst), "bounds": bounds.tolist(), "P": len(pcode)})
     return FastView(B, layers)
 
@@ -111,14 +115,15 @@ class FastEncoder(Encoder):
             if S is not None:
                 P = S["P"]
                 cnt = S["cnt"].to(dt)[:, None]
-                ah = torch.zeros(P, H, device=dev, dtype=dt).index_add_(0, S["inv"], h[S["src"]]) / cnt
+                ah = torch.sparse.mm(S["A"].to(dt), h)
                 ae = torch.zeros(P, S["ef"].shape[1], device=dev, dtype=dt).index_add_(0, S["inv"], S["ef"].to(dt)) / cnt
                 names = list(self.W[l].keys())
                 b = S["bounds"]
-                parts = []
-                for i, k in enumerate(names):
-                    if b[i + 1] > b[i]:
-                        parts.append(self.W[l][k](ah[b[i]:b[i + 1]]) + self.U[l][k](ae[b[i]:b[i + 1]]))
+                sizes = [b[i + 1] - b[i] for i in range(len(names))]
+                # torch.split, not one slice per relation: the backward pass of 184 separate slices would build a
+                # full-size zero gradient for each slice (seen in the s526 profile).
+                parts = [self.W[l][k](x) + self.U[l][k](e)
+                         for k, x, e, n in zip(names, torch.split(ah, sizes), torch.split(ae, sizes), sizes) if n > 0]
                 M = torch.cat(parts)
                 Dd = S["pdst"]
                 if self.untyped:
@@ -127,7 +132,8 @@ class FastEncoder(Encoder):
                     Gw = torch.stack([self.gate[l][k].weight[0] for k in names])
                     Gb = torch.cat([self.gate[l][k].bias for k in names])
                     pk = S["pkey"]
-                    g = (h[Dd] * Gw[pk]).sum(1) + Gb[pk]
+                    # One product gives every destination's gate logit for every relation; each pair takes its own.
+                    g = (hd @ Gw.T + Gb)[Dd, pk]
                     gmax = torch.full((n_dst,), -1e9, device=dev, dtype=dt).scatter_reduce(0, Dd, g, "amax", include_self=True)
                     w = torch.exp(g - gmax[Dd])
                     z = torch.zeros(n_dst, device=dev, dtype=dt).index_add_(0, Dd, w)

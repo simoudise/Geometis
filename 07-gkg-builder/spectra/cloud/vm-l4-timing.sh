@@ -16,5 +16,5 @@ PY=""; for c in /opt/conda/bin/python /opt/python/bin/python3 $(ls -d /opt/*/bin
 [ -n "$PY" ] || { echo "no Python with CUDA PyTorch found on the image; stop"; exit 1; }
 $PY -m pip install -q pyarrow pandas shapely pyproj scipy scikit-learn psutil || exit 1
 $PY -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
-cd $TR && /usr/bin/time -v $PY -I timing.py $W/2026-12-17-r2 $W/spectra-timing-l4.json --graphs teacher,common --devices cuda \
+cd $TR && /usr/bin/time -v $PY -I timing.py $W/2026-12-17-r2 $W/spectra-timing-l4.json --graphs teacher,common --devices cuda $(md attributes/timing_args) \
   --steps 10 --warmup 3 --max-config-s 900
