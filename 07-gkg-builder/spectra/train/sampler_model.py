@@ -24,7 +24,21 @@ import torch.nn.functional as F
 EDGE_DIM = 4
 
 
-def sample_fast(G, seeds, fanouts, rng, drop_keys=()):
+def _hash_uniform(a, b, c, d):
+    """Uniform [0, 1) numbers from a fixed hash (SplitMix64) of four integer arrays: the same inputs give the same
+    numbers in every batch, so inference does not depend on batch order or batch mates (v20 M14)."""
+    x = (a.astype(np.uint64) * np.uint64(0x9E3779B97F4A7C15) + b.astype(np.uint64) * np.uint64(0xBF58476D1CE4E5B9)
+         + c.astype(np.uint64) * np.uint64(0x94D049BB133111EB) + d.astype(np.uint64))
+    with np.errstate(over="ignore"):
+        x = (x ^ (x >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+        x = (x ^ (x >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+        x = x ^ (x >> np.uint64(31))
+    return (x >> np.uint64(11)).astype(np.float64) / float(1 << 53)
+
+
+def sample_fast(G, seeds, fanouts, rng, drop_keys=(), det_seed=None):
+    """det_seed: None for training (random draws from rng); an integer for inference, in which case each node's
+    neighbor draws depend only on (det_seed, node, relation key, hop, draw number)."""
     """Same as sample(), with array-based local indexing (a dense map of size N, reset after use)."""
     if not hasattr(G, "_map"):
         G._map = np.full(G.N, -1, np.int64)
@@ -54,7 +68,13 @@ def sample_fast(G, seeds, fanouts, rng, drop_keys=()):
                 lo, hi = K["indptr"][p[fi]], K["indptr"][p[fi] + 1]
                 m = np.minimum(hi - lo, share[fi])
                 rep = np.repeat(np.arange(len(fi)), m)
-                off = lo[rep] + (rng.random(len(rep)) * (hi - lo)[rep]).astype(np.int64)
+                if det_seed is None:
+                    u = rng.random(len(rep))
+                else:
+                    draw = np.arange(len(rep)) - np.repeat(np.cumsum(m) - m, m)
+                    u = _hash_uniform(frontier[fi[rep]], np.full(len(rep), G.key_names.index(name)),
+                                      np.full(len(rep), det_seed * 8 + len(hops)), draw)
+                off = lo[rep] + (u * (hi - lo)[rep]).astype(np.int64)
                 src = K["src"][off].astype(np.int64)
                 hop.append((name, src, frontier[fi[rep]], K["val"][off]))
                 nxt.append(src)
@@ -125,13 +145,26 @@ class Encoder(nn.Module):
         self.W = nn.ModuleList([nn.ModuleDict({k: nn.Linear(hidden, hidden) for k in keys}) for _ in range(layers)])
         self.U = nn.ModuleList([nn.ModuleDict({k: nn.Linear(EDGE_DIM, hidden, bias=False) for k in keys}) for _ in range(layers)])
         self.gate = None if untyped else nn.ModuleList([nn.ModuleDict({k: nn.Linear(hidden, 1) for k in keys}) for _ in range(layers)])
-        self.self_lin = nn.ModuleList([nn.Linear(hidden, hidden) for _ in range(layers)])
-        self.norm = nn.ModuleList([nn.LayerNorm(hidden) for _ in range(layers)])
+        # One update layer and one normalization layer per node type and layer, as in Test 2 (spectra.py) and v20
+        # section 9.5 (code review defect 3).
+        self.self_lin = nn.ModuleList([nn.ModuleDict({self._k(t): nn.Linear(hidden, hidden) for t in in_dims})
+                                       for _ in range(layers)])
+        self.norm = nn.ModuleList([nn.ModuleDict({self._k(t): nn.LayerNorm(hidden) for t in in_dims})
+                                   for _ in range(layers)])
         self.out = nn.Linear(hidden, hidden)
 
     @staticmethod
     def _k(name):
         return name.replace(".", "_").replace(":", "_")
+
+    def per_type(self, mods, x, types, n):
+        """Apply each node type's own module to that type's rows among the first n rows of x."""
+        out = torch.empty_like(x[:n])
+        for t, (loc, _) in types.items():
+            sel = loc[loc < n]
+            if len(sel):
+                out = out.index_copy(0, sel, mods[self._k(t)](x[sel]))
+        return out
 
     def forward(self, B, mask_types=None):
         dev = next(self.parameters()).device
@@ -168,7 +201,7 @@ class Encoder(nn.Module):
                 M = M / c[:, None]
                 msgs.append(M); dsts.append(ud); gl.append(self.gate[l][k](h[ud]).squeeze(1))
             hd = h[:n_dst]
-            upd = self.self_lin[l](hd)
+            upd = self.per_type(self.self_lin[l], hd, B.types, n_dst)
             if msgs:
                 D = torch.cat(dsts); Mm = torch.cat(msgs)
                 if self.untyped:
@@ -186,7 +219,7 @@ class Encoder(nn.Module):
                     ent = torch.zeros(n_dst, device=dev).index_add_(0, D, -(p * p.log()))
                     if bool((z > 0).any()):
                         ents.append(ent[z > 0].mean())
-            h = F.relu(self.norm[l](hd + upd))
+            h = F.relu(self.per_type(self.norm[l], hd + upd, B.types, n_dst))
         r = F.normalize(self.out(h), dim=1)
         gent = torch.stack(ents).mean() if ents else torch.zeros((), device=dev)
         return r, gent
@@ -207,37 +240,57 @@ def info_nce(a, p, dm_neg, valid, tau=0.15, tau_plus=0.05):
     return -(torch.log(pos / denom)).mean()
 
 
-def distance_matched(G, trees, anchors, k, band, rng):
-    """For each anchor, k entities of the same type at a straight-line distance inside the band: a random point at a
-    uniform distance and bearing inside the band, then its nearest same-type entity (kept if inside the band).
-    Returns (n, k) global indices, -1 where none was found."""
+def distance_matched(G, trees, anchors, k, band, rng, dup_cos=0.995):
+    """Test 2's distance-matched negatives (09-demo/test2/spectra.py, v19 patch M2), on the full graph: for each
+    anchor, k entities of the same type drawn uniformly without replacement from those whose straight-line distance
+    lies inside the band and whose raw features are not near-duplicates of the anchor's (cosine >= dup_cos).
+    The candidate pool is the type's tree (type_trees), so fold-aware training passes trees built on its training
+    nodes only. Walking a random permutation of the ball in chunks and keeping the first k eligible candidates gives
+    the same distribution as drawing k from all eligible candidates. Returns (n, k) global indices, -1 where fewer
+    than k exist."""
     out = -np.ones((len(anchors), k), np.int64)
-    t = G.ntype[anchors]
-    for ti in np.unique(t):
+    balls = {}
+    for ti in np.unique(G.ntype[anchors]):      # one vectorized ball query per type
         if ti not in trees:
             continue
-        tree, ids = trees[ti]
-        rows = np.where(t == ti)[0]
-        xy = G.xy[anchors[rows]]
-        ok = np.isfinite(xy[:, 0])
-        rows, xy = rows[ok], xy[ok]
-        if len(rows) == 0:
+        rows = np.where((G.ntype[anchors] == ti) & np.isfinite(G.xy[anchors, 0]))[0]
+        if len(rows):
+            tree, ids = trees[ti]
+            for r, b in zip(rows, tree.query_ball_point(G.xy[anchors[rows]], band[1])):
+                balls[r] = ids[np.asarray(b, np.int64)]
+    for r, a in enumerate(anchors):
+        ti = G.ntype[a]
+        if r not in balls:
             continue
-        r = rng.uniform(band[0], band[1], (len(rows), k)); th = rng.uniform(0, 2 * np.pi, (len(rows), k))
-        q = xy[:, None, :] + np.stack([r * np.cos(th), r * np.sin(th)], 2)
-        _, j = tree.query(q.reshape(-1, 2), k=1)
-        cand = ids[j].reshape(len(rows), k)
-        dd = np.hypot(*(G.xy[cand] - xy[:, None, :]).transpose(2, 0, 1))
-        good = (dd >= band[0]) & (dd <= band[1]) & (cand != anchors[rows][:, None])
-        out[rows] = np.where(good, cand, -1)
+        ball = balls[r]
+        if len(ball) == 0:
+            continue
+        ball = ball[rng.permutation(len(ball))]
+        t = G.type_names[ti]
+        fa = np.r_[G.feat[t][1][G.row[a]], G.shape[a]]
+        fa = fa / (np.linalg.norm(fa) + 1e-8)
+        got = []
+        for c0 in range(0, len(ball), 4 * k):
+            c = ball[c0:c0 + 4 * k]
+            dd = np.hypot(*(G.xy[c] - G.xy[a]).T)
+            f = np.c_[G.feat[t][1][G.row[c]], G.shape[c]]
+            cs = (f @ fa) / (np.linalg.norm(f, axis=1) + 1e-8)
+            got.extend(c[(dd >= band[0]) & (c != a) & (cs < dup_cos)].tolist())
+            if len(got) >= k:
+                break
+        got = got[:k]
+        out[r, :len(got)] = got
     return out
 
 
-def type_trees(G, min_n=32):
+def type_trees(G, min_n=32, allowed=None):
+    """One k-d tree per node type over nodes with a position; allowed (bool array over nodes) limits the pool, for
+    example to a fold's training nodes."""
     from scipy.spatial import cKDTree
     trees = {}
+    ok = np.isfinite(G.xy[:, 0]) if allowed is None else (np.isfinite(G.xy[:, 0]) & allowed)
     for ti in range(len(G.type_names)):
-        ids = np.where((G.ntype == ti) & np.isfinite(G.xy[:, 0]))[0]
+        ids = np.where((G.ntype == ti) & ok)[0]
         if len(ids) >= min_n:
             trees[ti] = (cKDTree(G.xy[ids]), ids)
     return trees

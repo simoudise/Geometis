@@ -7,8 +7,8 @@ same type masks, and the real loss (debiased in-batch InfoNCE plus distance-matc
 term). The test fails when, in float64,
 - embeddings, gate entropy, loss or any gradient differ by more than 1e-6 (relative), or
 - a parameter has a gradient in one encoder and none in the other (an optimizer would then move it in one only).
-Cases (code review of December 18, 2026, defects 4, 5 and 7): typed and untyped; 2 and 3 layers; type masks on and
-off; light and heavy dropping; every edge dropped (empty layers); one float32 case reported for information.
+Cases (code review of December 18, 2026, defects 4, 5 and 7): typed and untyped; 2 and 3 layers; feature-group masks
+(random and form-versus-function) on and off; light and heavy dropping; every edge dropped (empty layers); one float32 case reported for information.
 """
 import argparse, os, sys
 import numpy as np
@@ -18,6 +18,7 @@ from gkgraph import GKGraph
 import sampler_model as SM
 import fastmodel as FM
 from timing import drop_view, View, CFG
+import views as VW
 
 
 def rel(a, b):
@@ -50,9 +51,18 @@ def run_case(G, trees, layers, untyped, p_key, p_edge, mask, seed, dt, hidden):
             v1 = View(B, drop_view(B, r, p_key, p_edge, dev)); v2 = View(B, drop_view(B, r, p_key, p_edge, dev))
         else:
             v1 = FM.make_view(HB, kidx, r, p_key, p_edge, dtype=dt); v2 = FM.make_view(HB, kidx, r, p_key, p_edge, dtype=dt)
-        mt = lambda: ({t: torch.zeros(1, x.shape[1], dtype=dt) for t, (_, x) in B.types.items() if r.random() < 0.5}
-                      if mask else None)
-        r1, g1 = model(v1, mt()); r2, g2 = model(v2, mt())
+        if mask == "ff":
+            # Form-versus-function masks from a synthetic role table (alternate groups form and function).
+            roles = {t: {g: ("form", "function", "both")[i % 3] for i, g in enumerate(x for x in sl if x != "shape")}
+                     for t, sl in G.group_slices.items()}
+            fa, fb = VW.ff_masks(G, roles)
+            m1, m2 = VW.mask_vectors(G, fa, dev, dt), VW.mask_vectors(G, fb, dev, dt)
+        elif mask:
+            m1 = VW.mask_vectors(G, VW.random_mask(G, r, 0.5), dev, dt)
+            m2 = VW.mask_vectors(G, VW.random_mask(G, r, 0.5), dev, dt)
+        else:
+            m1 = m2 = None
+        r1, g1 = model(v1, m1); r2, g2 = model(v2, m2)
         na = len(anchors)
         pos = {int(x): i for i, x in enumerate(seeds)}
         idx = torch.from_numpy(np.array([[pos.get(int(x), 0) for x in row] for row in dm]))
@@ -82,7 +92,8 @@ def main():
     G = GKGraph(a.graph, verbose=False)
     trees = SM.type_trees(G)
     cases = [(3, False, 0.2, 0.1, True, 1), (2, False, 0.2, 0.1, True, 2), (3, True, 0.2, 0.1, True, 3),
-             (3, False, 0.9, 0.5, False, 4), (3, False, 0.0, 1.0, False, 5), (2, True, 0.0, 1.0, True, 6)]
+             (3, False, 0.9, 0.5, False, 4), (3, False, 0.0, 1.0, False, 5), (2, True, 0.0, 1.0, True, 6),
+             (3, False, 0.0, 0.0, "ff", 7)]
     if a.quick:
         cases = cases[:2]
     ok = True

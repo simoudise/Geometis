@@ -27,6 +27,7 @@ import pyarrow.parquet as pq
 SHAPE_DIM = 8
 MAX_CAT = 32          # categorical columns with more levels than this are treated as text and not read
 MAX_PROP_KEYS = 32    # numeric property keys kept per aux kind
+HASH_BUCKETS = 32     # columns for a categorical attribute with more than MAX_CAT values
 TEXT_COLS = {"name", "urn", "gers_id", "geofence_id", "from_node", "to_node", "build_id", "lts_inputs",
              "taxonomy_hierarchy", "props", "geom_wkb_hex", "connector_id", "feed_id", "stop_id", "route_id",
              "trip_id", "parent_urn", "route_urns", "agency_urn", "stop_urn", "route_urn", "origin_urn",
@@ -119,6 +120,7 @@ class GKGraph:
         self.shape = np.zeros((self.N, SHAPE_DIM), np.float32)
         self.feat = {}            # type name -> (local index array, float32 matrix)
         self.feature_manifest = {}  # type name -> what entered (columns or property keys)
+        self.groups = {}            # type name -> [(group name, width)] in column order; the shape block follows
         if verbose:
             log(step="nodes", n=self.N, types=len(self.type_names), s=round(time.time() - t0, 1), rss_gb=rss_gb())
         self._attributes()
@@ -127,7 +129,7 @@ class GKGraph:
         for t in self.type_names:   # types with no readable column get one constant input
             if t not in self.feat:
                 ix = np.where(self.ntype == self.type_names.index(t))[0]
-                self.feat[t] = (ix, np.ones((len(ix), 1), np.float32))
+                self.feat[t] = (ix, np.ones((len(ix), 1), np.float32)); self.groups[t] = [("constant", 1)]
         # row[i]: row of node i in its type's matrix; nodes of a type that its table does not cover point to an
         # appended all-zero row.
         self.row = np.zeros(self.N, np.int32)
@@ -144,6 +146,15 @@ class GKGraph:
                 dims={t: int(m.shape[1]) for t, (_, m) in self.feat.items()})
         self._edges(verbose)
         self.in_dims = {t: int(m.shape[1]) + SHAPE_DIM for t, (_, m) in self.feat.items()}
+        # group_slices[t] = {group name: (start, end)} over the full input (attributes then the shape block).
+        self.group_slices = {}
+        for t, (_, m) in self.feat.items():
+            off, sl = 0, {}
+            for name, w in self.groups[t]:
+                sl[name] = (off, off + w); off += w
+            assert off == m.shape[1], f"{t}: groups cover {off} of {m.shape[1]} columns"
+            sl["shape"] = (off, off + SHAPE_DIM)
+            self.group_slices[t] = sl
         if verbose:
             log(step="loaded", s=round(time.time() - t0, 1), rss_gb=rss_gb(), keys=len(self.keys),
                 edges=int(sum(len(k["src"]) for k in self.keys.values())))
@@ -174,21 +185,35 @@ class GKGraph:
 
     # ---------- features ----------
     def _table_matrix(self, df):
-        cols = []
+        """Fixed, unit-free transforms (v20 M9: nothing fitted on data). Returns (matrix, groups) where groups lists
+        (column name, width) in column order; each entered column is one feature group for masking (M1)."""
+        cols, groups = [], []
         for c in df.columns:
             if c in TEXT_COLS or c in ("eid", "seg_eid", "node_eid") or c.endswith("_wkb_hex") or c.endswith("_date"):
                 continue
             s = df[c]
             if pd.api.types.is_bool_dtype(s.dtype):
-                cols.append(s.fillna(False).astype(bool).to_numpy(np.float32)[:, None])
+                x = s.fillna(False).astype(bool).to_numpy(np.float32)[:, None]
             elif pd.api.types.is_numeric_dtype(s.dtype):
                 v = s.astype("float64").to_numpy(np.float64, na_value=np.nan)
-                cols.append(np.c_[slog(v), np.isnan(v).astype(np.float32)])
+                x = np.c_[slog(v), np.isnan(v).astype(np.float32)]
             else:
-                lv = s.dropna().unique()
-                if 0 < len(lv) <= MAX_CAT:
-                    cols.append(pd.get_dummies(pd.Categorical(s, categories=sorted(lv)), dummy_na=True).to_numpy(np.float32))
-        return np.concatenate(cols, 1) if cols else np.ones((len(df), 1), np.float32)
+                lv = s.dropna().astype(str).unique()
+                if len(lv) == 0:
+                    continue
+                if len(lv) <= MAX_CAT:
+                    x = pd.get_dummies(pd.Categorical(s.astype("string"), categories=sorted(lv)), dummy_na=True).to_numpy(np.float32)
+                else:
+                    # Many categories (for example taxonomy_primary): a fixed hash into HASH_BUCKETS columns plus a
+                    # missing column; the hash is a fixed function of the text, nothing is fitted.
+                    import zlib
+                    hb = np.array([zlib.crc32(str(v).encode()) % HASH_BUCKETS if pd.notna(v) else HASH_BUCKETS
+                                   for v in s.to_numpy(object)])
+                    x = np.zeros((len(s), HASH_BUCKETS + 1), np.float32); x[np.arange(len(s)), hb] = 1.0
+            cols.append(x); groups.append((str(c), x.shape[1]))
+        if not cols:
+            return np.ones((len(df), 1), np.float32), [("constant", 1)]
+        return np.concatenate(cols, 1), groups
 
     def _attributes(self):
         A = os.path.join(self.folder, "attributes")
@@ -208,7 +233,8 @@ class GKGraph:
             cols = [c for c in ENTER.get(tbl, []) if c in df.columns]
             self.feature_manifest[t] = {"table": tbl, "columns": cols,
                                         "missing_from_export": [c for c in ENTER.get(tbl, []) if c not in df.columns]}
-            self.feat[t] = (ix, self._table_matrix(df[cols]) if cols else np.ones((len(df), 1), np.float32))
+            mat, grp = self._table_matrix(df[cols]) if cols else (np.ones((len(df), 1), np.float32), [("constant", 1)])
+            self.feat[t] = (ix, mat); self.groups[t] = grp
         # Segment and node city attributes join their segment or node (extra columns appended).
         for tbl, key, t in (("segment_city_attr", "seg_eid", "road_segment"), ("node_city_attr", "node_eid", "intersection_node")):
             f = os.path.join(A, f"{tbl}.parquet")
@@ -217,13 +243,15 @@ class GKGraph:
                 ix0, m0 = self.feat[t]
                 cols = [c for c in ENTER[tbl] if c in df.columns]
                 self.feature_manifest[t]["columns"] = self.feature_manifest[t]["columns"] + [f"{tbl}.{c}" for c in cols]
-                extra = self._table_matrix(df[cols])
+                extra, egrp = self._table_matrix(df[cols])
                 pos = pd.Series(np.arange(len(ix0)), index=ix0).reindex(self.lookup[df[key].to_numpy(np.int64)]).to_numpy()
                 add = np.zeros((len(ix0), extra.shape[1] + 1), np.float32)
                 ok = ~np.isnan(pos)
                 add[pos[ok].astype(int), :-1] = extra[ok]
                 add[pos[ok].astype(int), -1] = 1.0
                 self.feat[t] = (ix0, np.c_[m0, add])
+                self.groups[t] = self.groups[t] + [(f"{tbl}.{n}", w) for n, w in egrp[:-1]] + \
+                    [(f"{tbl}.{egrp[-1][0]}", egrp[-1][1] + 1)]   # the last group also carries the joined flag
 
     def _aux(self):
         df = pq.read_table(os.path.join(self.folder, "aux_entities.parquet"),
@@ -249,6 +277,7 @@ class GKGraph:
             m = np.concatenate([np.c_[slog(num[c].to_numpy(np.float64)), num[c].isna().to_numpy(np.float32)] for c in keys], 1) \
                 if keys else np.ones((len(sub), 1), np.float32)
             self.feat[t] = (sub.ix.to_numpy(), m.astype(np.float32))
+            self.groups[t] = [(str(c), 2) for c in keys] if keys else [("constant", 1)]
 
     def type_names_of(self, ix):
         return np.array(self.type_names, dtype=object)[self.ntype[ix]]
@@ -272,6 +301,7 @@ class GKGraph:
             var = pd.get_dummies(pd.Categorical(sub.variable), dummy_na=False).to_numpy(np.float32)
             self.feature_manifest[t] = {"value_and_variable": sorted(sub.variable.dropna().unique().tolist())}
             self.feat[t] = (sub.ix.to_numpy(), np.c_[slog(sub.value.to_numpy(np.float64)), var].astype(np.float32))
+            self.groups[t] = [("value", 1), ("variable", var.shape[1])]
 
     # ---------- edges ----------
     def _add_key(self, name, s, d, v):

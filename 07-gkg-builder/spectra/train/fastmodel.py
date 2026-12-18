@@ -111,7 +111,7 @@ class FastEncoder(Encoder):
         for l in range(L):
             n_dst = V.ncum[L - 1 - l]
             hd = h[:n_dst]
-            upd = self.self_lin[l](hd)
+            upd = self.per_type(self.self_lin[l], hd, V.types, n_dst)
             S = V.layers[l]
             if S is not None:
                 P = S["P"]
@@ -149,7 +149,7 @@ class FastEncoder(Encoder):
                     ent = torch.zeros(n_dst, device=dev, dtype=dt).index_add_(0, Dd, -(p * p.log()))
                     if bool((z > 0).any()):
                         ents.append(ent[z > 0].mean())
-            h = F.relu(self.norm[l](hd + upd))
+            h = F.relu(self.per_type(self.norm[l], hd + upd, V.types, n_dst))
         r = F.normalize(self.out(h), dim=1)
         gent = torch.stack(ents).mean() if ents else torch.zeros((), device=dev, dtype=dt)
         return r, gent
