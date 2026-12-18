@@ -54,15 +54,20 @@ def main():
         pos = fin & ~istract & ~np.isin(np.array(G.type_names, dtype=object)[G.ntype], list(FD.CITYWIDE))
         c1 = bool((dist[(role == FD.HELD) & pos] == 0).all() and (dist[(role == FD.BUFFER) & pos] > 0).all()
                   and (dist[(role == FD.BUFFER) & pos] <= 1000).all() and (dist[(role == FD.SOURCE) & pos] > 1000).all())
-        # entities without a position: role equals the best role among their positioned neighbors
+        # entities without a position (register version 21, answer 2): role is the strictest role among their
+        # neighbors; it is at least the strictest positioned neighbor's role, and equal to it when every neighbor
+        # has a position
         nopos = ~fin & ~istract
+        cwm = np.isin(np.array(G.type_names, dtype=object)[G.ntype], list(FD.CITYWIDE))
         if nopos.any():
-            best = np.full(G.N, 9, np.int8)
+            worst = np.full(G.N, -1, np.int8); has_pl = np.zeros(G.N, bool)
             for d, s_ in allE.values():
-                m = nopos[d] & fin[s_] & ~istract[s_]
-                np.minimum.at(best, d[m], role[s_][m])
-            chk = nopos & (best != 9) & ~np.isin(np.array(G.type_names, dtype=object)[G.ntype], list(FD.CITYWIDE))
-            c1 &= bool((role[chk] == best[chk]).all())
+                m = nopos[d] & fin[s_] & ~istract[s_] & ~cwm[s_]
+                np.maximum.at(worst, d[m], role[s_][m])
+                has_pl[d[nopos[d] & ~fin[s_] & ~cwm[s_]]] = True
+            chk = nopos & (worst >= 0) & ~cwm
+            c1 &= bool((role[chk] >= worst[chk]).all())
+            c1 &= bool((role[chk & ~has_pl] == worst[chk & ~has_pl]).all())
         summ = FD.restrict_to_source(G, role)
         keep = role == FD.SOURCE
         touch = sum(int((~keep[np.repeat(K["dst"], np.diff(K["indptr"]))] | ~keep[K["src"]]).sum()) for K in G.keys.values())

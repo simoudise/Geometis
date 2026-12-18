@@ -58,7 +58,8 @@ def load_tracts(export_dir):
     return dict(zip(gid, g)), dict(zip(t.eid.to_numpy(np.int64), gid))
 
 
-# Types whose entities have no place of their own and describe the whole city (register version 19, 3a): they stay
+# Types whose entities have no place of their own and describe the whole city (register version 19, 3a; list approved
+# in version 21, answer 3): they stay
 # in training in every fold, with their edges into held-out and buffer entities cut. Routes, trips, agencies and
 # calendars run through every part of the city; the City and County are the whole area; ontology individuals and
 # data sources are vocabulary. Their city-wide attributes (for example a route's trips per day) still count service
@@ -73,10 +74,11 @@ def roles(G, tracts, fold_of_geoid, f, tract_eid=None, buffer_m=1000.0, rounds=4
     - Positioned entities: HELD inside a fold-f tract, BUFFER within buffer_m of the fold area, else SOURCE.
     - Census tracts take their role from the fold file, not from their centroid (verification chat, Dec 17): HELD
       if the tract is in fold f, else BUFFER if its polygon lies within buffer_m of the fold area, else SOURCE.
-    - Entities without a position take the role of what they attach to (register version 19, 3a): SOURCE if any
-      neighbor in the graph is SOURCE, else BUFFER if any is BUFFER, else HELD; repeated so chains (a curb rule ->
-      its policy -> its curb zones) resolve. City-wide types (CITYWIDE) stay SOURCE. Entities still unresolved after
-      `rounds` passes (no positioned entity within reach) stay SOURCE and are counted."""
+    - Entities without a position take the strictest role among what they attach to (register version 21, answer 2):
+      HELD if any attached entity is held, else BUFFER if any is in the buffer, else SOURCE; recomputed until stable
+      so chains (a curb rule -> its policy -> its curb zones) resolve the same way in any order. City-wide types
+      (CITYWIDE, approved in version 21, answer 3) stay SOURCE. An entity that reaches no positioned entity is an
+      error."""
     import shapely
     held_polys = [p for gid, p in tracts.items() if fold_of_geoid.get(gid) == f]
     if not held_polys:
@@ -105,20 +107,26 @@ def roles(G, tracts, fold_of_geoid, f, tract_eid=None, buffer_m=1000.0, rounds=4
     cw = np.isin(names[G.ntype], list(CITYWIDE))
     out[cw] = SOURCE
     stats["citywide"] = int(cw.sum())
-    for _ in range(rounds):
-        unk = out == UNK
-        if not unk.any():
-            break
-        best = np.full(G.N, UNK, np.int8)
+    # Entities without a position take the strictest role among what they attach to (register version 21, answer
+    # 2): HELD if any attachment is held out, else BUFFER if any is in the buffer, else SOURCE. Roles are recomputed
+    # from every resolved neighbor until nothing changes, so the result does not depend on the order of the chain.
+    pl = (out == UNK)
+    for _ in range(rounds * 4):
+        best = np.full(G.N, -1, np.int8)
         for K in G.keys.values():
             d = np.repeat(K["dst"], np.diff(K["indptr"]))
-            m = unk[d] & (out[K["src"]] != UNK) & ~cw[K["src"]]   # city-wide entities do not pass a role on
-            np.minimum.at(best, d[m], out[K["src"]][m])
-        got = unk & (best != UNK)
-        out[got] = best[got]
-        stats["by_attachment"] += int(got.sum())
+            m = pl[d] & (out[K["src"]] != UNK) & ~cw[K["src"]]   # city-wide entities do not pass a role on
+            np.maximum.at(best, d[m], out[K["src"]][m])
+        upd = pl & (best >= 0) & ((out == UNK) | (best > out))
+        if not upd.any():
+            break
+        out[upd] = best[upd]
+    stats["by_attachment"] = int((pl & (out != UNK)).sum())
     stats["unresolved"] = int((out == UNK).sum())
-    out[out == UNK] = SOURCE
+    if stats["unresolved"]:
+        names_u = pd.Series(names[G.ntype[out == UNK]]).value_counts().head(10).to_dict()
+        raise ValueError(f"fold {f}: {stats['unresolved']} entities without a position reach no positioned entity: "
+                         f"{names_u}; add their types to CITYWIDE only with Evangelos's approval")
     roles.last_stats = stats
     return out
 

@@ -49,7 +49,8 @@ def setup(a):
         cvg = FD.cv_groups(G, np.zeros(G.N, np.int8), 0)
         train_ok = keep & (cvg != a.valid_group) if a.valid_group >= 0 else keep
         trees = SM.type_trees(G, allowed=train_ok)
-        return G, keep, trees, np.where(train_ok & np.isin(G.ntype, list(trees)))[0], {"fold": "none (smoke test)"}, cvg
+        pool = np.where(train_ok & np.isin(G.ntype, list(trees)) & anchor_types(G))[0]
+        return G, keep, trees, pool, {"fold": "none (smoke test)"}, cvg
     fo = __import__("pandas").read_csv(a.fold_file, dtype={"geoid": str})
     tracts, tract_eid = FD.load_tracts(a.graph)
     role = FD.roles(G, tracts, dict(zip(fo.geoid, fo.fold)), a.fold, tract_eid)
@@ -60,10 +61,20 @@ def setup(a):
     # label-free trial criterion (cross-view Recall@10) is measured on entities the loss never scored.
     train_ok = keep & (cvg != a.valid_group) if a.valid_group >= 0 else keep
     trees = SM.type_trees(G, allowed=train_ok)
-    pool = np.where(train_ok & np.isin(G.ntype, list(trees)))[0]
+    pool = np.where(train_ok & np.isin(G.ntype, list(trees)) & anchor_types(G))[0]
+    summ["anchor_types"] = sorted(set(np.array(G.type_names, dtype=object)[G.ntype[pool]]))
     summ["valid_group"] = a.valid_group
     summ["valid_entities"] = int((cvg == a.valid_group).sum()) if a.valid_group >= 0 else 0
     return G, keep, trees, pool, summ, cvg
+
+
+def anchor_types(G):
+    """Register version 21, answer 1 (option c): anchors come only from entities with a place of their own.
+    Measured values (value/* types) and the city-wide types, which include the ontology individuals, stay in the
+    graph as neighbors and inputs but are never anchors (and so never get distance-matched negatives)."""
+    names = np.array(G.type_names, dtype=object)
+    ok = np.array([not (t.startswith("value/") or t in FD.CITYWIDE) for t in names])
+    return ok[G.ntype]
 
 
 class Tiles:
@@ -164,8 +175,9 @@ def recall_pools(G, cvg, group, seed=20261207):
     1,000 positioned validation entities, 1,000 of them drawn with a fixed seed."""
     rng = np.random.default_rng(seed)
     out = {}
+    at = anchor_types(G)
     for ti, t in enumerate(G.type_names):
-        ix = np.where((cvg == group) & (G.ntype == ti))[0]
+        ix = np.where((cvg == group) & (G.ntype == ti) & at)[0]
         if len(ix) >= RECALL_POOL:
             out[t] = np.sort(rng.choice(ix, RECALL_POOL, replace=False))
     return out

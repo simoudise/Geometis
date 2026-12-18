@@ -8,6 +8,9 @@ Job 549's profile found three slow steps in the authors' Python code, all row by
 This module replaces 1 and 2 with column-wise code that applies the authors' own rules (_is_missing, _clean,
 _DESC_PRIORITY, _DESCRIPTION_TEMPLATES, _SEMANTIC_CATEGORIES) in the same order, and leaves every other step
 untouched. Point 3 is handled outside: run_shards.sh starts one process per shard of the locations file.
+4. (Register version 21, answer 7.) The authors' capped queries (50,000 rows per table) have no ORDER BY, so two runs
+   of the same location keep different subsets (job 558). install() appends ORDER BY osm_id, which keeps the cap
+   and makes every run return the same rows.
 check_same.py compares the band features this code writes with the authors' output for the same locations.
 
 Use: python osmgc_run.py create_multiscale_dataset.py ARGS...  (osmgc_run.py imports this module first).
@@ -114,6 +117,13 @@ def _apply(self, func, axis=0, *a, **k):
     return _orig_apply(self, func, axis, *a, **k)
 
 
-def install():
+ORDERED_SQL = " ORDER BY osm_id"
+
+
+def install(ordered=True):
+    """ordered=True (register version 21, answer 7): the capped queries return rows ordered by OpenStreetMap id, so
+    the 50,000-row cap keeps the same subset on every run. The cap itself stays as the authors published it."""
     PD._rows_to_gdf = _rows_to_gdf_fast
     gpd.GeoDataFrame.apply = _apply
+    if ordered and not PD._SQL.endswith(ORDERED_SQL):
+        PD._SQL = PD._SQL + ORDERED_SQL
