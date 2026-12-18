@@ -48,8 +48,9 @@ def setup(a):
         keep = np.ones(G.N, bool); trees = SM.type_trees(G)
         return G, keep, trees, np.where(np.isin(G.ntype, list(trees)))[0], {"fold": "none (smoke test)"}
     fo = __import__("pandas").read_csv(a.fold_file, dtype={"geoid": str})
-    role = FD.roles(G.xy, FD.load_tracts(a.graph), dict(zip(fo.geoid, fo.fold)), a.fold)
-    summ = FD.restrict_to_source(G, role)
+    tracts, tract_eid = FD.load_tracts(a.graph)
+    role = FD.roles(G, tracts, dict(zip(fo.geoid, fo.fold)), a.fold, tract_eid)
+    summ = {**FD.restrict_to_source(G, role), **FD.roles.last_stats}
     keep = role == FD.SOURCE
     trees = SM.type_trees(G, allowed=keep)
     pool = np.where(keep & np.isin(G.ntype, list(trees)))[0]

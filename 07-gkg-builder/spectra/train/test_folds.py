@@ -35,12 +35,34 @@ def main():
     allE = {k: (np.repeat(K["dst"], np.diff(K["indptr"])), K["src"]) for k, K in G0.keys.items()}
     for f in range(5):
         G = GKGraph(path, verbose=False)
-        role = FD.roles(G.xy, tracts, fold_of, f)
+        # Make 5% of entities position-less, to exercise the attachment rule (register version 19, 3a).
+        G.xy[np.random.default_rng(f).random(G.N) < 0.05] = np.nan
+        fin = np.isfinite(G.xy[:, 0])
+        # Pretend 40 entities are census tracts with a deliberately wrong centroid: their role must follow the fold file.
+        tn = np.random.default_rng(100 + f).choice(np.where(fin)[0], 40, replace=False)
+        gids = list(tracts)
+        teid = {int(G.eid[i]): gids[k % len(gids)] for k, i in enumerate(tn)}
+        role = FD.roles(G, tracts, fold_of, f, teid)
+        Uf = shapely.union_all([p for g, p in tracts.items() if fold_of[g] == f])
+        want_t = np.array([FD.HELD if fold_of[g] == f else (FD.BUFFER if shapely.dwithin(Uf, tracts[g], 1000) else FD.SOURCE)
+                           for g in teid.values()])
+        ctract = bool((role[tn] == want_t).all())
+        istract = np.zeros(G.N, bool); istract[tn] = True   # checked here, not by the rules below
         U = shapely.union_all([p for g, p in tracts.items() if fold_of[g] == f])
         P = shapely.points(np.nan_to_num(G.xy))
         dist = shapely.distance(U, P)
-        c1 = bool((dist[role == FD.HELD] == 0).all() and (dist[(role == FD.BUFFER)] > 0).all()
-                  and (dist[role == FD.BUFFER] <= 1000).all() and (dist[(role == FD.SOURCE) & fin] > 1000).all())
+        pos = fin & ~istract & ~np.isin(np.array(G.type_names, dtype=object)[G.ntype], list(FD.CITYWIDE))
+        c1 = bool((dist[(role == FD.HELD) & pos] == 0).all() and (dist[(role == FD.BUFFER) & pos] > 0).all()
+                  and (dist[(role == FD.BUFFER) & pos] <= 1000).all() and (dist[(role == FD.SOURCE) & pos] > 1000).all())
+        # entities without a position: role equals the best role among their positioned neighbors
+        nopos = ~fin & ~istract
+        if nopos.any():
+            best = np.full(G.N, 9, np.int8)
+            for d, s_ in allE.values():
+                m = nopos[d] & fin[s_] & ~istract[s_]
+                np.minimum.at(best, d[m], role[s_][m])
+            chk = nopos & (best != 9) & ~np.isin(np.array(G.type_names, dtype=object)[G.ntype], list(FD.CITYWIDE))
+            c1 &= bool((role[chk] == best[chk]).all())
         summ = FD.restrict_to_source(G, role)
         keep = role == FD.SOURCE
         touch = sum(int((~keep[np.repeat(K["dst"], np.diff(K["indptr"]))] | ~keep[K["src"]]).sum()) for K in G.keys.values())
@@ -53,9 +75,10 @@ def main():
         for det in (None, 5):
             nodes, hops, _ = SM.sample_fast(G, seeds, [15, 10, 5], rng, det_seed=det)
             c3 &= bool(keep[nodes].all())
-        good = c1 and c2 and c3
+        good = c1 and c2 and c3 and ctract
         ok &= good
-        print(f"fold {f}: {summ} areas {c1} edges {c2} (kept {have} of {want} expected) sampling {c3}",
+        summ.update(FD.roles.last_stats)
+        print(f"fold {f}: {summ} areas {c1} tracts {ctract} edges {c2} (kept {have} of {want} expected) sampling {c3}",
               "ok" if good else "FAIL", flush=True)
     print("PASS" if ok else "FAIL")
     sys.exit(0 if ok else 1)

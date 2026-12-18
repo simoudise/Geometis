@@ -7,16 +7,15 @@ blocks are dealt to 5 folds by rng.permutation(np.arange(20) % 5) with the same 
 code once on the Mac mini and writes geoid -> block -> fold; every later step reads that file, and its SHA-256 goes
 into the test plan change log before any training (stage 0).
 
-Entity roles in fold f:
-- held: the entity's position (centroid, EPSG:3310) lies inside a census tract of fold f;
-- buffer: not held, and within buffer_m (1,000 m) of the union of fold f's tracts;
-- source: everything else, including entities with no position (individuals, routes, agencies, calendars).
-Training keeps source entities only and cuts every edge that touches a held or buffer entity (GKGraph.restrict).
+Entity roles in fold f (see roles()): positioned entities by their centroid (EPSG:3310) against fold f's tracts
+and the 1,000 m buffer; census tracts by the fold file; entities without a position by what they attach to; city-wide
+types always source. Training keeps source entities only and cuts every edge that touches a held or buffer entity
+(GKGraph.restrict).
 
-Known gaps, flagged for the verification chat rather than papered over:
-- Entities without a position stay in the source set. Their attributes are city-wide aggregates (for example a
-  route's trips per service day counts trips through the held-out area). Their edges into the held-out area are cut.
-- Area entities (tracts, walksheds, neighborhoods) are placed by their centroid.
+Known limit (register version 19, 3a; stated in the report): city-wide entities (routes, trips, agencies,
+calendars) stay in training, and some of their attributes, such as a route's trips per day, count service in the
+held-out area. Area entities other than tracts (walksheds, neighborhoods) are placed by their centroid; the
+verification chat found no rule against that.
 """
 import hashlib
 import os
@@ -44,7 +43,7 @@ def make_fold_file(features_parquet, out_csv):
 
 
 def load_tracts(export_dir):
-    """geoid -> tract polygon in EPSG:3310, from the export's census_tract attribute table."""
+    """(geoid -> tract polygon in EPSG:3310, tract eid -> geoid), from the export's census_tract attribute table."""
     import pyarrow.parquet as pq
     import shapely
     from pyproj import Transformer
@@ -55,24 +54,72 @@ def load_tracts(export_dir):
     if np.nanmax(np.abs(x)) <= 180:
         tf = Transformer.from_crs(4326, 3310, always_xy=True)
         g = shapely.transform(g, lambda a: np.c_[tf.transform(a[:, 0], a[:, 1])])
-    return dict(zip(t.geoid.astype(str), g))
+    gid = t.geoid.astype(str).to_numpy()
+    return dict(zip(gid, g)), dict(zip(t.eid.to_numpy(np.int64), gid))
 
 
-def roles(xy, tracts, fold_of_geoid, f, buffer_m=1000.0):
-    """Role (SOURCE, BUFFER, HELD) of every entity in fold f. xy: (N, 2) EPSG:3310, NaN where unknown."""
+# Types whose entities have no place of their own and describe the whole city (register version 19, 3a): they stay
+# in training in every fold, with their edges into held-out and buffer entities cut. Routes, trips, agencies and
+# calendars run through every part of the city; the City and County are the whole area; ontology individuals and
+# data sources are vocabulary. Their city-wide attributes (for example a route's trips per day) still count service
+# in the held-out area; the report states that limit.
+CITYWIDE = {"transit_route", "transit_agency", "service_calendar", "aux/trip", "aux/service_exception",
+            "aux/fare_product", "aux/gbfs_system", "aux/data_source", "aux/organization", "aux/city", "aux/county",
+            "uko_individual", "reo_individual"}
+
+
+def roles(G, tracts, fold_of_geoid, f, tract_eid=None, buffer_m=1000.0, rounds=4):
+    """Role (SOURCE, BUFFER, HELD) of every entity of G in fold f.
+    - Positioned entities: HELD inside a fold-f tract, BUFFER within buffer_m of the fold area, else SOURCE.
+    - Census tracts take their role from the fold file, not from their centroid (verification chat, Dec 17): HELD
+      if the tract is in fold f, else BUFFER if its polygon lies within buffer_m of the fold area, else SOURCE.
+    - Entities without a position take the role of what they attach to (register version 19, 3a): SOURCE if any
+      neighbor in the graph is SOURCE, else BUFFER if any is BUFFER, else HELD; repeated so chains (a curb rule ->
+      its policy -> its curb zones) resolve. City-wide types (CITYWIDE) stay SOURCE. Entities still unresolved after
+      `rounds` passes (no positioned entity within reach) stay SOURCE and are counted."""
     import shapely
     held_polys = [p for gid, p in tracts.items() if fold_of_geoid.get(gid) == f]
     if not held_polys:
         raise ValueError(f"fold {f}: no tract of the fold is in the export")
     U = shapely.union_all(held_polys)
     shapely.prepare(U)
-    out = np.full(len(xy), SOURCE, np.int8)
+    xy = G.xy
+    UNK = 9
+    out = np.full(G.N, UNK, np.int8)
     ok = np.isfinite(xy[:, 0])
-    pts = shapely.points(xy[ok])
     inside = shapely.contains_xy(U, xy[ok, 0], xy[ok, 1])
-    near = shapely.dwithin(U, pts, buffer_m)
-    r = np.where(inside, HELD, np.where(near, BUFFER, SOURCE)).astype(np.int8)
-    out[ok] = r
+    near = shapely.dwithin(U, shapely.points(xy[ok]), buffer_m)
+    out[ok] = np.where(inside, HELD, np.where(near, BUFFER, SOURCE))
+    stats = {"tracts_by_fold_file": 0, "citywide": 0, "by_attachment": 0, "unresolved": 0}
+    if tract_eid:
+        for e, gid in tract_eid.items():
+            i = G.lookup[e] if 0 <= e < len(G.lookup) else -1
+            if i < 0:
+                continue
+            if fold_of_geoid.get(gid) == f:
+                out[i] = HELD
+            else:
+                out[i] = BUFFER if shapely.dwithin(U, tracts[gid], buffer_m) else SOURCE
+            stats["tracts_by_fold_file"] += 1
+    names = np.array(G.type_names, dtype=object)
+    cw = np.isin(names[G.ntype], list(CITYWIDE))
+    out[cw] = SOURCE
+    stats["citywide"] = int(cw.sum())
+    for _ in range(rounds):
+        unk = out == UNK
+        if not unk.any():
+            break
+        best = np.full(G.N, UNK, np.int8)
+        for K in G.keys.values():
+            d = np.repeat(K["dst"], np.diff(K["indptr"]))
+            m = unk[d] & (out[K["src"]] != UNK) & ~cw[K["src"]]   # city-wide entities do not pass a role on
+            np.minimum.at(best, d[m], out[K["src"]][m])
+        got = unk & (best != UNK)
+        out[got] = best[got]
+        stats["by_attachment"] += int(got.sum())
+    stats["unresolved"] = int((out == UNK).sum())
+    out[out == UNK] = SOURCE
+    roles.last_stats = stats
     return out
 
 

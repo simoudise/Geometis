@@ -2,7 +2,8 @@
 
 python -I test_features.py EXPORT_GRAPH_DIR SPEC_MD [OUT_JSON]
 
-1. ENTER in gkgraph.py equals the "enter" lists of the export specification, appendix C (geom excluded; it enters
+1. ENTER in gkgraph.py equals the "enter" lists of the export specification, appendix C, minus the columns that
+   Evangelos later removed (gkgraph.REMOVED_BY_DECISION; register version 19) (geom excluded; it enters
    as the shape block, which carries no absolute position).
 2. No auxiliary property key that was read matches a coordinate, identifier or date pattern.
 3. No input column is a stand-in for position: for every entity type, every input column's absolute correlation with
@@ -32,6 +33,7 @@ def main():
     fails = []
     se = spec_enter(spec)
     for t, cols in se.items():
+        cols = [c for c in cols if c not in GG.REMOVED_BY_DECISION]
         if t in GG.ENTER and sorted(GG.ENTER[t]) != sorted(cols):
             fails.append(f"ENTER[{t}] differs from the specification: code {sorted(GG.ENTER[t])} spec {sorted(cols)}")
     G = GG.GKGraph(graph, verbose=False)

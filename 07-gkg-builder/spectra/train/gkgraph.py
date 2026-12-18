@@ -59,6 +59,10 @@ ENTER = {
     "node_city_attr": ["signal_type", "ped_signal", "aps", "rlcam"],
     "transit_agency": [], "service_calendar": [],
 }
+# Columns the specification lets in that a later decision of Evangelos removed from every model's input.
+# Register version 19 (Dec 17, 2026): the core-area flags are coarse position information (v20 M3).
+REMOVED_BY_DECISION = {"in_core": "register v19 (1a)", "share_in_core": "register v19 (1a)"}
+ENTER = {t: [c for c in cols if c not in REMOVED_BY_DECISION] for t, cols in ENTER.items()}
 # Property keys of auxiliary entities: the specification lets numeric and categorical keys enter and keeps text,
 # identifier and date keys out, without a list per kind. Numeric keys are read unless their name matches one of
 # these patterns: coordinates (v20 M3; comfort_curb_ramp carries latitude and longitude), identifiers and
