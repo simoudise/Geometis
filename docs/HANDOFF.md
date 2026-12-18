@@ -42,6 +42,14 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 18, 2026, 02:45 Pacific (BUILD chat; paused for decisions)
+
+- Job 560 finished: one process 79.5 s per location, two processes 43 s; recorded in docs/spectra-timing-2026-12-17.md section 6.
+- vm-pilot-run.sh now copies a --distill pairs file from gs://spectra-geometis-sf/pairs/ before training.
+- **Upload plan before the pilot (each a Mac mini job, after approval):** folds-2026-12-07.csv to gs://spectra-geometis-sf/folds/ (geoids and fold numbers only, public); a code archive of the reviewed commit to code/; for the Distilled run, match.parquet (after job 551) and the Teacher run's pairs file to pairs/.
+- **Paused:** every remaining item needs one of Evangelos's seven answers (job 551 rerun; stage 0 questions; stage 2 thresholds; position-less role rule; CITYWIDE list; anchor mix; OSMGraphCLIP cap). No paid or decision-dependent work starts before them.
+- Main queue: last 560. Status lane: last s541.
+
 ## State on December 18, 2026, 00:45 Pacific (BUILD chat; stage 0 base features; OSMGraphCLIP processes; pilot scripts)
 
 - No answer from Evangelos yet on the seven open questions (see the 23:00 entry); the OSMGraphCLIP cap question (a/b) is the newest.
