@@ -20,6 +20,13 @@ PY=""; for c in /opt/conda/bin/python /opt/python/bin/python3 $(command -v pytho
 $PY -m pip install -q pyarrow pandas shapely pyproj scipy scikit-learn psutil || exit 1
 GRAPH=$(echo "$TARGS" | grep -q -- "--graph common" && echo common || echo teacher)
 ARGS=$(echo "$TARGS" | sed 's/--graph [a-z]*//')
+# A Distilled or control run names its pairs file as --distill NAME.npz; the file lives in the bucket under pairs/
+# (made by match.py --pairs from the Teacher run of the same fold and seed) and is copied here first.
+DP=$(echo "$ARGS" | grep -o -- "--distill [^ ]*" | awk '{print $2}')
+if [ -n "$DP" ]; then
+  gcloud storage cp $BUCKET/pairs/$(basename $DP) $W/$(basename $DP) || { echo "pairs file missing in the bucket; stop"; exit 1; }
+  ARGS=$(echo "$ARGS" | sed "s#--distill [^ ]*#--distill $W/$(basename $DP)#")
+fi
 ( while true; do sleep 300; sync_out; done ) & SYNC=$!
 cd $TR && $PY -I train.py $W/2026-12-17-r2/$GRAPH $W/out --fold-file $W/folds-2026-12-07.csv \
   --fold-sha 736a5b4d4e29dec1273667ed1ecdf3e5f14c5b78a2e6129283d624d1de365882 $ARGS
