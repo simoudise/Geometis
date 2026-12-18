@@ -42,6 +42,32 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 17, 2026, 17:00 Pacific (BUILD chat; independent code review: ready after fixes)
+
+- Register version 16 (branch ontology-audit 7eec2af): if H2 fails or is untestable, stop and reconvene with
+  Evangelos on H1.
+- Independent senior code review of 07-gkg-builder/spectra/train (Evangelos asked whether one was needed; it ran
+  Dec 18 00:50 UTC). Verdict: FastEncoder computes the same function as Encoder (confirmed to 1e-14), but the
+  pipeline is NOT ready for the stage 2 pilot. Defects to fix before any training run, in order:
+  1. Position leak (v20 M3): gkgraph._aux reads every numeric property key; comfort_curb_ramp props hold latitude
+     and longitude (export spec line 544), plus location-like identifiers (cnn, locid, invenid). Fix: allow-list
+     of property keys from the spec's enter lists, deny coordinate and identifier names, plus a test. (Confirmed.)
+  2. No fold restriction (rules [16]): anchors, negative trees and sampling use the whole graph. Fix: fold-aware
+     training with a source mask; held-out and buffer nodes and crossing edges removed before sampling; test.
+  3. Training step departs from the Test 2 design: no form-versus-function pairs (M1), whole-type masking instead
+     of feature groups, no near-duplicate filter on distance-matched negatives (M2), nearest-to-random-point
+     negatives (area-biased, with repeats), shared self/norm layers instead of per-type. Fix: port Test 2's logic.
+  4. FastEncoder gives absent relation keys a zero gate gradient (AdamW then moves them); Encoder gives none.
+     Fix: stack gates only for keys present in the layer.
+  5. equiv_test.py treats a missing gradient as zero and misses masks, the real loss, empty layers and
+     fewer-layers-than-hops cases. Fix: stricter test (reviewer's script /home/claude/scratch/rev/extra.py).
+  6. Inference depends on batch order (shared random generator; M14). Fix: per-node seeded sampling or full
+     neighborhoods at inference.
+  7. Minor: Encoder NaN gate entropy when all edges of a layer drop; no assert on distinct seeds; early-stopping
+     samples run fewer layers. Suggestions: deterministic GPU algorithms, detach the softmax shift, compute pairs
+     once per batch, CSR sparse matrix, prefetch worker, missing-position flag in edge features.
+  The timing figures stay valid as cost estimates (the fixes change little arithmetic); re-time after the fixes.
+
 ## State on December 17, 2026, 16:30 Pacific (BUILD chat; staged plan approved; stage 1 under way)
 
 - Evangelos asked for a more stepwise, financially conservative plan. Two independent reviewers (staged design;
