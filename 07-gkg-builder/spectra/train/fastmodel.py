@@ -115,6 +115,33 @@ class FastView:
     def __init__(self, n, types, ncum, L, layers):
         self.n, self.types, self.ncum, self.L, self.layers = n, types, ncum, L, layers
 
+    def to_host(self):
+        """Plain numpy form, cheap to send from a batch-building process (prefetch) to the training process."""
+        lay = []
+        for S in self.layers:
+            if S is None:
+                lay.append(None); continue
+            A = S["A"].coalesce()
+            lay.append({"A": (A.indices().cpu().numpy(), A.values().cpu().numpy(), tuple(A.shape)),
+                        **{k: S[k].cpu().numpy() for k in ("inv", "ef", "cnt", "pkey", "pdst")},
+                        "bounds": S["bounds"], "P": S["P"]})
+        return {"n": self.n, "ncum": self.ncum, "L": self.L, "layers": lay,
+                "types": {t: (loc.cpu().numpy(), x.cpu().numpy()) for t, (loc, x) in self.types.items()}}
+
+    @staticmethod
+    def from_host(h, dev, dtype):
+        T = lambda a, dt=torch.long: torch.from_numpy(a).to(dev, dt)
+        lay = []
+        for S in h["layers"]:
+            if S is None:
+                lay.append(None); continue
+            i, v, shp = S["A"]
+            A = torch.sparse_coo_tensor(torch.from_numpy(i), torch.from_numpy(v), shp, is_coalesced=True)
+            lay.append({"A": A.to(dev, dtype), "inv": T(S["inv"]), "ef": T(S["ef"], dtype), "cnt": T(S["cnt"], dtype),
+                        "pkey": T(S["pkey"]), "pdst": T(S["pdst"]), "bounds": S["bounds"], "P": S["P"]})
+        types = {t: (T(loc), torch.from_numpy(x).to(dev, dtype)) for t, (loc, x) in h["types"].items()}
+        return FastView(h["n"], types, h["ncum"], h["L"], lay)
+
 
 class FastEncoder(Encoder):
     def key_index(self, key_names):

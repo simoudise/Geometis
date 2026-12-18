@@ -69,8 +69,9 @@ def setup(a):
 class Tiles:
     """Test 2's anchor rule (register version 18, change 3): the source entities with a position are cut into
     2 km by 2 km squares (EPSG:3310); each epoch visits every square with at least 16 such entities once, in a
-    shuffled order, and each step draws its anchors from one square."""
-    def __init__(self, G, pool, rng, size=2000.0, min_n=16):
+    shuffled order, and each step draws its anchors from one square. The order of epoch e is a fixed function of
+    (seed, e), so step s always uses the same square, whichever process builds it (prefetch) and after a resume."""
+    def __init__(self, G, pool, seed, size=2000.0, min_n=16):
         xy = G.xy[pool]
         key = np.floor(xy / size).astype(np.int64)
         code = key[:, 0] * 1_000_003 + key[:, 1]
@@ -78,17 +79,19 @@ class Tiles:
         o = np.argsort(inv, kind="stable")
         groups = np.split(pool[o], np.cumsum(np.bincount(inv))[:-1])
         self.tiles = [g for g, c in zip(groups, cnt) if c >= min_n]
-        self.rng, self.queue, self.epoch = rng, [], 0
+        self.seed = seed
 
-    def next(self):
-        if not self.queue:
-            self.queue = list(self.rng.permutation(len(self.tiles))); self.epoch += 1
-        return self.tiles[self.queue.pop()]
+    def epoch_of(self, step):
+        return (step - 1) // len(self.tiles) + 1
+
+    def for_step(self, step):
+        e, i = self.epoch_of(step), (step - 1) % len(self.tiles)
+        return self.tiles[np.random.default_rng([self.seed, e, 1]).permutation(len(self.tiles))[i]]
 
 
-def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False):
+def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False, step=None):
     na = CONFIG["anchors"]
-    core = tiles.next()
+    core = tiles.for_step(step)
     anchors = rng.choice(core, size=min(na, len(core)), replace=False)
     dm = SM.distance_matched(G, trees, anchors, CONFIG["dm_k"], CONFIG["dm_band_m"], rng, CONFIG["dup_cos"])
     negs = np.unique(dm[dm >= 0])
@@ -119,6 +122,38 @@ def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False):
     idx = torch.from_numpy(pos[np.where(dm >= 0, dm, seeds[0])]).to(dev)
     valid = torch.from_numpy(dm >= 0).to(dev, dt)
     return anchors, v1, v2, m1, m2, idx, valid, kind
+
+
+# Prefetch (execution only): worker processes build step s's batch from a random generator seeded by (seed, s),
+# so the batches, and the trained model, do not depend on how many workers run (tested in test_prefetch.py).
+_W = {}
+
+
+def host_batch(step):
+    w = _W
+    rng = np.random.default_rng([w["seed"], step, 2])
+    anchors, v1, v2, m1, m2, idx, valid, kind = step_batch(w["G"], w["trees"], w["tiles"], w["roles"], rng,
+                                                           torch.device("cpu"), w["kidx"], w["dt"], w["untyped"], step)
+    mh = lambda m: {t: v.numpy() for t, v in m.items()} if m else m
+    return step, anchors, v1.to_host(), v2.to_host(), mh(m1), mh(m2), idx.numpy(), valid.numpy(), kind
+
+
+def device_batch(b, dev, dt):
+    step, anchors, v1, v2, m1, m2, idx, valid, kind = b
+    md = lambda m: {t: torch.from_numpy(v).to(dev, dt) for t, v in m.items()} if m else m
+    return (anchors, FM.FastView.from_host(v1, dev, dt), FM.FastView.from_host(v2, dev, dt), md(m1), md(m2),
+            torch.from_numpy(idx).to(dev), torch.from_numpy(valid).to(dev, dt), kind)
+
+
+def batches(start, stop, workers):
+    """Yield host batches for steps start..stop-1 in order, built in `workers` processes (0: in this process)."""
+    if workers <= 0:
+        for s in range(start, stop):
+            yield host_batch(s)
+        return
+    import multiprocessing as mp
+    with mp.get_context("fork").Pool(workers) as pool:
+        yield from pool.imap(host_batch, range(start, stop), chunksize=1)
 
 
 RECALL_POOL = 1000
@@ -209,6 +244,7 @@ def main():
     ap.add_argument("--fold-sha", default="")                # required SHA-256 of the fold file when --fold >= 0
     ap.add_argument("--distill-seed", type=int, default=None)  # Teacher seed the pairs must come from (default: --seed)
     ap.add_argument("--embed-only", default="")              # final.pt of a finished run: embed and exit
+    ap.add_argument("--workers", type=int, default=0)        # batch-building processes (prefetch); 0 = none
     a = ap.parse_args()
     sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest() if f else ""
     if a.fold >= 0:
@@ -249,7 +285,7 @@ def main():
         T = np.full(G.N, -1, np.int64); T[ix[ok]] = np.where(ok)[0]
         Tvec = torch.from_numpy(z["vec"]).to(dev, dt)
         summ["distill_pairs"] = {"in_file": int(len(e)), "training_entities": int(ok.sum())}
-    tiles = Tiles(G, pool[np.isfinite(G.xy[pool, 0])], rng)
+    tiles = Tiles(G, pool[np.isfinite(G.xy[pool, 0])], a.seed)
     recall_steps = set(int(x) for x in a.recall_at.split(",") if x)
     val = recall_pools(G, cvg, a.valid_group) if (recall_steps and a.valid_group >= 0) else None
     fid = None
@@ -285,12 +321,13 @@ def main():
             sys.exit(f"{resume} belongs to another run ({ck.get('ident')}); remove it or use another folder")
         enc.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"])
         rng.bit_generator.state = ck["rng"]; torch.set_rng_state(ck["torch_rng"])
-        tiles.queue, tiles.epoch, tiles.rng.bit_generator.state = ck["tiles"]
         log = ck["log"]; start = ck["step"] + 1
         log.setdefault("resumed_at", []).append(ck["step"])
         log["seconds_before_resume"] = log.get("seconds_before_resume", 0) + ck.get("seconds", 0)
-    for step in range(start, a.steps + 1):
-        anchors, v1, v2, m1, m2, idx, valid, kind = step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, a.untyped)
+    _W.update(G=G, trees=trees, tiles=tiles, roles=roles, kidx=kidx, dt=dt, untyped=a.untyped, seed=a.seed)
+    for hb in batches(start, a.steps + 1, a.workers):
+        step = hb[0]
+        anchors, v1, v2, m1, m2, idx, valid, kind = device_batch(hb, dev, dt)
         na = len(anchors)
         r1, g1 = enc(v1, m1); r2, g2 = enc(v2, m2)
         loss_c = SM.info_nce(r1[:na], r2[:na], r2[idx], valid, CONFIG["tau"], CONFIG["tau_plus"])
@@ -310,13 +347,13 @@ def main():
             sys.exit(3)
         opt.zero_grad(); loss.backward(); opt.step()
         if step % 50 == 0 or step == 1:
-            rec = {"step": step, "epoch": tiles.epoch, "kind": kind, "loss": float(loss), "contrastive": float(loss_c),
+            rec = {"step": step, "epoch": tiles.epoch_of(step), "kind": kind, "loss": float(loss), "contrastive": float(loss_c),
                    "distill": float(ld), "gate_entropy": float((g1 + g2) / 2), "s": round(time.time() - t0, 1),
                    "rss_gb": rss_gb()}
             log["steps"].append(rec); print(json.dumps(rec), flush=True)
         if time.time() - last_ck > a.ckpt_minutes * 60 and step < a.steps:
             torch.save({"step": step, "model": enc.state_dict(), "opt": opt.state_dict(), "rng": rng.bit_generator.state,
-                        "torch_rng": torch.get_rng_state(), "tiles": (tiles.queue, tiles.epoch, tiles.rng.bit_generator.state),
+                        "torch_rng": torch.get_rng_state(),
                         "log": log, "ident": ident, "seconds": round(time.time() - t0, 1)}, resume + ".tmp")
             os.replace(resume + ".tmp", resume)
             last_ck = time.time()
