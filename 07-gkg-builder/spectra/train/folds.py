@@ -129,3 +129,18 @@ def restrict_to_source(G, role):
     removed = G.restrict(keep)
     return {"source": int(keep.sum()), "buffer": int((role == BUFFER).sum()), "held": int((role == HELD).sum()),
             "edges_removed": removed, "keys_left": len(G.key_names)}
+
+
+def cv_groups(G, role, f, block_m=1000.0, groups=5, seed=SEED):
+    """Test 2's tuning groups inside the source area (09-demo/test2/folds.py): 1 km blocks (EPSG:3310) of source
+    entities, dealt at random with seed (SEED, fold) to 5 groups. Entities without a position, and every non-source
+    entity, get -1."""
+    out = np.full(G.N, -1, np.int8)
+    ok = (role == SOURCE) & np.isfinite(G.xy[:, 0])
+    b = np.floor(G.xy[ok] / block_m).astype(np.int64)
+    code = b[:, 0] * 1_000_003 + b[:, 1]
+    blocks = np.unique(code)
+    rng = np.random.default_rng([seed, f])
+    grp = dict(zip(blocks[rng.permutation(len(blocks))], np.arange(len(blocks)) % groups))
+    out[ok] = np.array([grp[c] for c in code], np.int8)
+    return out

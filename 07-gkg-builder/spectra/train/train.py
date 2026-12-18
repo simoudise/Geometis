@@ -45,16 +45,25 @@ CONFIG = {"hidden": 256, "layers": 3, "fanouts": [15, 10, 5], "anchors": 512, "t
 def setup(a):
     G = GKGraph(a.graph, verbose=True)
     if a.fold < 0:     # smoke tests on the fake export only: no fold, every entity is a source entity
-        keep = np.ones(G.N, bool); trees = SM.type_trees(G)
-        return G, keep, trees, np.where(np.isin(G.ntype, list(trees)))[0], {"fold": "none (smoke test)"}
+        keep = np.ones(G.N, bool)
+        cvg = FD.cv_groups(G, np.zeros(G.N, np.int8), 0)
+        train_ok = keep & (cvg != a.valid_group) if a.valid_group >= 0 else keep
+        trees = SM.type_trees(G, allowed=train_ok)
+        return G, keep, trees, np.where(train_ok & np.isin(G.ntype, list(trees)))[0], {"fold": "none (smoke test)"}, cvg
     fo = __import__("pandas").read_csv(a.fold_file, dtype={"geoid": str})
     tracts, tract_eid = FD.load_tracts(a.graph)
     role = FD.roles(G, tracts, dict(zip(fo.geoid, fo.fold)), a.fold, tract_eid)
     summ = {**FD.restrict_to_source(G, role), **FD.roles.last_stats}
     keep = role == FD.SOURCE
-    trees = SM.type_trees(G, allowed=keep)
-    pool = np.where(keep & np.isin(G.ntype, list(trees)))[0]
-    return G, keep, trees, pool, summ
+    cvg = FD.cv_groups(G, role, a.fold)
+    # The validation group's entities stay in the graph as neighbors but are never anchors or negatives, so the
+    # label-free trial criterion (cross-view Recall@10) is measured on entities the loss never scored.
+    train_ok = keep & (cvg != a.valid_group) if a.valid_group >= 0 else keep
+    trees = SM.type_trees(G, allowed=train_ok)
+    pool = np.where(train_ok & np.isin(G.ntype, list(trees)))[0]
+    summ["valid_group"] = a.valid_group
+    summ["valid_entities"] = int((cvg == a.valid_group).sum()) if a.valid_group >= 0 else 0
+    return G, keep, trees, pool, summ, cvg
 
 
 class Tiles:
@@ -107,6 +116,45 @@ def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt):
     return anchors, v1, v2, m1, m2, idx, valid, kind
 
 
+RECALL_POOL = 1000
+
+
+def recall_pools(G, cvg, group, seed=20261207):
+    """Fixed candidate pools for the label-free criterion (rules, tuning criterion): for every type with at least
+    1,000 positioned validation entities, 1,000 of them drawn with a fixed seed."""
+    rng = np.random.default_rng(seed)
+    out = {}
+    for ti, t in enumerate(G.type_names):
+        ix = np.where((cvg == group) & (G.ntype == ti))[0]
+        if len(ix) >= RECALL_POOL:
+            out[t] = np.sort(rng.choice(ix, RECALL_POOL, replace=False))
+    return out
+
+
+@torch.no_grad()
+def recall10(G, enc, pools, kidx, dev, dt, roles, seed=7):
+    """Cross-view Recall@10 on the 256-dimension relational block: each pool entity's view-A vector must rank its
+    own view-B vector among the 10 nearest of the pool's 1,000 view-B vectors. Views are two-view augmentations
+    (relation drop, edge drop, group masks) drawn with a fixed seed, so every checkpoint sees the same views.
+    Returns the mean over types and the value per type."""
+    was = enc.training; enc.eval()
+    res = {}
+    for t, ix in pools.items():
+        rng = np.random.default_rng(seed)
+        vs = []
+        for _ in range(2):
+            nodes, hops, ncum = SM.sample_fast(G, ix, CONFIG["fanouts"], rng)
+            HB = FM.HostBatch(G, nodes, hops, dev, ncum)
+            v = FM.make_view(HB, kidx, rng, CONFIG["p_drop_rel"], CONFIG["p_drop_edge"], dtype=dt, anchors_only=len(ix))
+            m = VW.mask_vectors(G, VW.random_mask(G, rng, CONFIG["p_mask_group"]), dev, dt)
+            vs.append(enc(v, m)[0][:len(ix)])
+        S = vs[0] @ vs[1].T
+        rank = (S > S.diag()[:, None]).sum(1)
+        res[t] = float((rank < 10).float().mean())
+    enc.train(was)
+    return {"mean": float(np.mean(list(res.values()))) if res else float("nan"), "by_type": res}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("graph"); ap.add_argument("out")
@@ -116,6 +164,8 @@ def main():
     ap.add_argument("--distill"); ap.add_argument("--distill-weight", type=float, default=1.0)
     ap.add_argument("--lr", type=float, default=CONFIG["lr"]); ap.add_argument("--device", default="cpu")
     ap.add_argument("--no-embed", action="store_true")
+    ap.add_argument("--valid-group", type=int, default=0)   # source CV group kept out of the loss (-1: none)
+    ap.add_argument("--recall-at", default="")               # steps at which to log cross-view Recall@10
     ap.add_argument("--ckpt-minutes", type=float, default=10.0)   # Spot machines (register version 18, change 4)
     a = ap.parse_args()
     CONFIG["lr"] = a.lr
@@ -123,7 +173,7 @@ def main():
     dev, dt = torch.device(a.device), torch.float32
     torch.manual_seed(a.seed)
     rng = np.random.default_rng(a.seed)
-    G, keep, trees, pool, summ = setup(a)
+    G, keep, trees, pool, summ, cvg = setup(a)
     roles = VW.roles_for(G)
     names = getattr(G, "key_names_all", G.key_names)
     enc = FM.FastEncoder(G.in_dims, names, layers=CONFIG["layers"], hidden=CONFIG["hidden"], untyped=a.untyped).to(dev)
@@ -135,9 +185,16 @@ def main():
         T = np.full(G.N, -1, np.int64); T[z["node"]] = np.arange(len(z["node"]))
         Tvec = torch.from_numpy(z["vec"]).to(dev, dt)
     tiles = Tiles(G, pool[np.isfinite(G.xy[pool, 0])], rng)
+    recall_steps = set(int(x) for x in a.recall_at.split(",") if x)
+    val = recall_pools(G, cvg, a.valid_group) if (recall_steps and a.valid_group >= 0) else None
+    if val is not None:
+        rec0 = recall10(G, enc, val, kidx, dev, dt, roles)
+        print(json.dumps({"step": 0, "recall10": rec0}), flush=True)
     cps = sorted(int(x) for x in a.checkpoints.split(",") if x)
     log = {"config": CONFIG, "args": vars(a), "fold_summary": summ, "pool": int(len(pool)), "tiles": len(tiles.tiles),
            "steps": []}
+    if val is not None:
+        log["recall10_untrained"] = rec0
     t0 = time.time()
     start, last_ck = 1, time.time()
     resume = os.path.join(a.out, "resume.pt")
@@ -177,6 +234,9 @@ def main():
                         "log": log}, resume + ".tmp")
             os.replace(resume + ".tmp", resume)
             last_ck = time.time()
+        if step in recall_steps and val is not None:
+            rec = recall10(G, enc, val, kidx, dev, dt, roles)
+            log.setdefault("recall10", []).append({"step": step, **rec}); print(json.dumps({"step": step, "recall10": rec}), flush=True)
         if step in cps:
             torch.save({"step": step, "model": enc.state_dict(), "opt": opt.state_dict(), "rng": rng.bit_generator.state},
                        os.path.join(a.out, f"ckpt-{step}.pt"))
