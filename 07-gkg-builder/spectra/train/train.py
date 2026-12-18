@@ -91,6 +91,7 @@ class Tiles:
         groups = np.split(pool[o], np.cumsum(np.bincount(inv))[:-1])
         self.tiles = [g for g, c in zip(groups, cnt) if c >= min_n]
         self.seed = seed
+        self.pool = pool
 
     def epoch_of(self, step):
         return (step - 1) // len(self.tiles) + 1
@@ -100,9 +101,15 @@ class Tiles:
         return self.tiles[np.random.default_rng([self.seed, e, 1]).permutation(len(self.tiles))[i]]
 
 
+DESIGN = {"original": False}
+
+
 def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False, step=None):
     na = CONFIG["anchors"]
-    core = tiles.for_step(step)
+    # Register v18: the accelerated design takes anchors from one 2 km square and encodes only what the anchors need
+    # in view 1; design "original" (kept behind this switch for stage 2 check 5) draws anchors from the whole
+    # training pool and encodes the full first view.
+    core = tiles.pool if DESIGN["original"] else tiles.for_step(step)
     anchors = rng.choice(core, size=min(na, len(core)), replace=False)
     dm = SM.distance_matched(G, trees, anchors, CONFIG["dm_k"], CONFIG["dm_band_m"], rng, CONFIG["dup_cos"])
     negs = np.unique(dm[dm >= 0])
@@ -118,13 +125,13 @@ def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False, step=N
         # dropping at the same overall rate (code review 2, defect 8).
         pk, pe = 0.0, 1 - (1 - CONFIG["p_drop_rel"]) * (1 - CONFIG["p_drop_edge"])
     if rng.random() < CONFIG["p_two_view"]:
-        v1 = FM.make_view(HB, kidx, rng, pk, pe, dtype=dt, anchors_only=na)
+        v1 = FM.make_view(HB, kidx, rng, pk, pe, dtype=dt, anchors_only=None if DESIGN["original"] else na)
         v2 = FM.make_view(HB, kidx, rng, pk, pe, dtype=dt)
         m1 = VW.mask_vectors(G, VW.random_mask(G, rng, CONFIG["p_mask_group"]), dev, dt)
         m2 = VW.mask_vectors(G, VW.random_mask(G, rng, CONFIG["p_mask_group"]), dev, dt)
         kind = "two_view"
     else:
-        v1 = FM.make_view(HB, kidx, None, dtype=dt, anchors_only=na)
+        v1 = FM.make_view(HB, kidx, None, dtype=dt, anchors_only=None if DESIGN["original"] else na)
         v2 = FM.make_view(HB, kidx, None, dtype=dt)
         fa, fb = VW.ff_masks(G, roles)
         m1, m2 = VW.mask_vectors(G, fa, dev, dt), VW.mask_vectors(G, fb, dev, dt)
@@ -248,6 +255,7 @@ def main():
     # Stage 2 (register v15): budgets in epochs of Test 2's rule (one step per 2 km square per epoch). With
     # --epochs 20,40,80 the run trains 80 epochs and checkpoints and scores Recall@10 at 20, 40 and 80.
     ap.add_argument("--epochs", default="")
+    ap.add_argument("--design", default="accelerated", choices=["accelerated", "original"])
     ap.add_argument("--checkpoints", default=""); ap.add_argument("--untyped", action="store_true")
     ap.add_argument("--distill"); ap.add_argument("--distill-weight", type=float, default=1.0)
     ap.add_argument("--lr", type=float, default=CONFIG["lr"]); ap.add_argument("--device", default="cpu")
@@ -261,6 +269,7 @@ def main():
     ap.add_argument("--embed-only", default="")              # final.pt of a finished run: embed and exit
     ap.add_argument("--workers", type=int, default=0)        # batch-building processes (prefetch); 0 = none
     a = ap.parse_args()
+    DESIGN["original"] = a.design == "original"
     sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest() if f else ""
     if a.fold >= 0:
         got = sha(a.fold_file)
@@ -268,7 +277,7 @@ def main():
             sys.exit(f"fold file SHA-256 {got} does not match --fold-sha {a.fold_sha!r}; stop (code review 2, defect 10)")
     # Everything that defines the run; a resume checkpoint must carry the same values (code review 2, defect 2).
     ident = {"graph": os.path.realpath(a.graph), "fold": a.fold, "fold_sha": sha(a.fold_file), "seed": a.seed,
-             "untyped": a.untyped, "lr": a.lr, "steps": a.steps, "epochs": a.epochs, "valid_group": a.valid_group,
+             "untyped": a.untyped, "lr": a.lr, "steps": a.steps, "epochs": a.epochs, "design": a.design, "valid_group": a.valid_group,
              "distill_sha": sha(a.distill), "distill_weight": a.distill_weight if a.distill else None}
     CONFIG["lr"] = a.lr
     os.makedirs(a.out, exist_ok=True)
