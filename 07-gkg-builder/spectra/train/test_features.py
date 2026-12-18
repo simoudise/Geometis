@@ -64,7 +64,13 @@ def main():
             good = sd > 0
             if not good.any():
                 continue
-            r = np.abs(np.corrcoef(np.c_[X[:, good], p].T)[-1, :-1])
+            if not np.isfinite(X).all():
+                fails.append(f"{t}: non-finite input values")
+                break
+            with np.errstate(invalid="ignore", divide="ignore"):
+                r = np.abs(np.corrcoef(np.c_[X[:, good], p].T)[-1, :-1])
+            if not np.isfinite(r).any():
+                continue            # every position value equal (for example all weather values at one station)
             j = int(np.nanargmax(r)); rmax = float(np.nanmax(r))
             worst.append((rmax, t, "xy"[axis], int(np.where(good)[0][j])))
             if rmax >= 0.9:
