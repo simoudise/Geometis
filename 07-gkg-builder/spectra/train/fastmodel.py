@@ -95,6 +95,52 @@ class FastEncoder(Encoder):
         pos = {k: i for i, k in enumerate(order)}
         return {k: pos[self._k(k)] for k in key_names}
 
+    def layer(self, l, h, n_dst, S, types):
+        """One message-passing layer. h holds destination states in its first n_dst rows and source states in the
+        rest; S is one layer of a view (make_view or full_layer_view). Returns the new destination states and the
+        mean gate entropy (None if no destination received a message)."""
+        dev, dt = h.device, h.dtype
+        hd = h[:n_dst]
+        upd = self.per_type(self.self_lin[l], hd, types, n_dst)
+        ent_out = None
+        if S is not None:
+            P = S["P"]
+            cnt = S["cnt"].to(dt)[:, None]
+            ah = torch.sparse.mm(S["A"].to(dt), h)
+            ae = torch.zeros(P, S["ef"].shape[1], device=dev, dtype=dt).index_add_(0, S["inv"], S["ef"].to(dt)) / cnt
+            names = list(self.W[l].keys())
+            b = S["bounds"]
+            sizes = [b[i + 1] - b[i] for i in range(len(names))]
+            # torch.split, not one slice per relation: the backward pass of 184 separate slices would build a
+            # full-size zero gradient for each slice (seen in the s526 profile).
+            parts = [self.W[l][k](x) + self.U[l][k](e)
+                     for k, x, e, n in zip(names, torch.split(ah, sizes), torch.split(ae, sizes), sizes) if n > 0]
+            M = torch.cat(parts)
+            Dd = S["pdst"]
+            if self.untyped:
+                upd = upd + torch.zeros_like(hd).index_add_(0, Dd, M)
+            else:
+                # Gates only of the relations present in this layer of this view, so that absent relations get
+                # no gradient (as in Encoder) and the optimizer leaves them alone (code review defect 4).
+                present = [i for i, n in enumerate(sizes) if n > 0]
+                Gw = torch.stack([self.gate[l][names[i]].weight[0] for i in present])
+                Gb = torch.cat([self.gate[l][names[i]].bias for i in present])
+                remap = torch.full((len(names),), -1, dtype=torch.long, device=dev)
+                remap[torch.tensor(present, device=dev)] = torch.arange(len(present), device=dev)
+                # One product gives every destination's gate logit for every present relation; each pair takes
+                # its own.
+                g = (hd @ Gw.T + Gb)[Dd, remap[S["pkey"]]]
+                gmax = torch.full((n_dst,), -1e9, device=dev, dtype=dt).scatter_reduce(0, Dd, g.detach(), "amax", include_self=True)
+                w = torch.exp(g - gmax[Dd])
+                z = torch.zeros(n_dst, device=dev, dtype=dt).index_add_(0, Dd, w)
+                w = w / z[Dd]
+                upd = upd + torch.zeros_like(hd).index_add_(0, Dd, M * w[:, None])
+                p = w.clamp_min(1e-8)
+                ent = torch.zeros(n_dst, device=dev, dtype=dt).index_add_(0, Dd, -(p * p.log()))
+                if bool((z > 0).any()):
+                    ent_out = ent[z > 0].mean()
+        return F.relu(self.per_type(self.norm[l], hd + upd, types, n_dst)), ent_out
+
     def forward(self, V, mask_types=None):
         dev = next(self.parameters()).device
         dt = next(self.parameters()).dtype
@@ -110,46 +156,9 @@ class FastEncoder(Encoder):
         assert L == self.layers, f"batch sampled {L} hops for a {self.layers}-layer encoder"
         for l in range(L):
             n_dst = V.ncum[L - 1 - l]
-            hd = h[:n_dst]
-            upd = self.per_type(self.self_lin[l], hd, V.types, n_dst)
-            S = V.layers[l]
-            if S is not None:
-                P = S["P"]
-                cnt = S["cnt"].to(dt)[:, None]
-                ah = torch.sparse.mm(S["A"].to(dt), h)
-                ae = torch.zeros(P, S["ef"].shape[1], device=dev, dtype=dt).index_add_(0, S["inv"], S["ef"].to(dt)) / cnt
-                names = list(self.W[l].keys())
-                b = S["bounds"]
-                sizes = [b[i + 1] - b[i] for i in range(len(names))]
-                # torch.split, not one slice per relation: the backward pass of 184 separate slices would build a
-                # full-size zero gradient for each slice (seen in the s526 profile).
-                parts = [self.W[l][k](x) + self.U[l][k](e)
-                         for k, x, e, n in zip(names, torch.split(ah, sizes), torch.split(ae, sizes), sizes) if n > 0]
-                M = torch.cat(parts)
-                Dd = S["pdst"]
-                if self.untyped:
-                    upd = upd + torch.zeros_like(hd).index_add_(0, Dd, M)
-                else:
-                    # Gates only of the relations present in this layer of this view, so that absent relations get
-                    # no gradient (as in Encoder) and the optimizer leaves them alone (code review defect 4).
-                    present = [i for i, n in enumerate(sizes) if n > 0]
-                    Gw = torch.stack([self.gate[l][names[i]].weight[0] for i in present])
-                    Gb = torch.cat([self.gate[l][names[i]].bias for i in present])
-                    remap = torch.full((len(names),), -1, dtype=torch.long, device=dev)
-                    remap[torch.tensor(present, device=dev)] = torch.arange(len(present), device=dev)
-                    # One product gives every destination's gate logit for every present relation; each pair takes
-                    # its own.
-                    g = (hd @ Gw.T + Gb)[Dd, remap[S["pkey"]]]
-                    gmax = torch.full((n_dst,), -1e9, device=dev, dtype=dt).scatter_reduce(0, Dd, g.detach(), "amax", include_self=True)
-                    w = torch.exp(g - gmax[Dd])
-                    z = torch.zeros(n_dst, device=dev, dtype=dt).index_add_(0, Dd, w)
-                    w = w / z[Dd]
-                    upd = upd + torch.zeros_like(hd).index_add_(0, Dd, M * w[:, None])
-                    p = w.clamp_min(1e-8)
-                    ent = torch.zeros(n_dst, device=dev, dtype=dt).index_add_(0, Dd, -(p * p.log()))
-                    if bool((z > 0).any()):
-                        ents.append(ent[z > 0].mean())
-            h = F.relu(self.per_type(self.norm[l], hd + upd, V.types, n_dst))
+            h, ent = self.layer(l, h, n_dst, V.layers[l], V.types)
+            if ent is not None:
+                ents.append(ent)
         r = F.normalize(self.out(h), dim=1)
         gent = torch.stack(ents).mean() if ents else torch.zeros((), device=dev, dtype=dt)
         return r, gent

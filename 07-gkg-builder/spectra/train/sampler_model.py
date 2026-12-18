@@ -37,10 +37,11 @@ def _hash_uniform(a, b, c, d):
     return (x >> np.uint64(11)).astype(np.float64) / float(1 << 53)
 
 
-def sample_fast(G, seeds, fanouts, rng, drop_keys=(), det_seed=None):
+def sample_fast(G, seeds, fanouts, rng, drop_keys=(), det_seed=None, take_all=False):
     """Typed neighbor sampling with array-based local indexing (a dense map of size N, reset after use).
     det_seed: None for training (random draws from rng); an integer for inference, in which case each node's
-    neighbor draws depend only on (det_seed, node, relation key, hop, draw number) (code review defect 6)."""
+    neighbor draws depend only on (det_seed, node, relation key, hop, draw number) (code review defect 6).
+    take_all: every incoming edge instead of a sample (the full computation tree; used to test fullinfer.py)."""
     if not hasattr(G, "_map"):
         G._map = np.full(G.N, -1, np.int64)
     M = G._map
@@ -67,8 +68,14 @@ def sample_fast(G, seeds, fanouts, rng, drop_keys=(), det_seed=None):
                     continue
                 fi = np.where(hit)[0]
                 lo, hi = K["indptr"][p[fi]], K["indptr"][p[fi] + 1]
-                m = np.minimum(hi - lo, share[fi])
+                m = (hi - lo) if take_all else np.minimum(hi - lo, share[fi])
                 rep = np.repeat(np.arange(len(fi)), m)
+                if take_all:
+                    off = lo[rep] + (np.arange(len(rep)) - np.repeat(np.cumsum(m) - m, m))
+                    src = K["src"][off].astype(np.int64)
+                    hop.append((name, src, frontier[fi[rep]], K["val"][off]))
+                    nxt.append(src)
+                    continue
                 if det_seed is None:
                     u = rng.random(len(rep))
                 else:
