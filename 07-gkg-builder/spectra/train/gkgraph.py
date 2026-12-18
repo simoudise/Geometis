@@ -74,8 +74,8 @@ import re as _re
 # (time rule only). Code review 2, defect 4, added grid, segment, xcoord/ycoord, position, location and district.
 DENY_KEY = _re.compile(r"(^|[^a-z])(lat|latitude|lon|lng|longitude|x|y|easting|northing|coord\w*|point\w*|geom\w*|"
                        r"shape\w*|centroid)([^a-z]|$)|id$|^@|^id|cnn|objectid|globalid|osm|wikidata|ref$|zip|postcode|"
-                       r"geoid|fips|tract|address|date|update|year|month|epoch|grid|segment|xcoord|ycoord|position|"
-                       r"location|district|block", _re.I)
+                       r"geoid|fips|tract|address|date|update|year|month|epoch|grid|segment|xcoord|ycoord|xloc|yloc|xpos|"
+                       r"ypos|position|location|district|block", _re.I)
 # Times of day (for example a curb rule's ruleStartTime) enter as hours after midnight (spec line 86, "curb rule
 # hours"); calendar timestamps stay out through DENY_KEY's date words.
 TIME_OF_DAY = _re.compile(r"^\s*(\d{1,2}):(\d{2})(:\d{2})?\s*$")
@@ -302,7 +302,10 @@ class GKGraph:
                     continue
                 cols[str(c)] = raw.where(raw.isna(), raw.astype(str)).astype("object"); cls[str(c)] = "categorical"
             if cols:
-                m, grp = self._table_matrix(pd.DataFrame(cols, index=P.index))
+                # Property keys get a "prop:" prefix so that _table_matrix never confuses one with a table column it
+                # skips (job 554: the OpenStreetMap tag "layer" collided with TEXT_COLS).
+                m, grp = self._table_matrix(pd.DataFrame({"prop:" + k: v for k, v in cols.items()}, index=P.index))
+                grp = [(n[5:] if n.startswith("prop:") else n, w) for n, w in grp]
             else:
                 m, grp = np.ones((len(sub), 1), np.float32), [("constant", 1)]
             self.feature_manifest[t] = {"props": cls, "columns": int(m.shape[1])}
