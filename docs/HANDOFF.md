@@ -42,6 +42,14 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 17, 2026, 23:00 Pacific (BUILD chat; stage 0 crash labels; OSMGraphCLIP determinism question)
+
+- **Stage 0, T1 labels (job 556, free):** ~/geometis-data/stage0/labels/t1-crash.parquet on the Mac mini (labels_crash.py). 40,577 segments and 22,400 intersections; 2024-2025 injury crashes: segments 2,198, intersections 3,453 (1,148 more are unattached or on unscored roads); 2022-2023: 1,826 and 3,392. Held-out crashes per fold: 1,214 / 1,777 / 968 / 327 / 1,344. eval_t1.py (Test 2 head, R-TC measures, per-block sums, saved predictions) tested on synthetic data; no baseline scored yet (B0 cells, M2 and AlphaEarth features still to build; M2 waits on Evangelos).
+- **Prefetch done:** batches built in worker processes from per-step generators; test_prefetch.py PASS (0 vs 2 workers and a resume give identical models with one arithmetic thread).
+- **OSMGraphCLIP:** osmgc_fast.py (column-wise rows-to-table, descriptions, categories; test_fast_rows PASS against the authors' row functions) cut one location from 120 s to 78 s on one process. The authors' code runs locations in threads, so it never used a second processor. Job 558 showed the authors' code gives different outputs on two runs of the same locations (20 km queries stop at 50,000 rows with no ORDER BY), so output-level exact checks are impossible. Question to Evangelos: (a) keep as published or (b) add a fixed order (osm_id) to the capped queries; build chat recommends (b).
+- **Waiting on Evangelos (unchanged):** job 551 rerun; stage 0 questions; stage 2 thresholds; position-less role rule; CITYWIDE list; anchor mix; plus the OSMGraphCLIP cap question.
+- Main queue: last 558. Status lane: last s540.
+
 ## State on December 17, 2026, 21:45 Pacific (BUILD chat; second code review fixed; waiting on Evangelos)
 
 - **Second independent code review** (commits 356e6a8..a3b287b): "ready after fixes", 10 defects. Fixed in code (commits c0cd419, af25876, 39711fd and the xloc fix): Spot resume on the GPU and a run-identity check; non-finite loss stops before the update and exits 3; run.json before embedding, --embed-only; compact edge-budgeted full inference (test_fullinfer PASS); distillation pairs keyed by entity id with fold and seed checks (match.py --pairs); --fold-sha required; untyped variant as Test 2; grid-based distance-matched negatives (uniformity chi-square/df 0.9); auxiliary properties per spec appendix C (numeric, categorical, times of day; free text, identifiers, location codes and dates out).
