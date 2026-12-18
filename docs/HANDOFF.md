@@ -42,6 +42,24 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 17, 2026, 16:30 Pacific (BUILD chat; staged plan approved; stage 1 under way)
+
+- Evangelos asked for a more stepwise, financially conservative plan. Two independent reviewers (staged design;
+  compute cost) proposed one; Evangelos decided (register version 15, branch ontology-audit 60133b8): staged
+  approach yes; up to about $25 for stages 1 and 2, then report; rule change a (ablations and east-west models
+  reuse their parent's chosen settings) yes; rule change b (stop after stage 4 if H2 fails or is untestable) yes,
+  with the H1 question open; no futility check. Job ranges 550-599 and s530-s579 approved (register version 14).
+- Stage 1 (free part done): fastmodel.FastEncoder, same parameters and function as sampler_model.Encoder
+  (aggregate-then-transform via a sparse averaging matrix, pair indices built on the host, all gates from one
+  product, torch.split instead of 184 slices). equiv_test.py: worst relative difference 5e-13 in float64 on the
+  real Teacher graph (s529), also untyped. Full-size Teacher step on the Mac mini processor: 4.0 s (old 15.1 s;
+  profile_step.py, s525-s529). Code gkg-full ad3dec5.
+- Job 546 (OpenStreetMap on c2d-standard-32, 32 workers): the authors' pipeline ran out of memory (OOM killer,
+  warm half, 23 minutes, nothing built); machine deleted by s531/s532 after about 40 minutes. Not rerun; the fix
+  (fewer workers or a high-memory machine) goes to Evangelos first. Serial log ~/Geometis-mini/work/spectra/timing/job546/.
+- Job 547 (stage 1 paid part): L4 timing of the fast encoder, machine created in us-central1-b.
+- Cloud spending so far: about $2 (all tests together).
+
 ## State on December 17, 2026, 15:45 Pacific (BUILD chat; L4 test done, OpenStreetMap test running)
 
 - Job 543 failed (Ubuntu 22.04 has Python 3.10; torchgeo 0.7 needs 3.11+; machine ran about 17 min); job 544 found
