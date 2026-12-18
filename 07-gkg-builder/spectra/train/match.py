@@ -98,7 +98,7 @@ def build(export_dir, out_dir):
     urn = urn.merge(nt[["eid", "uko_class"]].rename(columns={"eid": "t"}), on="t")
     parts.append(urn.rename(columns={"uko_class": "kind"}))
     tot_t = nt.uko_class.value_counts()
-    for cls, g in urn.groupby("kind"):
+    for cls, g in urn.groupby("uko_class"):
         rep[cls] = {"matched": int(len(g)), "teacher_total": int(tot_t.get(cls, 0))}
     rep["by_urn_many_to_one"] = many
     rep["road_segment"]["teacher_total"] = int(len(rd("teacher", "road_segment", ["eid"])))
