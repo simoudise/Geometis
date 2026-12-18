@@ -48,3 +48,8 @@ The numbers 0.10, 0.01 and 1.5 are proposals with no prior data behind them. The
    - Score: the mean over types.
    - Views: two-view augmentations with a fixed seed.
 5. **Teacher-to-Common match (PROPOSED for types the rules do not name):** entity types other than road segments and intersections match on the same URN and class, one to one (match.py). Pedestrian entities are left out.
+6. **Gate entropy:** the regularizer averages over every destination entity of a layer; Test 2 averaged per type and layer. Found by the second code review; recorded rather than changed (PROPOSED).
+7. **Negative candidates:** drawn from every training entity of the type inside the 50-1,000 m band, not from Test 2's tile plus a 750 m halo. Inside the 1 km band the difference is small; recorded (PROPOSED).
+8. **Area entities other than tracts** (walksheds, districts, natural areas) take their fold role from their centroid (verification chat found no rule against it); recorded.
+9. **Auxiliary property keys** follow export spec appendix C: numeric and categorical keys enter, times of day enter as hours, free text, identifiers, location codes and calendar dates stay out (gkgraph._aux; second code review, defect 4). The key-by-key list from job 552 goes to the verification chat.
+
