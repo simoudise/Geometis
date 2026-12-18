@@ -244,7 +244,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("graph"); ap.add_argument("out")
     ap.add_argument("--fold", type=int, required=True); ap.add_argument("--fold-file", default="")
-    ap.add_argument("--seed", type=int, required=True); ap.add_argument("--steps", type=int, required=True)
+    ap.add_argument("--seed", type=int, required=True); ap.add_argument("--steps", type=int, default=0)
+    # Stage 2 (register v15): budgets in epochs of Test 2's rule (one step per 2 km square per epoch). With
+    # --epochs 20,40,80 the run trains 80 epochs and checkpoints and scores Recall@10 at 20, 40 and 80.
+    ap.add_argument("--epochs", default="")
     ap.add_argument("--checkpoints", default=""); ap.add_argument("--untyped", action="store_true")
     ap.add_argument("--distill"); ap.add_argument("--distill-weight", type=float, default=1.0)
     ap.add_argument("--lr", type=float, default=CONFIG["lr"]); ap.add_argument("--device", default="cpu")
@@ -265,7 +268,7 @@ def main():
             sys.exit(f"fold file SHA-256 {got} does not match --fold-sha {a.fold_sha!r}; stop (code review 2, defect 10)")
     # Everything that defines the run; a resume checkpoint must carry the same values (code review 2, defect 2).
     ident = {"graph": os.path.realpath(a.graph), "fold": a.fold, "fold_sha": sha(a.fold_file), "seed": a.seed,
-             "untyped": a.untyped, "lr": a.lr, "steps": a.steps, "valid_group": a.valid_group,
+             "untyped": a.untyped, "lr": a.lr, "steps": a.steps, "epochs": a.epochs, "valid_group": a.valid_group,
              "distill_sha": sha(a.distill), "distill_weight": a.distill_weight if a.distill else None}
     CONFIG["lr"] = a.lr
     os.makedirs(a.out, exist_ok=True)
@@ -298,6 +301,14 @@ def main():
         Tvec = torch.from_numpy(z["vec"]).to(dev, dt)
         summ["distill_pairs"] = {"in_file": int(len(e)), "training_entities": int(ok.sum())}
     tiles = Tiles(G, pool[np.isfinite(G.xy[pool, 0])], a.seed)
+    if a.epochs:
+        ep = sorted(int(x) for x in a.epochs.split(","))
+        st = [e * len(tiles.tiles) for e in ep]
+        a.steps = st[-1]
+        a.checkpoints = ",".join(map(str, st)); a.recall_at = ",".join(map(str, st))
+        summ["epoch_steps"] = dict(zip(map(str, ep), st))
+    if a.steps <= 0:
+        sys.exit("give --steps or --epochs")
     recall_steps = set(int(x) for x in a.recall_at.split(",") if x)
     val = recall_pools(G, cvg, a.valid_group) if (recall_steps and a.valid_group >= 0) else None
     fid = None
