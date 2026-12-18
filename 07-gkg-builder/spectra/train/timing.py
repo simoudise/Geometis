@@ -20,10 +20,14 @@ import torch.nn.functional as F
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gkgraph import GKGraph, log, rss_gb
 import sampler_model as SM
+import fastmodel as FM
 
 CFG = {"hidden": 256, "anchors": 512, "dm_k": 16, "dm_band_m": [50.0, 1000.0], "tau": 0.15, "tau_plus": 0.05,
        "p_drop_key": 0.2, "p_drop_edge": 0.1, "p_mask_type": 0.2, "lambda_gatereg": 0.01, "lr": 1e-3,
        "fanouts": {3: [15, 10, 5], 2: [15, 10]}, "sage_neg": 5, "infer_batch": 4096}
+
+
+FAST = False
 
 
 def drop_view(B, rng, p_key, p_edge, device):
@@ -58,10 +62,17 @@ def spectra_step(G, enc, opt, trees, rng, device, L, distill=False, teacher_dim=
     seeds = np.concatenate([anchors, np.setdiff1d(negs, anchors)])
     nodes, hops, ncum = SM.sample_fast(G, seeds, CFG["fanouts"][L], rng)
     t1 = time.time()
-    B = SM.Batch(G, nodes, hops, device, ncum)
-    t2 = time.time()
-    v1 = View(B, drop_view(B, rng, CFG["p_drop_key"], CFG["p_drop_edge"], device))
-    v2 = View(B, drop_view(B, rng, CFG["p_drop_key"], CFG["p_drop_edge"], device))
+    if FAST:
+        B = FM.HostBatch(G, nodes, hops, device, ncum)
+        kidx = enc.key_index(G.key_names)
+        v1 = FM.make_view(B, kidx, rng, CFG["p_drop_key"], CFG["p_drop_edge"])
+        v2 = FM.make_view(B, kidx, rng, CFG["p_drop_key"], CFG["p_drop_edge"])
+        t2 = time.time()
+    else:
+        B = SM.Batch(G, nodes, hops, device, ncum)
+        t2 = time.time()
+        v1 = View(B, drop_view(B, rng, CFG["p_drop_key"], CFG["p_drop_edge"], device))
+        v2 = View(B, drop_view(B, rng, CFG["p_drop_key"], CFG["p_drop_edge"], device))
     enc.train()
     r1, g1 = enc(v1, type_mask(B, rng, CFG["p_mask_type"], device))
     r2, g2 = enc(v2, type_mask(B, rng, CFG["p_mask_type"], device))
@@ -81,7 +92,7 @@ def spectra_step(G, enc, opt, trees, rng, device, L, distill=False, teacher_dim=
     elif device.type == "cuda":
         torch.cuda.synchronize()
     t3 = time.time()
-    nedges = sum(len(s) for per in B.hop_edges for (s, _, _) in per.values())
+    nedges = sum(len(e[0]) for per in (B.hops if FAST else B.hop_edges) for e in per.values())
     return {"sample_s": t1 - t0, "batch_s": t2 - t1, "train_s": t3 - t2, "total_s": t3 - t0,
             "seeds": int(len(seeds)), "nodes": int(B.n), "edges": int(nedges), "loss": float(loss.detach())}
 
@@ -103,10 +114,13 @@ def sage_step(G, enc, opt, rng, device, L):
     seeds = np.unique(np.concatenate([anchors, posn, neg.ravel()]))
     nodes, hops, ncum = SM.sample_fast(G, seeds, CFG["fanouts"][L], rng)
     t1 = time.time()
-    B = SM.Batch(G, nodes, hops, device, ncum)
+    if FAST:
+        B = FM.HostBatch(G, nodes, hops, device, ncum); BV = FM.make_view(B, enc.key_index(G.key_names))
+    else:
+        B = SM.Batch(G, nodes, hops, device, ncum); BV = B
     t2 = time.time()
     enc.train()
-    z, _ = enc(B)
+    z, _ = enc(BV)
     m = {int(x): i for i, x in enumerate(seeds)}
     ia = torch.tensor([m[int(x)] for x in anchors], device=device)
     ip = torch.tensor([m[int(x)] for x in posn], device=device)
@@ -119,7 +133,7 @@ def sage_step(G, enc, opt, rng, device, L):
     elif device.type == "cuda":
         torch.cuda.synchronize()
     t3 = time.time()
-    nedges = sum(len(s) for per in B.hop_edges for (s, _, _) in per.values())
+    nedges = sum(len(e[0]) for per in (B.hops if FAST else B.hop_edges) for e in per.values())
     return {"sample_s": t1 - t0, "batch_s": t2 - t1, "train_s": t3 - t2, "total_s": t3 - t0,
             "seeds": int(len(seeds)), "nodes": int(B.n), "edges": int(nedges), "loss": float(loss.detach())}
 
@@ -128,10 +142,13 @@ def infer_step(G, enc, rng, device, L):
     t0 = time.time()
     seeds = np.unique(rng.integers(0, G.N, CFG["infer_batch"]))
     nodes, hops, ncum = SM.sample_fast(G, seeds, CFG["fanouts"][L], rng)
-    B = SM.Batch(G, nodes, hops, device, ncum)
+    if FAST:
+        B = FM.HostBatch(G, nodes, hops, device, ncum); BV = FM.make_view(B, enc.key_index(G.key_names))
+    else:
+        B = SM.Batch(G, nodes, hops, device, ncum); BV = B
     enc.eval()
     with torch.no_grad():
-        r, _ = enc(B)
+        r, _ = enc(BV)
         _ = r[:len(seeds)].cpu()
     return {"total_s": time.time() - t0, "seeds": int(len(seeds)), "nodes": int(B.n)}
 
@@ -145,7 +162,8 @@ def summarize(rows, warmup):
 
 def run_config(G, trees, device, name, L, kind, steps, warmup, seed=0, max_s=1200):
     torch.manual_seed(seed); rng = np.random.default_rng(seed)
-    enc = SM.Encoder(G.in_dims, G.key_names, layers=L, hidden=CFG["hidden"], untyped=(kind == "sage")).to(device)
+    E = FM.FastEncoder if FAST else SM.Encoder
+    enc = E(G.in_dims, G.key_names, layers=L, hidden=CFG["hidden"], untyped=(kind == "sage")).to(device)
     opt = torch.optim.AdamW(enc.parameters(), lr=CFG["lr"], weight_decay=1e-4)
     rows = []
     t0 = time.time()
@@ -187,10 +205,14 @@ def main():
     ap.add_argument("--steps", type=int, default=10); ap.add_argument("--warmup", type=int, default=3)
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--max-config-s", type=int, default=1200)
+    ap.add_argument("--fast", action="store_true", help="use fastmodel.FastEncoder (same function, stage 1)")
+    ap.add_argument("--configs", default="", help="comma list of configuration names to run (default all)")
     a = ap.parse_args()
+    global FAST
+    FAST = a.fast
     if a.threads:
         torch.set_num_threads(a.threads)
-    res = {"cfg": CFG, "torch": torch.__version__, "threads": torch.get_num_threads(), "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    res = {"fast": FAST, "cfg": CFG, "torch": torch.__version__, "threads": torch.get_num_threads(), "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "graphs": {}}
     res["head"] = head_timing(); log(head=res["head"])
     for g in a.graphs.split(","):
@@ -208,6 +230,8 @@ def main():
             if g == "common":    # the Distilled Model and the control train on the Common graph
                 confs.insert(2, ("distill_L3", 3, "distill"))
             for name, L, kind in confs:
+                if a.configs and name not in a.configs.split(","):
+                    continue
                 key = f"{name}@{dname}"
                 try:
                     R["runs"][key] = run_config(G, trees, dev, name, L, kind, a.steps, a.warmup, max_s=a.max_config_s)

@@ -1,0 +1,142 @@
+"""Faster SPECTRA encoder with the same function and the same parameters as sampler_model.Encoder (stage 1 of the
+staged plan, decision register version 15).
+
+What changes, and why the function stays the same:
+- Aggregate first, transform second. For each (destination, relation key) pair the old encoder averaged the messages
+  W_r h_src + U_r e + b_r over the pair's edges. Averaging is linear, so the same value is W_r (mean h_src) +
+  U_r (mean e) + b_r. The new encoder averages h_src and e per pair, then applies each relation's weights once to
+  its pairs. The result differs from the old one only by floating-point rounding.
+- Pair indices are built on the processor (numpy) while the view is made, so the forward pass calls no
+  torch.unique (each call made the processor wait for the graphics card).
+- The relation gates of all pairs come from one gather-and-sum over the stacked gate weights instead of one small
+  linear layer per relation.
+- The softmax over relations, the weighted sum and the gate entropy are the same operations as before.
+The relation loop that remains does one matrix product per relation and layer on that relation's pairs.
+The parameters keep their names, so weights move between Encoder and FastEncoder with load_state_dict.
+"""
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from sampler_model import Encoder, edge_feats
+
+
+class HostBatch:
+    """One sampled neighborhood kept on the host (numpy) until a view is made."""
+    def __init__(self, G, nodes, hops, device, ncum):
+        self.n, self.nodes, self.ncum, self.L, self.device = len(nodes), nodes, ncum, len(hops), device
+        t = G.ntype[nodes]
+        self.types = {}
+        for ti in np.unique(t):
+            name = G.type_names[ti]
+            loc = np.where(t == ti)[0]
+            fx = G.feat[name][1][G.row[nodes[loc]]]
+            self.types[name] = (torch.from_numpy(loc).to(device),
+                                torch.from_numpy(np.c_[fx, G.shape[nodes[loc]]]).to(device))
+        self.hops = []   # hops[j] = dict key name -> (src, dst, ef) as numpy, in the sampler's key order
+        for j in range(self.L):
+            per = {}
+            for name, s, d, v in hops[j]:
+                per[name] = (s, d, edge_feats(G, nodes[s], nodes[d], v))
+            self.hops.append(per)
+
+
+def make_view(B, key_index, rng=None, p_key=0.0, p_edge=0.0, dtype=torch.float32):
+    """Drop relation keys and edges (rng consumed in the same order as timing.drop_view), then build, for every
+    layer, the (destination, key) pairs sorted by key. key_index maps key name -> relation number (all 0 when the
+    encoder is untyped). Returns a FastView."""
+    kept = []
+    for per in B.hops:
+        q = {}
+        for k, (s, d, ef) in per.items():
+            if rng is None:
+                q[k] = (s, d, ef)
+                continue
+            if rng.random() < p_key:
+                continue
+            keep = rng.random(len(s)) >= p_edge
+            q[k] = (s[keep], d[keep], ef[keep])
+        kept.append(q)
+    n, dev, layers = B.n, B.device, []
+    nk = max(key_index.values()) + 1
+    for l in range(B.L):
+        S, D, K, E = [], [], [], []
+        for j in range(B.L - l):
+            for k, (s, d, ef) in kept[j].items():
+                S.append(s); D.append(d); E.append(ef); K.append(np.full(len(s), key_index[k], np.int64))
+        if not S or sum(len(x) for x in S) == 0:
+            layers.append(None)
+            continue
+        s, d, kk, ef = np.concatenate(S), np.concatenate(D), np.concatenate(K), np.concatenate(E)
+        code = kk * n + d
+        pcode, inv, cnt = np.unique(code, return_inverse=True, return_counts=True)
+        pkey, pdst = pcode // n, pcode % n
+        bounds = np.searchsorted(pkey, np.arange(nk + 1))
+        T = lambda a, dt=torch.long: torch.from_numpy(np.ascontiguousarray(a)).to(dev, dt)
+        layers.append({"src": T(s), "inv": T(inv), "ef": T(ef, dtype), "cnt": T(cnt, dtype), "pkey": T(pkey),
+                       "pdst": T(pdst), "bounds": bounds.tolist(), "P": len(pcode)})
+    return FastView(B, layers)
+
+
+class FastView:
+    def __init__(self, B, layers):
+        self.n, self.types, self.ncum, self.L, self.layers = B.n, B.types, B.ncum, B.L, layers
+
+
+class FastEncoder(Encoder):
+    def key_index(self, key_names):
+        if self.untyped:
+            return {k: 0 for k in key_names}
+        order = list(self.W[0].keys())
+        pos = {k: i for i, k in enumerate(order)}
+        return {k: pos[self._k(k)] for k in key_names}
+
+    def forward(self, V, mask_types=None):
+        dev = next(self.parameters()).device
+        dt = next(self.parameters()).dtype
+        H = self.hidden
+        h = torch.zeros(V.n, H, device=dev, dtype=dt)
+        for t, (loc, x) in V.types.items():
+            x = x.to(dt)
+            if mask_types and t in mask_types:
+                x = x * mask_types[t].to(dt)
+            h = h.index_copy(0, loc, self.enc[self._k(t)](x))
+        ents = []
+        L = V.L
+        for l in range(min(self.layers, L)):
+            n_dst = V.ncum[L - 1 - l]
+            hd = h[:n_dst]
+            upd = self.self_lin[l](hd)
+            S = V.layers[l]
+            if S is not None:
+                P = S["P"]
+                cnt = S["cnt"].to(dt)[:, None]
+                ah = torch.zeros(P, H, device=dev, dtype=dt).index_add_(0, S["inv"], h[S["src"]]) / cnt
+                ae = torch.zeros(P, S["ef"].shape[1], device=dev, dtype=dt).index_add_(0, S["inv"], S["ef"].to(dt)) / cnt
+                names = list(self.W[l].keys())
+                b = S["bounds"]
+                parts = []
+                for i, k in enumerate(names):
+                    if b[i + 1] > b[i]:
+                        parts.append(self.W[l][k](ah[b[i]:b[i + 1]]) + self.U[l][k](ae[b[i]:b[i + 1]]))
+                M = torch.cat(parts)
+                Dd = S["pdst"]
+                if self.untyped:
+                    upd = upd + torch.zeros_like(hd).index_add_(0, Dd, M)
+                else:
+                    Gw = torch.stack([self.gate[l][k].weight[0] for k in names])
+                    Gb = torch.cat([self.gate[l][k].bias for k in names])
+                    pk = S["pkey"]
+                    g = (h[Dd] * Gw[pk]).sum(1) + Gb[pk]
+                    gmax = torch.full((n_dst,), -1e9, device=dev, dtype=dt).scatter_reduce(0, Dd, g, "amax", include_self=True)
+                    w = torch.exp(g - gmax[Dd])
+                    z = torch.zeros(n_dst, device=dev, dtype=dt).index_add_(0, Dd, w)
+                    w = w / z[Dd]
+                    upd = upd + torch.zeros_like(hd).index_add_(0, Dd, M * w[:, None])
+                    p = w.clamp_min(1e-8)
+                    ent = torch.zeros(n_dst, device=dev, dtype=dt).index_add_(0, Dd, -(p * p.log()))
+                    ents.append(ent[z > 0].mean())
+            h = F.relu(self.norm[l](hd + upd))
+        r = F.normalize(self.out(h), dim=1)
+        gent = torch.stack(ents).mean() if ents else torch.zeros((), device=dev, dtype=dt)
+        return r, gent
