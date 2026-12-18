@@ -42,6 +42,25 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 17, 2026, 17:25 Pacific (BUILD chat; review defects fixed; speed-up changes approved, v18)
+
+**Evangelos's decisions:** register version 18. He approved four speed-up changes, with change 2 done on full neighborhoods: (1) anchors-only first view; (2) full-neighborhood inference; (3) Test 2 tile anchors; (4) Spot machines with checkpoints. Execution-only speed-ups need no approval but must pass the float64 equivalence test. He asked whether reverting would give more precise answers. The build chat answered no: change 2 is more exact, changes 1 and 3 change training slightly but not precision, and change 4 changes nothing. Any comparison of the original and accelerated designs must happen in the stage 2 pilot, before settings are fixed.
+
+**Code review defects (branch gkg-full, 07-gkg-builder/spectra/train):**
+- 1, 4, 5 and 7 were fixed earlier (commit 356e6a8).
+- 2 (fold restriction): fixed. folds.py assigns source, buffer and held roles and restricts the graph; GKGraph.restrict cuts crossing edges. test_folds.py passes. Status job s533 reran the December 7 fold assignment: folds-2026-12-07.csv on the Mac mini (~/Geometis-mini/work/spectra/folds/) has SHA-256 736a5b4d4e29dec1273667ed1ecdf3e5f14c5b78a2e6129283d624d1de365882 (sklearn 1.9.1). Its segment counts per fold equal the December 7 metrics.json in all five folds. The file covers 254 tracts; the export has 261, so 7 tracts are never held out (flag for the verification chat).
+- 3 (Test 2 logic): fixed. views.py holds the form-versus-function and feature-group masks. feature_roles.json is a DRAFT assignment of groups to form, function or both, with five open questions; the verification chat checks it before stage 2. sampler_model.distance_matched now uses Test 2's uniform draw without replacement in the 50-1,000 m band with the 0.995 near-duplicate filter. Update and normalization layers are now one per type.
+- 6 (inference order): fixed by full-neighborhood inference (fullinfer.py; v18 change 2). test_fullinfer.py passes (1e-16 against the full computation tree). A fixed-seed sampling option also exists in sample_fast (det_seed) but is not used.
+- Equivalence test (equiv_test.py) passes all 7 cases, including form-versus-function masks and two anchors-only cases.
+
+**train.py:** one fold, one seed, Teacher, Common or Distilled. It implements fold restriction, tile anchors, anchors-only view 1, Test 2 views and negatives, the distillation term (cosine, averaged over both views), checkpoints, Spot resume and full-neighborhood embeddings of source entities. Smoke run on the fake export: 100 steps in 74 s; the loss falls from 4.5 to 0.6.
+
+**Finding to report:** training is not bit-reproducible with several threads, on the processor or the graphics card, because parallel sums change order; two identical 30-step runs differ by 0.01 in weights. With one thread, runs and Spot resumes reproduce exactly. The planned L4 profiling run should also time the deterministic mode.
+
+**Gaps flagged for the verification chat:** entities without a position stay in the source set with city-wide attributes; area entities are placed by centroid; the distillation pairs file (matching of Teacher and Common entities, rule R-W) is NOT built yet and blocks the Distilled pilot; under the anchors-only view, parameters untouched by anchors get no gradient, so AdamW skips their weight decay in that view.
+
+**Still to do:** execution-only speed-ups (prefetch, grouped operations, compiled sampler, lower precision); the distillation match; stage 2 cloud scripts with Spot; re-review by an independent code reviewer; stage 0 baselines; go/stop thresholds for stage 2. Job 548 (OSMGraphCLIP on c2d-standard-32, 16 workers) was still running at 01:18 UTC.
+
 ## State on December 17, 2026, 17:00 Pacific (BUILD chat; independent code review: ready after fixes)
 
 - Register version 16 (branch ontology-audit 7eec2af): if H2 fails or is untestable, stop and reconvene with
