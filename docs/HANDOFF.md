@@ -42,6 +42,14 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 18, 2026, 00:45 Pacific (BUILD chat; stage 0 base features; OSMGraphCLIP processes; pilot scripts)
+
+- No answer from Evangelos yet on the seven open questions (see the 23:00 entry); the OSMGraphCLIP cap question (a/b) is the newest.
+- **Job 559 (free):** ~/geometis-data/stage0/features/t1-crash-b0.parquet (labels plus b0_cell: 41 cells; area types: high 34,468, mid 13,131, low 9,761, outside any tract 5,617) and random-s1..5.parquet (256 normal values per unit). The stage 0 plan's guess that almost every tract exceeds 5,000 people per km2 was wrong and is corrected in the doc.
+- **Job 560 (free):** run_shards.sh with osmgc_fast on 8 locations: 2 processes took 346 s (43 s per location, against 78 s for one process and 120 s for the authors' code); 2 processes used about 9 GB in total. Single-process comparison still running at 00:45.
+- **Pilot scripts written, not launched:** cloud/30-pilot-run.sh and vm-pilot-run.sh (Spot g2-standard-8, restart on preemption up to 6 times, resume from the bucket's resume.pt, 5-minute sync, DONE marker). Before use: upload folds-2026-12-07.csv to gs://spectra-geometis-sf/folds/, the code archive, and (for the Distilled run) the match table and pairs file; add a --distill download to vm-pilot-run.sh.
+- Main queue: last 560. Status lane: last s541.
+
 ## State on December 17, 2026, 23:00 Pacific (BUILD chat; stage 0 crash labels; OSMGraphCLIP determinism question)
 
 - **Stage 0, T1 labels (job 556, free):** ~/geometis-data/stage0/labels/t1-crash.parquet on the Mac mini (labels_crash.py). 40,577 segments and 22,400 intersections; 2024-2025 injury crashes: segments 2,198, intersections 3,453 (1,148 more are unattached or on unscored roads); 2022-2023: 1,826 and 3,392. Held-out crashes per fold: 1,214 / 1,777 / 968 / 327 / 1,344. eval_t1.py (Test 2 head, R-TC measures, per-block sums, saved predictions) tested on synthetic data; no baseline scored yet (B0 cells, M2 and AlphaEarth features still to build; M2 waits on Evangelos).
