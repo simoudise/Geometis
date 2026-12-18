@@ -31,6 +31,7 @@ def sample_fast(G, seeds, fanouts, rng, drop_keys=()):
     M = G._map
     nodes = np.unique(np.asarray(seeds, np.int64))
     order = np.asarray(seeds, np.int64)
+    assert len(nodes) == len(order), "seeds must be distinct"
     nodes = np.concatenate([order, np.setdiff1d(nodes, order)])  # seeds first, in order (seeds are distinct)
     M[nodes] = np.arange(len(nodes))
     frontier = order
@@ -58,16 +59,16 @@ def sample_fast(G, seeds, fanouts, rng, drop_keys=()):
                 hop.append((name, src, frontier[fi[rep]], K["val"][off]))
                 nxt.append(src)
             hops.append(hop)
-            if not nxt:
-                break
+            if not nxt:          # keep one (empty) hop per layer, so every batch runs every layer (code review 7)
+                frontier = np.zeros(0, np.int64)
+                ncum.append(len(nodes))
+                continue
             cand = np.unique(np.concatenate(nxt))
             new = cand[M[cand] < 0]
             M[new] = np.arange(len(nodes), len(nodes) + len(new))
             nodes = np.concatenate([nodes, new])
             ncum.append(len(nodes))
             frontier = new
-            if len(frontier) == 0:
-                break
         out = [[(name, M[s], M[d], v) for name, s, d, v in hop] for hop in hops]
     finally:
         M[nodes] = -1
@@ -141,7 +142,8 @@ class Encoder(nn.Module):
             h = h.index_copy(0, loc, self.enc[self._k(t)](x))
         ents = []
         L = B.L
-        for l in range(min(self.layers, L)):
+        assert L == self.layers, f"batch sampled {L} hops for a {self.layers}-layer encoder"
+        for l in range(L):
             # Layer l updates only the nodes within L-1-l hops of the seeds (sources lie within L-l hops), as in
             # layer-wise trimmed neighbor sampling; nodes further out serve only as message sources.
             n_dst = B.ncum[L - 1 - l]
@@ -152,6 +154,8 @@ class Encoder(nn.Module):
             msgs, gl, dsts = [], [], []
             for name, lst in edges.items():
                 s = torch.cat([e[0] for e in lst]); d = torch.cat([e[1] for e in lst]); ef = torch.cat([e[2] for e in lst])
+                if len(s) == 0:      # a relation with no edges in this view sends nothing and gets no gradient
+                    continue
                 k = "all" if self.untyped else self._k(name)
                 us, inv = torch.unique(s, return_inverse=True)
                 m = self.W[l][k](h[us])[inv] + self.U[l][k](ef)
@@ -173,14 +177,15 @@ class Encoder(nn.Module):
                     upd = upd + agg / cnt.clamp(min=1)[:, None]
                 else:
                     g = torch.cat(gl)
-                    gmax = torch.full((n_dst,), -1e9, device=dev).scatter_reduce(0, D, g, "amax", include_self=True)
+                    gmax = torch.full((n_dst,), -1e9, device=dev).scatter_reduce(0, D, g.detach(), "amax", include_self=True)
                     w = torch.exp(g - gmax[D])
                     z = torch.zeros(n_dst, device=dev).index_add_(0, D, w)
                     w = w / z[D]
                     upd = upd + torch.zeros_like(hd).index_add_(0, D, Mm * w[:, None])
                     p = w.clamp_min(1e-8)
                     ent = torch.zeros(n_dst, device=dev).index_add_(0, D, -(p * p.log()))
-                    ents.append(ent[z > 0].mean())
+                    if bool((z > 0).any()):
+                        ents.append(ent[z > 0].mean())
             h = F.relu(self.norm[l](hd + upd))
         r = F.normalize(self.out(h), dim=1)
         gent = torch.stack(ents).mean() if ents else torch.zeros((), device=dev)

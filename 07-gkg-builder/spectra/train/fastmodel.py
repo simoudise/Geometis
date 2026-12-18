@@ -107,7 +107,8 @@ class FastEncoder(Encoder):
             h = h.index_copy(0, loc, self.enc[self._k(t)](x))
         ents = []
         L = V.L
-        for l in range(min(self.layers, L)):
+        assert L == self.layers, f"batch sampled {L} hops for a {self.layers}-layer encoder"
+        for l in range(L):
             n_dst = V.ncum[L - 1 - l]
             hd = h[:n_dst]
             upd = self.self_lin[l](hd)
@@ -129,19 +130,25 @@ class FastEncoder(Encoder):
                 if self.untyped:
                     upd = upd + torch.zeros_like(hd).index_add_(0, Dd, M)
                 else:
-                    Gw = torch.stack([self.gate[l][k].weight[0] for k in names])
-                    Gb = torch.cat([self.gate[l][k].bias for k in names])
-                    pk = S["pkey"]
-                    # One product gives every destination's gate logit for every relation; each pair takes its own.
-                    g = (hd @ Gw.T + Gb)[Dd, pk]
-                    gmax = torch.full((n_dst,), -1e9, device=dev, dtype=dt).scatter_reduce(0, Dd, g, "amax", include_self=True)
+                    # Gates only of the relations present in this layer of this view, so that absent relations get
+                    # no gradient (as in Encoder) and the optimizer leaves them alone (code review defect 4).
+                    present = [i for i, n in enumerate(sizes) if n > 0]
+                    Gw = torch.stack([self.gate[l][names[i]].weight[0] for i in present])
+                    Gb = torch.cat([self.gate[l][names[i]].bias for i in present])
+                    remap = torch.full((len(names),), -1, dtype=torch.long, device=dev)
+                    remap[torch.tensor(present, device=dev)] = torch.arange(len(present), device=dev)
+                    # One product gives every destination's gate logit for every present relation; each pair takes
+                    # its own.
+                    g = (hd @ Gw.T + Gb)[Dd, remap[S["pkey"]]]
+                    gmax = torch.full((n_dst,), -1e9, device=dev, dtype=dt).scatter_reduce(0, Dd, g.detach(), "amax", include_self=True)
                     w = torch.exp(g - gmax[Dd])
                     z = torch.zeros(n_dst, device=dev, dtype=dt).index_add_(0, Dd, w)
                     w = w / z[Dd]
                     upd = upd + torch.zeros_like(hd).index_add_(0, Dd, M * w[:, None])
                     p = w.clamp_min(1e-8)
                     ent = torch.zeros(n_dst, device=dev, dtype=dt).index_add_(0, Dd, -(p * p.log()))
-                    ents.append(ent[z > 0].mean())
+                    if bool((z > 0).any()):
+                        ents.append(ent[z > 0].mean())
             h = F.relu(self.norm[l](hd + upd))
         r = F.normalize(self.out(h), dim=1)
         gent = torch.stack(ents).mean() if ents else torch.zeros((), device=dev, dtype=dt)

@@ -32,6 +32,42 @@ TEXT_COLS = {"name", "urn", "gers_id", "geofence_id", "from_node", "to_node", "b
              "trip_id", "parent_urn", "route_urns", "agency_urn", "stop_urn", "route_urn", "origin_urn",
              "segment_urn", "osm_way_id", "osm_version", "layer", "cnn", "sig_num", "geoid", "short_name", "long_name",
              "pedestrian_node", "intersection_node"}
+# Columns that enter the model, per attribute table: export specification appendix C, "enter" lists (commit
+# 9ecfd1c). geom enters as the shape block only (no absolute position, v20 M3). Every other column (keys, text,
+# dates for the time rule) is not read. test_features.py checks this dict against the specification.
+ENTER = {
+    "road_segment": ["road_classification", "subclass", "speed_limit_value", "speed_limit_unit", "surface_type", "length_m",
+                     "in_core", "access_restrictions", "elev_from_m", "elev_to_m", "grade", "max_abs_grade", "is_bridge",
+                     "is_tunnel", "speed_limit_mph", "speed_limit_source", "level_of_traffic_stress", "lts_low", "lts_high",
+                     "lts_inputs"],
+    "intersection_node": ["degree", "node_kind", "in_core", "elevation_m"],
+    "pedestrian_edge": ["edge_class", "subclass", "surface_type", "length_m", "in_core", "elev_from_m", "elev_to_m", "grade",
+                        "max_abs_grade", "is_bridge", "is_tunnel"],
+    "pedestrian_node": ["degree", "in_core", "elevation_m"],
+    "rail_segment": ["rail_class", "length_m", "in_core"],
+    "access_point": [],
+    "building": ["subtype", "class", "height", "num_floors", "area_m2", "in_core"],
+    "place": ["basic_category", "taxonomy_primary", "confidence", "operating_status", "brand", "uko_class", "uko_class_via",
+              "classified_by", "in_core"],
+    "transit_stop": ["uko_class", "location_type", "departures_on_service_day", "wheelchair_boarding", "in_core"],
+    "transit_route": ["route_type", "uko_class", "trips_on_service_day", "service_day"],
+    "walkshed_area": ["distance_threshold_m", "decay_method", "beta", "snap_m", "nodes_reached", "decay_weighted_nodes",
+                      "area_m2"],
+    "census_tract": ["share_in_core", "population", "households", "acs5_end_year"],
+    "segment_city_attr": ["city_speed_limit_mph", "school_zone_limit_mph", "pci", "bikeway_classes"],
+    "node_city_attr": ["signal_type", "ped_signal", "aps", "rlcam"],
+    "transit_agency": [], "service_calendar": [],
+}
+# Property keys of auxiliary entities: the specification lets numeric and categorical keys enter and keeps text,
+# identifier and date keys out, without a list per kind. Numeric keys are read unless their name matches one of
+# these patterns: coordinates (v20 M3; comfort_curb_ramp carries latitude and longitude), identifiers and
+# location codes (cnn, locid, invenid, zip codes, GEOIDs), and dates. Every key read is listed in
+# feature_manifest for the verification chat.
+import re as _re
+DENY_KEY = _re.compile(r"(^|[^a-z])(lat|latitude|lon|lng|longitude|x|y|easting|northing|coord\w*|point\w*|geom\w*|"
+                       r"shape\w*|centroid)([^a-z]|$)|id$|^@|^id|cnn|objectid|globalid|osm|wikidata|ref$|zip|postcode|"
+                       r"geoid|fips|tract|address|date|update|time|year|month|epoch", _re.I)
+
 ATTR_TABLE = {"road_segment": "road_segment", "intersection_node": "intersection_node",
               "pedestrian_edge": "pedestrian_edge", "pedestrian_node": "pedestrian_node", "rail_segment": "rail_segment",
               "access_point": "access_point", "building": "building", "place": "place", "transit_stop": "transit_stop",
@@ -82,6 +118,7 @@ class GKGraph:
         self.xy = np.full((self.N, 2), np.nan, np.float64)
         self.shape = np.zeros((self.N, SHAPE_DIM), np.float32)
         self.feat = {}            # type name -> (local index array, float32 matrix)
+        self.feature_manifest = {}  # type name -> what entered (columns or property keys)
         if verbose:
             log(step="nodes", n=self.N, types=len(self.type_names), s=round(time.time() - t0, 1), rss_gb=rss_gb())
         self._attributes()
@@ -168,14 +205,19 @@ class GKGraph:
             geo = next((c for c in df.columns if c.endswith("_wkb_hex")), None)
             if geo:
                 self._geom(ix, df[geo].to_numpy(object))
-            self.feat[t] = (ix, self._table_matrix(df.drop(columns=[geo] if geo else [])))
+            cols = [c for c in ENTER.get(tbl, []) if c in df.columns]
+            self.feature_manifest[t] = {"table": tbl, "columns": cols,
+                                        "missing_from_export": [c for c in ENTER.get(tbl, []) if c not in df.columns]}
+            self.feat[t] = (ix, self._table_matrix(df[cols]) if cols else np.ones((len(df), 1), np.float32))
         # Segment and node city attributes join their segment or node (extra columns appended).
         for tbl, key, t in (("segment_city_attr", "seg_eid", "road_segment"), ("node_city_attr", "node_eid", "intersection_node")):
             f = os.path.join(A, f"{tbl}.parquet")
             if os.path.exists(f) and t in self.feat:
                 df = pq.read_table(f).to_pandas()
                 ix0, m0 = self.feat[t]
-                extra = self._table_matrix(df)
+                cols = [c for c in ENTER[tbl] if c in df.columns]
+                self.feature_manifest[t]["columns"] = self.feature_manifest[t]["columns"] + [f"{tbl}.{c}" for c in cols]
+                extra = self._table_matrix(df[cols])
                 pos = pd.Series(np.arange(len(ix0)), index=ix0).reindex(self.lookup[df[key].to_numpy(np.int64)]).to_numpy()
                 add = np.zeros((len(ix0), extra.shape[1] + 1), np.float32)
                 ok = ~np.isnan(pos)
@@ -194,12 +236,16 @@ class GKGraph:
             if not t.startswith("aux/"):
                 continue
             P = pd.DataFrame([json.loads(p) if isinstance(p, str) else {} for p in sub.props])
-            num = {}
+            num, denied = {}, []
             for c in P.columns:
+                if DENY_KEY.search(str(c)):
+                    denied.append(c)
+                    continue
                 v = pd.to_numeric(P[c], errors="coerce")
                 if v.notna().mean() >= 0.5:
                     num[c] = v
             keys = sorted(num, key=lambda c: -num[c].notna().sum())[:MAX_PROP_KEYS]
+            self.feature_manifest[t] = {"props_read": keys, "props_denied_by_name": sorted(map(str, denied))}
             m = np.concatenate([np.c_[slog(num[c].to_numpy(np.float64)), num[c].isna().to_numpy(np.float32)] for c in keys], 1) \
                 if keys else np.ones((len(sub), 1), np.float32)
             self.feat[t] = (sub.ix.to_numpy(), m.astype(np.float32))
@@ -224,6 +270,7 @@ class GKGraph:
             if not t.startswith("value/"):
                 continue
             var = pd.get_dummies(pd.Categorical(sub.variable), dummy_na=False).to_numpy(np.float32)
+            self.feature_manifest[t] = {"value_and_variable": sorted(sub.variable.dropna().unique().tolist())}
             self.feat[t] = (sub.ix.to_numpy(), np.c_[slog(sub.value.to_numpy(np.float64)), var].astype(np.float32))
 
     # ---------- edges ----------
