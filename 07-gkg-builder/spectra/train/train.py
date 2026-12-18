@@ -115,6 +115,7 @@ def main():
     ap.add_argument("--distill"); ap.add_argument("--distill-weight", type=float, default=1.0)
     ap.add_argument("--lr", type=float, default=CONFIG["lr"]); ap.add_argument("--device", default="cpu")
     ap.add_argument("--no-embed", action="store_true")
+    ap.add_argument("--ckpt-minutes", type=float, default=10.0)   # Spot machines (register version 18, change 4)
     a = ap.parse_args()
     CONFIG["lr"] = a.lr
     os.makedirs(a.out, exist_ok=True)
@@ -137,7 +138,18 @@ def main():
     log = {"config": CONFIG, "args": vars(a), "fold_summary": summ, "pool": int(len(pool)), "tiles": len(tiles.tiles),
            "steps": []}
     t0 = time.time()
-    for step in range(1, a.steps + 1):
+    start, last_ck = 1, time.time()
+    resume = os.path.join(a.out, "resume.pt")
+    if os.path.exists(resume):
+        # A Spot machine was stopped: continue from the last checkpoint with the same random state, so the run
+        # gives the same result as an uninterrupted one.
+        ck = torch.load(resume, map_location=dev, weights_only=False)
+        enc.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"])
+        rng.bit_generator.state = ck["rng"]; torch.set_rng_state(ck["torch_rng"])
+        tiles.queue, tiles.epoch, tiles.rng.bit_generator.state = ck["tiles"]
+        log = ck["log"]; start = ck["step"] + 1
+        log.setdefault("resumed_at", []).append(ck["step"])
+    for step in range(start, a.steps + 1):
         anchors, v1, v2, m1, m2, idx, valid, kind = step_batch(G, trees, tiles, roles, rng, dev, kidx, dt)
         na = len(anchors)
         r1, g1 = enc(v1, m1); r2, g2 = enc(v2, m2)
@@ -158,6 +170,12 @@ def main():
             log["steps"].append(rec); print(json.dumps(rec), flush=True)
         if not np.isfinite(float(loss)):
             log["stopped"] = f"non-finite loss at step {step}"; break
+        if time.time() - last_ck > a.ckpt_minutes * 60 and step < a.steps:
+            torch.save({"step": step, "model": enc.state_dict(), "opt": opt.state_dict(), "rng": rng.bit_generator.state,
+                        "torch_rng": torch.get_rng_state(), "tiles": (tiles.queue, tiles.epoch, tiles.rng.bit_generator.state),
+                        "log": log}, resume + ".tmp")
+            os.replace(resume + ".tmp", resume)
+            last_ck = time.time()
         if step in cps:
             torch.save({"step": step, "model": enc.state_dict(), "opt": opt.state_dict(), "rng": rng.bit_generator.state},
                        os.path.join(a.out, f"ckpt-{step}.pt"))
