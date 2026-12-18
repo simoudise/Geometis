@@ -1,0 +1,65 @@
+"""Fold restriction test (code review defect 2).
+
+python -I test_folds.py EXPORT_GRAPH_DIR
+
+Builds synthetic square "tracts" over the graph's extent (the fake export has no tract table), deals them to five
+folds, and for each fold checks that
+1. every held entity lies in a fold tract, every buffer entity within 1,000 m of the fold area but outside it, and
+   every positioned source entity more than 1,000 m away;
+2. after restriction no edge touches a held or buffer entity, and every source-to-source edge survives
+   (compared with a brute-force count on the unrestricted graph);
+3. sampling three hops from 500 random source seeds reaches source entities only, in training and inference modes.
+"""
+import os, sys
+import numpy as np
+import shapely
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gkgraph import GKGraph
+import folds as FD
+import sampler_model as SM
+
+
+def main():
+    path = sys.argv[1]
+    ok = True
+    G0 = GKGraph(path, verbose=False)
+    xy = G0.xy
+    fin = np.isfinite(xy[:, 0])
+    x0, y0 = np.nanmin(xy[fin], 0) - 1; x1, y1 = np.nanmax(xy[fin], 0) + 1
+    n = 6
+    xs, ys = np.linspace(x0, x1, n + 1), np.linspace(y0, y1, n + 1)
+    tracts = {f"t{i}_{j}": shapely.box(xs[i], ys[j], xs[i + 1], ys[j + 1]) for i in range(n) for j in range(n)}
+    rng = np.random.default_rng(1)
+    fold_of = {g: int(f) for g, f in zip(tracts, rng.permutation(np.arange(len(tracts)) % 5))}
+    # brute-force edge list of the unrestricted graph
+    allE = {k: (np.repeat(K["dst"], np.diff(K["indptr"])), K["src"]) for k, K in G0.keys.items()}
+    for f in range(5):
+        G = GKGraph(path, verbose=False)
+        role = FD.roles(G.xy, tracts, fold_of, f)
+        U = shapely.union_all([p for g, p in tracts.items() if fold_of[g] == f])
+        P = shapely.points(np.nan_to_num(G.xy))
+        dist = shapely.distance(U, P)
+        c1 = bool((dist[role == FD.HELD] == 0).all() and (dist[(role == FD.BUFFER)] > 0).all()
+                  and (dist[role == FD.BUFFER] <= 1000).all() and (dist[(role == FD.SOURCE) & fin] > 1000).all())
+        summ = FD.restrict_to_source(G, role)
+        keep = role == FD.SOURCE
+        touch = sum(int((~keep[np.repeat(K["dst"], np.diff(K["indptr"]))] | ~keep[K["src"]]).sum()) for K in G.keys.values())
+        want = sum(int((keep[d] & keep[s]).sum()) for d, s in allE.values())
+        have = sum(len(K["src"]) for K in G.keys.values())
+        c2 = touch == 0 and want == have
+        src_ix = np.where(keep)[0]
+        seeds = rng.choice(src_ix, size=min(500, len(src_ix)), replace=False)
+        c3 = True
+        for det in (None, 5):
+            nodes, hops, _ = SM.sample_fast(G, seeds, [15, 10, 5], rng, det_seed=det)
+            c3 &= bool(keep[nodes].all())
+        good = c1 and c2 and c3
+        ok &= good
+        print(f"fold {f}: {summ} areas {c1} edges {c2} (kept {have} of {want} expected) sampling {c3}",
+              "ok" if good else "FAIL", flush=True)
+    print("PASS" if ok else "FAIL")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

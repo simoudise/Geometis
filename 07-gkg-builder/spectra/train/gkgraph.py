@@ -303,6 +303,33 @@ class GKGraph:
             self.feat[t] = (sub.ix.to_numpy(), np.c_[slog(sub.value.to_numpy(np.float64)), var].astype(np.float32))
             self.groups[t] = [("value", 1), ("variable", var.shape[1])]
 
+    # ---------- fold restriction ----------
+    def restrict(self, keep):
+        """Cut every edge with an endpoint outside keep (bool array over nodes), in place (code review defect 2;
+        evaluation rules, per-fold training: source entities only, crossing edges cut). Nodes outside keep stay in
+        the node table but have no edges, so sampling from kept seeds never reaches them. Returns edges removed."""
+        removed = 0
+        for name in list(self.keys):
+            K = self.keys[name]
+            d = np.repeat(K["dst"], np.diff(K["indptr"]))
+            ok = keep[d] & keep[K["src"]]
+            removed += int((~ok).sum())
+            if ok.all():
+                continue
+            s, d, v = K["src"][ok], d[ok], K["val"][ok]
+            del self.keys[name]
+            if len(s):
+                du, start = np.unique(d, return_index=True)     # d stays sorted after masking
+                self.keys[name] = {"dst": du.astype(np.int32), "indptr": np.r_[start, len(d)].astype(np.int64),
+                                   "src": s, "val": v}
+        self.nkeys = np.zeros(self.N, np.int16)
+        for k in self.keys.values():
+            self.nkeys[k["dst"]] += 1
+        self.key_names_all = getattr(self, "key_names_all", self.key_names)
+        self.key_names = sorted(self.keys)
+        self.kept = keep
+        return removed
+
     # ---------- edges ----------
     def _add_key(self, name, s, d, v):
         o = np.argsort(d, kind="stable")

@@ -16,6 +16,7 @@ M9, M12-M14) and changes only what the graph's size forces:
   GraphSAGE mean aggregator).
 """
 import math
+import zlib
 import numpy as np
 import torch
 import torch.nn as nn
@@ -37,9 +38,9 @@ def _hash_uniform(a, b, c, d):
 
 
 def sample_fast(G, seeds, fanouts, rng, drop_keys=(), det_seed=None):
-    """det_seed: None for training (random draws from rng); an integer for inference, in which case each node's
-    neighbor draws depend only on (det_seed, node, relation key, hop, draw number)."""
-    """Same as sample(), with array-based local indexing (a dense map of size N, reset after use)."""
+    """Typed neighbor sampling with array-based local indexing (a dense map of size N, reset after use).
+    det_seed: None for training (random draws from rng); an integer for inference, in which case each node's
+    neighbor draws depend only on (det_seed, node, relation key, hop, draw number) (code review defect 6)."""
     if not hasattr(G, "_map"):
         G._map = np.full(G.N, -1, np.int64)
     M = G._map
@@ -72,7 +73,7 @@ def sample_fast(G, seeds, fanouts, rng, drop_keys=(), det_seed=None):
                     u = rng.random(len(rep))
                 else:
                     draw = np.arange(len(rep)) - np.repeat(np.cumsum(m) - m, m)
-                    u = _hash_uniform(frontier[fi[rep]], np.full(len(rep), G.key_names.index(name)),
+                    u = _hash_uniform(frontier[fi[rep]], np.full(len(rep), zlib.crc32(name.encode())),
                                       np.full(len(rep), det_seed * 8 + len(hops)), draw)
                 off = lo[rep] + (u * (hi - lo)[rep]).astype(np.int64)
                 src = K["src"][off].astype(np.int64)
