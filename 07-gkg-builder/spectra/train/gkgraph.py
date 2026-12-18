@@ -302,7 +302,7 @@ class GKGraph:
                     continue
                 cols[str(c)] = raw.where(raw.isna(), raw.astype(str)).astype("object"); cls[str(c)] = "categorical"
             if cols:
-                m, grp = self._table_matrix(pd.DataFrame(cols, index=sub.index))
+                m, grp = self._table_matrix(pd.DataFrame(cols, index=P.index))
             else:
                 m, grp = np.ones((len(sub), 1), np.float32), [("constant", 1)]
             self.feature_manifest[t] = {"props": cls, "columns": int(m.shape[1])}

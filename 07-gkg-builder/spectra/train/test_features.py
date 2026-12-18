@@ -41,6 +41,17 @@ def main():
         for k, c in m.get("props", {}).items():
             if GG.DENY_KEY.search(str(k)) and not c.startswith("denied"):
                 fails.append(f"{t}: denied key read: {k}")
+    # Every property key that the manifest says entered must carry information in the matrix (job 552 found keys
+    # classified as entering whose columns came out empty because of an index mismatch).
+    for t, m in G.feature_manifest.items():
+        if "props" not in m or t not in G.group_slices:
+            continue
+        ix, mat = G.feat[t]
+        for k, c in m["props"].items():
+            if c in ("numeric", "categorical", "time of day (hours)"):
+                a, b = G.group_slices[t].get(k, (0, 0))
+                if b <= a or not np.any(mat[:len(ix), a:b]):
+                    fails.append(f"{t}: key {k} ({c}) entered but its columns are empty")
     worst = []
     for t, (ix, mat) in G.feat.items():
         ok = np.isfinite(G.xy[ix, 0])
