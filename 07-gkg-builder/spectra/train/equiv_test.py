@@ -106,8 +106,47 @@ def main():
               "FAIL" if bad else "ok", flush=True)
     d, mismatch, n = run_case(G, trees, 3, False, 0.2, 0.1, True, 1, torch.float32, a.hidden)
     print("float32 (information only):", {k: f"{v:.1e}" for k, v in d.items()}, "mismatch:", mismatch or "none")
+    for sd in (11, 12):
+        ok &= anchors_only_case(G, trees, sd, a.hidden)
     print("PASS" if ok else "FAIL")
     sys.exit(0 if ok else 1)
+
+
+def anchors_only_case(G, trees, seed, hidden, p_key=0.2, p_edge=0.1):
+    """Register version 18, change 1: the anchors-only view gives the same anchor outputs, contrastive loss and
+    contrastive-loss gradients as the whole view, in float64."""
+    dt, dev = torch.float64, torch.device("cpu")
+    torch.set_default_dtype(dt); torch.manual_seed(0)
+    enc = FM.FastEncoder(G.in_dims, G.key_names, layers=3, hidden=hidden).to(dt)
+    kidx = enc.key_index(G.key_names)
+    rng = np.random.default_rng(seed)
+    anchors = np.unique(rng.integers(0, G.N, 128)); na = len(anchors)
+    dm = SM.distance_matched(G, trees, anchors, 8, [50.0, 1000.0], rng)
+    seeds = np.concatenate([anchors, np.setdiff1d(np.unique(dm[dm >= 0]), anchors)])
+    nodes, hops, ncum = SM.sample_fast(G, seeds, CFG["fanouts"][3], rng)
+    HB = FM.HostBatch(G, nodes, hops, dev, ncum)
+    pos = {int(x): i for i, x in enumerate(seeds)}
+    idx = torch.from_numpy(np.array([[pos.get(int(x), 0) for x in row] for row in dm]))
+    valid = torch.from_numpy(dm >= 0).to(dt)
+    v2 = FM.make_view(HB, kidx, np.random.default_rng(seed + 1), p_key, p_edge, dtype=dt)
+    m1 = VW.mask_vectors(G, VW.random_mask(G, np.random.default_rng(seed + 2), 0.3), dev, dt)
+    out = []
+    for ao in (None, na):
+        enc.zero_grad()
+        v1 = FM.make_view(HB, kidx, np.random.default_rng(seed + 3), p_key, p_edge, dtype=dt, anchors_only=ao)
+        r1, _ = enc(v1, m1); r2, _ = enc(v2)
+        loss = SM.info_nce(r1[:na], r2[:na], r2[idx], valid)
+        loss.backward()
+        out.append((r1[:na].detach(), loss.detach(), {k: p.grad.clone() for k, p in enc.named_parameters() if p.grad is not None},
+                    v1.n))
+    (ra, la, ga, na_full), (rb, lb, gb, nb) = out
+    gmax = max(rel(gb[k], ga[k]) for k in ga if ga[k].abs().max() > 0) if ga else 0.0
+    same_keys = set(k for k in ga if ga[k].abs().max() > 0) == set(k for k in gb if gb[k].abs().max() > 0)
+    d = {"embed": rel(rb, ra), "loss": rel(lb.reshape(1), la.reshape(1)), "grad": gmax}
+    bad = max(d.values()) > 1e-9 or not same_keys
+    print(f"anchors-only view: nodes {na_full} -> {nb}", {k: f"{v:.1e}" for k, v in d.items()},
+          "same parameters with gradient:", same_keys, "FAIL" if bad else "ok", flush=True)
+    return not bad
 
 
 if __name__ == "__main__":

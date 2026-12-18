@@ -41,10 +41,15 @@ class HostBatch:
             self.hops.append(per)
 
 
-def make_view(B, key_index, rng=None, p_key=0.0, p_edge=0.0, dtype=torch.float32):
+def make_view(B, key_index, rng=None, p_key=0.0, p_edge=0.0, dtype=torch.float32, anchors_only=None):
     """Drop relation keys and edges (rng consumed in the same order as timing.drop_view), then build, for every
     layer, the (destination, key) pairs sorted by key. key_index maps key name -> relation number (all 0 when the
-    encoder is untyped). Returns a FastView."""
+    encoder is untyped). Returns a FastView.
+
+    anchors_only=n (register version 18, change 1): keep only the nodes and edges that the outputs of the first n
+    nodes depend on, after the drops, so the drops are the same as for the whole batch. Those n outputs, and the
+    gradients that flow from them, are exactly those of the whole view; the gate entropy then averages over the
+    kept destinations only."""
     kept = []
     for per in B.hops:
         q = {}
@@ -57,17 +62,41 @@ def make_view(B, key_index, rng=None, p_key=0.0, p_edge=0.0, dtype=torch.float32
             keep = rng.random(len(s)) >= p_edge
             q[k] = (s[keep], d[keep], ef[keep])
         kept.append(q)
-    n, dev, layers = B.n, B.device, []
+    L, dev = B.L, B.device
+    # E[l]: layer l's edges as (key, src, dst, ef); layer l uses hops 0..L-1-l.
+    E = [[(k, s, d, ef) for j in range(L - l) for k, (s, d, ef) in kept[j].items()] for l in range(L)]
+    n, ncum, types = B.n, B.ncum, B.types
+    if anchors_only is not None:
+        need = np.zeros(B.n, bool); need[:anchors_only] = True
+        order = [np.arange(anchors_only)]
+        cnt_need = [anchors_only]            # |D_l| for l = L-1, L-2, ..., 0, then the layer-0 sources
+        for l in range(L - 1, -1, -1):
+            E[l] = [(k, s[need[d]], d[need[d]], ef[need[d]]) for k, s, d, ef in E[l]]
+            src = np.unique(np.concatenate([s for _, s, _, _ in E[l]] or [np.zeros(0, np.int64)]))
+            new = src[~need[src]]
+            need[new] = True
+            order.append(new)
+            cnt_need.append(cnt_need[-1] + len(new))
+        perm = np.concatenate(order)
+        remap = np.full(B.n, -1, np.int64); remap[perm] = np.arange(len(perm))
+        E = [[(k, remap[s], remap[d], ef) for k, s, d, ef in El] for El in E]
+        n = len(perm)
+        ncum = cnt_need[:L] + [cnt_need[L]]   # ncum[L-1-l] = destinations of layer l; ncum[L] = all nodes
+        types = {}
+        for t, (loc, x) in B.types.items():
+            ln = loc.cpu().numpy(); r = remap[ln]; m = r >= 0
+            if m.any():
+                types[t] = (torch.from_numpy(r[m]).to(dev), x[torch.from_numpy(np.where(m)[0]).to(x.device)])
+    layers = []
     nk = max(key_index.values()) + 1
-    for l in range(B.L):
-        S, D, K, E = [], [], [], []
-        for j in range(B.L - l):
-            for k, (s, d, ef) in kept[j].items():
-                S.append(s); D.append(d); E.append(ef); K.append(np.full(len(s), key_index[k], np.int64))
+    for l in range(L):
+        S, D, K, Ef = [], [], [], []
+        for k, s, d, ef in E[l]:
+            S.append(s); D.append(d); Ef.append(ef); K.append(np.full(len(s), key_index[k], np.int64))
         if not S or sum(len(x) for x in S) == 0:
             layers.append(None)
             continue
-        s, d, kk, ef = np.concatenate(S), np.concatenate(D), np.concatenate(K), np.concatenate(E)
+        s, d, kk, ef = np.concatenate(S), np.concatenate(D), np.concatenate(K), np.concatenate(Ef)
         code = kk * n + d
         pcode, inv, cnt = np.unique(code, return_inverse=True, return_counts=True)
         pkey, pdst = pcode // n, pcode % n
@@ -76,15 +105,15 @@ def make_view(B, key_index, rng=None, p_key=0.0, p_edge=0.0, dtype=torch.float32
         # Averaging matrix A (pairs x nodes): A[p, v] = (edges of pair p from v) / (edges of pair p), so A @ h is the
         # mean source state of each pair; layer l's sources lie within L-l hops. One sparse product replaces a gather of
         # every edge's state.
-        A = torch.sparse_coo_tensor(np.vstack([inv, s]), (1.0 / cnt[inv]), (len(pcode), B.ncum[B.L - l])).coalesce()
+        A = torch.sparse_coo_tensor(np.vstack([inv, s]), (1.0 / cnt[inv]), (len(pcode), ncum[L - l])).coalesce()
         layers.append({"A": A.to(dev, dtype), "inv": T(inv), "ef": T(ef, dtype), "cnt": T(cnt, dtype), "pkey": T(pkey),
                        "pdst": T(pdst), "bounds": bounds.tolist(), "P": len(pcode)})
-    return FastView(B, layers)
+    return FastView(n, types, ncum, L, layers)
 
 
 class FastView:
-    def __init__(self, B, layers):
-        self.n, self.types, self.ncum, self.L, self.layers = B.n, B.types, B.ncum, B.L, layers
+    def __init__(self, n, types, ncum, L, layers):
+        self.n, self.types, self.ncum, self.L, self.layers = n, types, ncum, L, layers
 
 
 class FastEncoder(Encoder):
