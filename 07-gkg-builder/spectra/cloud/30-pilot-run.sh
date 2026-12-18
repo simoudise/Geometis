@@ -22,13 +22,20 @@ create() {
       --provisioning-model=SPOT --instance-termination-action=DELETE --max-run-duration=${MAXH}h \
       --image-project=deeplearning-platform-release --image-family=$IMG --boot-disk-size=150GB \
       --service-account=$SA --scopes=cloud-platform --labels=purpose=spectra-pilot \
-      --metadata=install-nvidia-driver=True,bucket=$BUCKET,commit=$COMMIT,results=$RES,train_args="$TARGS" \
-      --metadata-from-file=startup-script="$(dirname "$0")/vm-pilot-run.sh" >/dev/null; then
+      --metadata="^@^install-nvidia-driver=True@bucket=$BUCKET@commit=$COMMIT@results=$RES@train_args=$TARGS" \
+      --metadata-from-file=startup-script="$(dirname "$0")/vm-pilot-run.sh" >/dev/null 2>$ERR; then
       ZONE=$z; echo "created $VM in $z"; return 0; fi
-    echo "no Spot L4 in $z; trying the next zone"
+    # Only a capacity shortage moves on to the next zone; any other error stops the script (job 565 retried a
+    # syntax error in every zone). The "@" delimiter lets the training arguments carry commas (--epochs 20,40,80).
+    if grep -qiE "RESOURCE_POOL_EXHAUSTED|does not have enough resources|stockout|ZONE_RESOURCE|unavailable" $ERR; then
+      echo "no Spot L4 in $z; trying the next zone"
+    else
+      echo "create failed for a reason other than capacity; stop:"; cat $ERR; exit 1
+    fi
   done
   return 1
 }
+ERR=$(mktemp)
 starts=0
 while [ $starts -lt 6 ]; do
   gcloud storage ls $RES/DONE >/dev/null 2>&1 && { echo "$NAME finished"; break; }
