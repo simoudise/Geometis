@@ -91,3 +91,31 @@ Add OSMGraphCLIP's graph encoder (about 2,800 hours) and the heads (about 160 ho
 2. **OSMGraphCLIP.** DECIDED December 17 (register version 13): the full map-graph encoder with bands.
 
 The training budget (section 3) is a run-plan item for step 4, which the verification chat checks; the cloud test shows what each budget costs.
+
+## 6. Google Cloud results and stage 1 (added December 18, 2026, 00:40 UTC)
+
+**L4 timing (job 545, us-west1-b; 9 other zones had no free L4).** Same script as job 533 on one NVIDIA L4 (PyTorch 2.9.1): Teacher 5.63 s per step, Common 4.34 s, GraphSAGE about 1.1 s, inference 1.0 s per 4,096 entities. The L4 was only 2.7 times faster than the Mac mini, which showed that the code, not arithmetic, set the pace.
+
+**Stage 1: faster encoder with the same function** (register version 15). `fastmodel.FastEncoder` keeps the parameters and the function of the encoder above and changes how it computes: it averages source states per (destination, relation) pair through one sparse product before applying each relation's weights (averaging is linear, so the result is the same), builds the pair indices on the processor, computes every gate in one product, and splits the pairs by relation in one operation. The equivalence test (`equiv_test.py`, float64) found a worst relative difference of 5e-13 in embeddings, gate entropy, loss and every gradient on the real Teacher graph.
+
+| Seconds per step, 3 layers | Old code | Fast code |
+|---|---|---|
+| Teacher, Mac mini processor | 15.1 | 4.0 |
+| Teacher, L4 (job 547) | 5.63 | 1.99 (training 1.02, sampling 0.51, batch building 0.46) |
+| Common, L4 | 4.34 | 1.62 |
+| GraphSAGE, L4 (Teacher / Common) | 1.12 / 1.02 | 0.72 / 0.69 |
+
+About half of the remaining L4 step is sampling and batch building on the processor, which a later change can overlap with training.
+
+**Estimate with the fast code and rule change a** (ablations and east-west models reuse their parent's settings; register version 15): 710 trained runs.
+
+| Training budget per run | L4-hours | On-demand cost ($0.85 per hour) | Of which stages 3-4 (H2) |
+|---|---|---|---|
+| Test 2's budget | about 520 | about $440 | about 250 L4-hours, $210 |
+| One pass over every training entity | about 1,820 | about $1,560 | about 920 L4-hours, $780 |
+
+The stage 2 pilot (one Teacher, one Common and one Distilled run on fold 1, one pass each) needs about 8.5 L4-hours, about $7. Spot machines would cut these costs further (the cost reviewer's figure: about 40 percent; not yet confirmed here). Rule change b would skip stages 5 and 6 if H2 fails or cannot be tested.
+
+**OSMGraphCLIP on a 32-processor machine.** Job 543 failed on Ubuntu 22.04 (Python 3.10; torchgeo 0.7 needs 3.11). Job 546 on Ubuntu 24.04 ran out of memory with 32 workers (OOM killer, 128 GB) after 23 minutes and built nothing; database queries took up to 12 minutes with 32 workers sharing one PostgreSQL. Job 548 reruns with 16 workers and larger database memory.
+
+**Cloud spending through job 547:** about $2.

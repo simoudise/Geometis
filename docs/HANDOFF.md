@@ -57,7 +57,10 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - Job 546 (OpenStreetMap on c2d-standard-32, 32 workers): the authors' pipeline ran out of memory (OOM killer,
   warm half, 23 minutes, nothing built); machine deleted by s531/s532 after about 40 minutes. Not rerun; the fix
   (fewer workers or a high-memory machine) goes to Evangelos first. Serial log ~/Geometis-mini/work/spectra/timing/job546/.
-- Job 547 (stage 1 paid part): L4 timing of the fast encoder, machine created in us-central1-b.
+- Job 547 (stage 1 paid part): L4 timing of the fast encoder (us-central1-b): Teacher 1.99 s/step (old 5.63), Common 1.62.
+  Estimate with rule change a: 710 runs; about 520 L4-hours (~$440) at Test 2's budget, about 1,820 (~$1,560) at
+  one pass. Stage 2 pilot about 8.5 L4-hours (~$7). Timing report section 6.
+- Job 548: OSMGraphCLIP rerun with 16 workers and larger PostgreSQL memory (fix for 546, reported first).
 - Cloud spending so far: about $2 (all tests together).
 
 ## State on December 17, 2026, 15:45 Pacific (BUILD chat; L4 test done, OpenStreetMap test running)
