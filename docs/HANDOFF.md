@@ -42,6 +42,17 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 18, 2026, 12:30 Pacific (BUILD chat; Evangelos's answers; stage 2 pilot queued)
+
+- **Register v21:** Evangelos answered six of the seven open questions (anchors c; strictest role; city-wide list; stage 2 thresholds; match rerun; M2 without the five excluded inputs and the Bay Wheels rule; OSMGraphCLIP ordered queries). Open: which commute mode share the tract task scores (asked again).
+- **Test plan change log:** three Dec 18 rows: fold-file hash and bootstrap seed 20261218; the approved stage 2 thresholds; implementation choices (a)-(j).
+- **Code (gkg-full 8865bad):** anchors only from entities with a place of their own (train.anchor_types: never value/*, CITYWIDE); strictest role for position-less entities, fixed point, unresolved = error (folds.roles); OSMGraphCLIP capped queries ORDER BY osm_id (osmgc_fast.install); train.py --epochs (Test 2 epochs) and --design original|accelerated (stage 2 check 5); match.py summary fix plus test_match.py.
+- **Job 561 (free):** all five folds on both graphs resolve with no unresolved entity. Fold 1 Teacher: source 2,268,335, buffer 1,180,562, held 761,804; anchor pool 556,561. Anchor types include aux/stop_time, curb policies, curb rules and work zones, because they carry a position; that reading of "a place of their own" goes to the verification chat.
+- **Jobs 550 and 551 failed** (two column-name errors in match.py); reported to Evangelos; job 563 reruns with test_match.py passing.
+- **Job 562 (free, running):** ordered OSMGraphCLIP queries take about 100 s per location on one process (78 s unordered); the two-run comparison decides whether outputs now repeat.
+- **Job 564 (PAID, queued after 563):** uploads folds and code 8865bad to the bucket, then runs the Teacher and the Common pilot (fold 1, seed 1, 80 epochs, Recall@10 at 20/40/80) on Spot L4s, one after the other. Next: pairs from the Teacher run (match.py --pairs), the Distilled pilot, and the check-5 runs (accelerated seed 2; original seeds 1 and 2; 20 epochs).
+- Main queue: last 564. Status lane: last s541.
+
 ## State on December 18, 2026, 02:45 Pacific (BUILD chat; paused for decisions)
 
 - Job 560 finished: one process 79.5 s per location, two processes 43 s; recorded in docs/spectra-timing-2026-12-17.md section 6.
