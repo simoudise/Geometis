@@ -8,6 +8,7 @@ training runs, so the only difference from a sampled forward pass is that every 
 full_embed holds two N x hidden state matrices on the device (about 4.3 GB each in float32 for 4.2 million
 entities at width 256).
 """
+import json, time
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -91,6 +92,7 @@ def full_embed(G, enc, out_nodes, dev, dt=torch.float32, keep=None, edge_budget=
         j = int(np.searchsorted(c, base + edge_budget, side="right"))
         cut.append(min(max(j, cut[-1] + 1), cut[-1] + max_nodes, len(nodes)))
     h = input_states(G, enc, nodes, dev, dt)
+    beat = time.time()
     for l in range(enc.layers):
         hn = torch.empty_like(h)
         for a, b in zip(cut[:-1], cut[1:]):
@@ -100,6 +102,10 @@ def full_embed(G, enc, out_nodes, dev, dt=torch.float32, keep=None, edge_budget=
             types = {G.type_names[ti]: (torch.from_numpy(np.where(t == ti)[0]).to(dev), None) for ti in np.unique(t)}
             hl = h[torch.from_numpy(np.r_[np.arange(a, b), srows]).to(dev)]
             hn[a:b] = enc.layer(l, hl, b - a, S, types)[0]
+            if time.time() - beat > 120:
+                # Heartbeat for the run's watchdog (guard.py): the embedding prints nothing else for a long time.
+                print(json.dumps({"embed_layer": l, "done": int(b), "of": int(len(nodes))}), flush=True)
+                beat = time.time()
         h = hn
     idx = torch.from_numpy(pos[np.asarray(out_nodes, np.int64)]).to(dev)
     if (idx < 0).any():
