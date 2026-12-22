@@ -90,4 +90,4 @@ These numbers say nothing about crash prediction or any other task; no label was
 
 1. Check 1: whether the rule reads "mean gain of at least 0.10 and a gain of at least 0.10 in half of the types" (STOP) or "mean gain of at least 0.10" (GO).
 2. Check 5: which design stages 3 and 4 use, the original (better per epoch, about 12 times slower per step on the Mac mini) or the accelerated, and whether any further measurement should come first.
-3. Check 2: whether stage 3 keeps the 80-epoch budget although every curve was still rising, or whether a stopping criterion (his Contra Costa criteria, once in hand) sets the budget instead.
+3. Check 2: whether stage 3 keeps the 80-epoch budget although every model's best checkpoint was its last one, or whether a stopping criterion (his Contra Costa criteria, once in hand) sets the budget instead.
