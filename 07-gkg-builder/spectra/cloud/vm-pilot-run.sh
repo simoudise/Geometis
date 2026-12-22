@@ -95,23 +95,29 @@ if [ "$SMOKE" != "1" ]; then train; exit $?; fi
 
 # Smoke test (design finalization plan, phase 2): the run is stopped once after its first resume file, resumed, and
 # must finish; then the checks below, and the GPU embedding of the full source set from final.pt.
+# Host memory in use by the whole machine (MemTotal - MemAvailable), sampled every 5 s (register v28: the summed
+# process-tree figure of job 578a counts pages that the fork-shared workers share more than once).
+( while true; do awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{printf "%.3f\n", (t-a)/1048576}' /proc/meminfo >> $W/out/host-used-gb.txt; sleep 5; done ) & MEMS=$!
 ( for i in $(seq 1 120); do sleep 10; [ -f $W/out/resume.pt ] && { pkill -TERM -f "train.py $W/2026"; break; }; done ) &
 train; echo "first leg ended (rc $?); resuming"
 [ -f $W/out/resume.pt ] || { echo "smoke: no resume.pt after the stop"; exit 4; }
 train || { echo "smoke: the resumed leg failed"; exit 4; }
 grep -q '"peak_rss_gb"' $W/out/vm.log || true
-$PY -I - $W/out/train.log $W/out/vm.log <<'PYS'
+kill $MEMS 2>/dev/null
+$PY -I - $W/out/train.log $W/out/vm.log $W/out/host-used-gb.txt <<'PYS'
 import json, sys, psutil, torch
 steps = [json.loads(l) for l in open(sys.argv[1]) if l.startswith('{"step": ') and '"epoch"' in l]
 peaks = [json.loads(l)["peak_rss_gb"] for l in open(sys.argv[2]) if l.startswith('{"exit"') and "peak_rss_gb" in l]
+used = [float(x) for x in open(sys.argv[3]) if x.strip()]
 total = psutil.virtual_memory().total / 2 ** 30; card = torch.cuda.get_device_properties(0).total_memory / 2 ** 30
-host = max(peaks, default=0) / total                    # guard.py's peak over the whole process tree
+host = max(used, default=0) / total                     # whole machine in use, peak of the 5 s samples (v28)
+tree = max(peaks, default=0) / total                    # guard.py's summed process tree, reported only
 gpu = max((s.get("gpu_gb", 0) for s in steps), default=0) / card
 late = [s.get("rss_gb", 0) for s in steps if s["step"] >= 100]
 flat = (max(late) - min(late)) < 1.0 if late else False   # host memory flat after step 100 (within 1 GB)
 ok = bool(steps) and steps[-1]["step"] >= 300 and host < 0.75 and gpu < 0.75 and flat
 print(json.dumps({"smoke": "PASS" if ok else "FAIL", "last_step": steps[-1]["step"] if steps else 0,
-                  "host_share": round(host, 3), "gpu_share": round(gpu, 3), "flat_after_100": flat}))
+                  "host_share": round(host, 3), "host_peak_gb": round(max(used, default=0), 2), "tree_share_reported": round(tree, 3), "gpu_share": round(gpu, 3), "flat_after_100": flat}))
 sys.exit(0 if ok else 4)
 PYS
 rc=$?; [ $rc = 0 ] || exit $rc
