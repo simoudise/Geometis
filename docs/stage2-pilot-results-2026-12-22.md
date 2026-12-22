@@ -91,3 +91,19 @@ These numbers say nothing about crash prediction or any other task; no label was
 1. Check 1: whether the rule reads "mean gain of at least 0.10 and a gain of at least 0.10 in half of the types" (STOP) or "mean gain of at least 0.10" (GO).
 2. Check 5: which design stages 3 and 4 use, the original (better per epoch, about 12 times slower per step on the Mac mini) or the accelerated, and whether any further measurement should come first.
 3. Check 2: whether stage 3 keeps the 80-epoch budget although every model's best checkpoint was its last one, or whether a stopping criterion (his Contra Costa criteria, once in hand) sets the budget instead.
+
+## 7. Check 5 attribution: which part of the speed-up costs quality (added December 22, 20:05 UTC)
+
+Jobs 575-577 on the Mac mini, free. Teacher Model, fold 1, 20 epochs, seeds 1 and 2. Gains are over the untrained encoder of the same seed. The rule was declared before these runs (test plan change log, December 22, item d): a faster design is adopted only if none of its three gains falls short of the original design's by more than the larger of the two designs' seed differences. An independent agent recomputed every number below and confirmed them.
+
+| Design | Seconds per step | Citywide Recall@10 gain (s1, s2; mean) | Local-pool Recall@10 gain | Curb form-to-function gain |
+|---|---|---|---|---|
+| Original (citywide anchors, full first view) | about 8.7 | 0.170, 0.165; 0.167 | 0.188, 0.190; 0.189 | 0.796, 0.767; 0.781 |
+| Anchors-only (citywide anchors, anchors-only first view) | about 5 | 0.160, 0.149; 0.155 | 0.203, 0.195; 0.199 | 0.796, 0.767; 0.781 |
+| Accelerated (one small area per step, anchors-only first view) | about 4 | 0.120, 0.068; 0.094 | 0.125, 0.133; 0.129 | 0.792, 0.765; 0.778 |
+
+- The accelerated design fails the rule. Its citywide shortfall is 0.073 against an allowance of 0.052, and its local-pool shortfall is 0.061 against 0.008.
+- The anchors-only design fails the rule narrowly. Its citywide shortfall is 0.0127 against an allowance of 0.0116, a miss of 0.0011. It beats the original on the local-pool score by 0.010 and ties on the curb score.
+- Attribution: drawing each step's anchors from one small area causes most of the loss (citywide gain 0.155 down to 0.094). The anchors-only first view costs little (0.167 down to 0.155).
+- Limits, stated by the checker: the curb score sits at or near its ceiling of 1.0 for every trained design, so it cannot separate designs. Two seeds give a rough noise estimate, and the anchors-only verdict rests on a margin of 0.0011 and on pairing gains by seed as declared (unpaired gains would pass it).
+- The rule as declared selects the original design. A third seed, or a change of rule, is Evangelos's decision.
