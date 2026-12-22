@@ -15,7 +15,12 @@
 #  - restarts only after the machine itself recorded a Spot preemption, and only if the run's step grew; never after
 #    an exit code, a time-limit deletion or an unexplained loss;
 #  - exits 0 only when DONE is in the bucket, so a chained job never starts after a failure.
-set -u; . "$(dirname "$0")/common.sh"; need_login
+set -u
+# A test run (any TEST_* or fake setting) must talk to the fake gcloud, never to Google Cloud. Checked before
+# common.sh, which puts the real gcloud on PATH outside tests.
+if [ -n "${SPECTRA_FAKE_GCLOUD:-}${TEST_STEP:-}${WAIT_S:-}" ] && [ "$(gcloud fake-check 2>/dev/null)" != "fake" ]; then
+  echo "test settings are present but gcloud is not the fake one; stop"; exit 2; fi
+. "$(dirname "$0")/common.sh"; need_login
 NAME=${1:?name}; COMMIT=${2:?commit}; TARGS=${3:?train arguments}; shift 3
 MAXH=""; MAXD=""; MODEL=SPOT; AFTER=""; RESUME=0; SMOKE=0
 while [ $# -gt 0 ]; do case $1 in

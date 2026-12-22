@@ -1,5 +1,7 @@
 # Shared settings for the SPECTRA cloud scripts.
-export PATH=/opt/homebrew/bin:/opt/homebrew/share/google-cloud-sdk/bin:$PATH
+# Tests put a fake gcloud first on PATH; never put the real one in front of it (Dec 22: on the Mac mini this line
+# made test_launcher.sh call the real gcloud, which tried to create machines; none was made, zones had no L4).
+[ -n "${SPECTRA_FAKE_GCLOUD:-}" ] || export PATH=/opt/homebrew/bin:/opt/homebrew/share/google-cloud-sdk/bin:$PATH
 PROJECT=geometis
 REGION=us-central1
 ZONE=${ZONE:-us-central1-a}

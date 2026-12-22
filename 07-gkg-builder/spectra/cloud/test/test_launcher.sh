@@ -5,6 +5,7 @@ HERE=$(cd "$(dirname "$0")" && pwd); L=$HERE/../30-pilot-run.sh
 pass=0; fail=0
 # Portable: SH picks the shell under test (SH=/bin/bash on macOS gives bash 3.2); tmo uses GNU timeout or perl.
 SH=${SH:-bash}
+export SPECTRA_FAKE_GCLOUD=1
 tmo() { local t=$1; shift; if command -v timeout >/dev/null; then timeout $t "$@"; else perl -e 'alarm shift; exec @ARGV' $t "$@"; fi; }
 IDX=0
 want_run() { IDX=$((IDX+1)); [ -z "${ONLY:-}" ] && return 0; case " $ONLY " in *" $IDX "*) return 0;; esac; return 1; }
