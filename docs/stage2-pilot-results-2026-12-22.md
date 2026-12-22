@@ -105,7 +105,10 @@ Jobs 575-577 on the Mac mini, free. Teacher Model, fold 1, 20 epochs, seeds 1 an
 - The accelerated design fails the rule. Its citywide shortfall is 0.073 against an allowance of 0.052, and its local-pool shortfall is 0.061 against 0.008.
 - The anchors-only design fails the rule narrowly. Its citywide shortfall is 0.0127 against an allowance of 0.0116, a miss of 0.0011. It beats the original on the local-pool score by 0.010 and ties on the curb score.
 - Attribution: drawing each step's anchors from one small area causes most of the loss (citywide gain 0.155 down to 0.094). The anchors-only first view costs little (0.167 down to 0.155).
-- Limits, stated by the checker: the curb score sits at or near its ceiling of 1.0 for every trained design, so it cannot separate designs. Two seeds give a rough noise estimate, and the anchors-only verdict rests on a margin of 0.0011 and on pairing gains by seed as declared (unpaired gains would pass it).
+- Limits, stated by the checker: the curb score sits at or near its ceiling of 1.0 for every trained design, so it cannot separate designs. Two seeds give a rough noise estimate, and the anchors-only verdict rests on a margin of 0.0011.
+- Correction after the verification chat's check (docs/verification-dec22-checks-2026-12-22.md, item 2): rule (d) declares gains over the untrained encoder, but it does not say whether the allowance ("the two designs' seed differences") is taken on the gains or on the raw scores. The fail above uses the gains. On the raw citywide Recall@10 the allowance is 0.0137, and anchors-only passes every score on the Teacher. The screening rule of the same day takes its seed difference on raw scores. Rule (d) also names the Common Model, which has not run under the original or anchors-only design. The choice of reading is Evangelos's.
+- Timing (verification chat, item 1): rule (d) was committed at 14:31 UTC, after the original and accelerated runs (jobs 571, 574 and 575) had reported. Only the anchors-only runs (job 576) were new.
+- Confound (verification chat, item 6): the anchors-only runs used code 56f9d2d with the zero-gradient change of register v25; the original and accelerated runs used code from before it. The step from accelerated to anchors-only therefore changes two things, so the attribution above is approximate. The design rule compares outcomes and is not affected.
 - The rule as declared selects the original design. A third seed, or a change of rule, is Evangelos's decision.
 
 ## 8. First screens of H2 and H1 (added December 22, 23:35 UTC)
@@ -120,7 +123,7 @@ Screening rule: test plan change log, December 22, second row (register v27). La
 | 40 | 0.392 | 0.392 | +0.001 | 0.349 | -0.078 |
 | 80 | 0.409 | 0.428 | -0.020 | 0.314 | -0.077 |
 
-Verdict by the rule: unclear. The Distilled model copies the Teacher's vectors (fidelity about 0.32), but a control that copies another Common model gains just as much on this label-free score, and leads at 80 epochs. On this score, distillation helps as a training signal whatever the teacher knows. The score is not H2's held-out tasks, so this is not an H2 verdict.
+Verdict by the rule: unclear. The Distilled model copies the Teacher's vectors (fidelity 0.31 to 0.35), but a control that copies another Common model gains just as much on this label-free score, and leads at 80 epochs. On this score, distillation helps as a training signal whatever the teacher knows. The score is not H2's held-out tasks, so this is not an H2 verdict.
 
 **H1 (job 579 against jobs 571 and 574).** The Teacher with curb regulations dropped from the function view, seeds 1 and 2, 20 epochs.
 

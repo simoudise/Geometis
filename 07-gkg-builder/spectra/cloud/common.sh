@@ -2,6 +2,10 @@
 # Tests put a fake gcloud first on PATH; never put the real one in front of it (Dec 22: on the Mac mini this line
 # made test_launcher.sh call the real gcloud, which tried to create machines; none was made, zones had no L4).
 [ -n "${SPECTRA_FAKE_GCLOUD:-}" ] || export PATH=/opt/homebrew/bin:/opt/homebrew/share/google-cloud-sdk/bin:$PATH
+# Every script that reads this file (10-l4-timing, 20-osmgc-cpu, 30-pilot-run, 06-sa-self-delete) stops when test
+# settings are present but gcloud is not the fake one (verification chat, Dec 22, action 6).
+if [ -n "${SPECTRA_FAKE_GCLOUD:-}${TEST_STEP:-}${WAIT_S:-}" ] && [ "$(gcloud fake-check 2>/dev/null)" != "fake" ]; then
+  echo "test settings are present but gcloud is not the fake one; stop"; exit 2; fi
 PROJECT=geometis
 REGION=us-central1
 ZONE=${ZONE:-us-central1-a}
