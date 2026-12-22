@@ -42,6 +42,16 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 22, 2026, 15:50 Pacific (BUILD chat; screens and smoke test done; three decisions with Evangelos)
+
+- Mac mini jobs 576-581 (main queue last used 581; status lane last used s581). Job 581 runs the equivalence and launcher tests and keeps their logs in ~/Geometis-mini/work/spectra/test-logs/ for the verification chat.
+- Check 5 (docs/stage2-pilot-results-2026-12-22.md section 7): accelerated fails rule (d) clearly; anchors-only fails by 0.0011 under the gains reading and passes under the raw-score reading. Rule (d) does not settle the reading, and the Common runs it names do not exist yet. Waiting on Evangelos (verification report question 1).
+- Screens (section 8; register v27; screening rule in the test plan change log): H2 unclear (Distilled minus control +0.009, +0.001, -0.020 against M = 0.0333). H1 "supported" by the rule as written, but the curb-score lead is largely built in; the general scores are within M. Waiting on Evangelos (question 2, including whether parking meters and two meter statistics join the dropped list).
+- Google Cloud: delete right for spectra-* machines granted (register v26; role spectraSelfDelete). Smoke test 578a failed the summed-memory check ($0.12); smoke test 580 passed with the whole-machine measure (register v28): 300 steps, stop and resume, host memory peak 6.75 GB (21.5 percent), GPU 14.5 percent, flat memory, full GPU embedding at 7.97 GB allocated and 16.85 GB reserved of 23 GB, machine deleted itself; $0.18. Python 3.10.12, torch 2.9.1+cu129. Pinned list uploaded to gs://spectra-geometis-sf/code/requirements-cloud.txt. Total cloud spend today about $0.30.
+- Incident: on Dec 22 the launcher tests on the Mac mini reached the real gcloud (common.sh put it first on PATH) and tried four creates of spectra-t1; Google refused all four (no L4 capacity). Fixed: common.sh keeps a fake gcloud first during tests, and every script that reads common.sh stops on test settings unless the fake answers.
+- Verification chat report: docs/verification-dec22-checks-2026-12-22.md. Its build-chat actions are done (commit bc7d293), except the test logs, which job 581 writes.
+- Open with Evangelos: verification questions 1-3 (check 5 reading; H1 screen reading and dropped list; register v27 inference that the smoke test could run before phase 1 ends); the written cost estimate for cloud runs alongside the Mac mini comes next.
+
 ## State on December 22, 2026, 05:00 Pacific (BUILD chat; stage 2 pilot finished on the Mac mini; waiting on Evangelos)
 
 - Evangelos decided on Dec 21: run the stage 2 pilot on the Mac mini first, on the whole city (register v23). Jobs 571-575 ran it at no cost. Results and the six checks: docs/stage2-pilot-results-2026-12-22.md.
