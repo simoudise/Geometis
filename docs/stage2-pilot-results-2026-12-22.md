@@ -107,3 +107,27 @@ Jobs 575-577 on the Mac mini, free. Teacher Model, fold 1, 20 epochs, seeds 1 an
 - Attribution: drawing each step's anchors from one small area causes most of the loss (citywide gain 0.155 down to 0.094). The anchors-only first view costs little (0.167 down to 0.155).
 - Limits, stated by the checker: the curb score sits at or near its ceiling of 1.0 for every trained design, so it cannot separate designs. Two seeds give a rough noise estimate, and the anchors-only verdict rests on a margin of 0.0011 and on pairing gains by seed as declared (unpaired gains would pass it).
 - The rule as declared selects the original design. A third seed, or a change of rule, is Evangelos's decision.
+
+## 8. First screens of H2 and H1 (added December 22, 23:35 UTC)
+
+Screening rule: test plan change log, December 22, second row (register v27). Label-free; no held-out label read. Margin M = 0.0333 (Teacher seeds 1 and 2 at 20 epochs; Common seeds 1 and 6 differ by 0.0083). An independent agent recomputed every number.
+
+**H2 (job 578 against job 573).** The control is Common seed 1 distilled from Common seed 6, same code, design, fold, seed, weight and the same 468,457 distillation entities as the Distilled run.
+
+| Epochs | Distilled Recall@10 | Control Recall@10 | Difference | Distilled fidelity to Teacher | Control fidelity to Teacher |
+|---|---|---|---|---|---|
+| 20 | 0.371 | 0.363 | +0.009 | 0.321 | -0.056 |
+| 40 | 0.392 | 0.392 | +0.001 | 0.349 | -0.078 |
+| 80 | 0.409 | 0.428 | -0.020 | 0.314 | -0.077 |
+
+Verdict by the rule: unclear. The Distilled model copies the Teacher's vectors (fidelity about 0.32), but a control that copies another Common model gains just as much on this label-free score, and leads at 80 epochs. On this score, distillation helps as a training signal whatever the teacher knows. The score is not H2's held-out tasks, so this is not an H2 verdict.
+
+**H1 (job 579 against jobs 571 and 574).** The Teacher with curb regulations dropped from the function view, seeds 1 and 2, 20 epochs.
+
+| Score (seed mean) | Full Teacher | Without curb regulations | Full minus ablation |
+|---|---|---|---|
+| Curb form-to-function Recall@10 | 0.997 | 0.753 | +0.244 |
+| Citywide Recall@10 | 0.354 | 0.341 | +0.013 |
+| Local-pool Recall@10 | 0.320 | 0.317 | +0.003 |
+
+Verdict by the rule: supported. The checker judged the curb lead largely built in: the ablation never trained to match curb function features, and the curb score measures exactly that. The general scores show no difference beyond M. A fair H1 screen needs a score that the removal does not decide by construction, such as a held-out task, which the screen may not read.
