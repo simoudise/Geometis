@@ -82,7 +82,7 @@ These numbers say nothing about crash prediction or any other task; no label was
 1. Recompute the by-type gains and the six checks from the run.json files in ~/geometis-data/stage2-mac/ (read-only status jobs).
 2. Say whether check 1's wording admits the mean-only reading, and whether the 0.10 by-type threshold is reachable for types whose untrained Recall@10 is already high or near zero.
 3. Say whether check 2's rule is adequate when every model's best checkpoint is its last one.
-4. Recompute check 5 from the five Teacher runs, and say whether the original design's higher score at equal epochs could come from a cause other than the four approved speed-ups (for example, the different anchor sampling or the anchors-only side effect on weight decay).
+4. Recompute check 5 from the five Teacher runs, and say which of the speed-ups could cause the original design's higher score at equal epochs: anchors drawn from one small area (speed-up 3), or the anchors-only first view (speed-up 1) with its side effect on weight decay. Full-neighborhood inference (speed-up 2) does not enter Recall@10 during training, and Spot machines (speed-up 4) change no computation.
 
 ## 6. Decisions for Evangelos
 

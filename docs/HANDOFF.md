@@ -42,6 +42,15 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 22, 2026, 05:00 Pacific (BUILD chat; stage 2 pilot finished on the Mac mini; waiting on Evangelos)
+
+- Evangelos decided on Dec 21: run the stage 2 pilot on the Mac mini first, on the whole city (register v23). Jobs 571-575 ran it at no cost. Results and the six checks: docs/stage2-pilot-results-2026-12-22.md.
+- Checks 3, 4 and 6 GO. Check 1 STOP as written (by-type condition; mean gains pass). Check 5 STOP (original design 0.427 against accelerated 0.354 mean Recall@10 at 20 epochs; the original takes about 12 times longer per step). Check 2 picks 80 epochs, with every curve still rising. Spending stays stopped; nothing runs on Google Cloud.
+- Second code fault found and fixed: Pool.imap let finished batches pile up when training was slower than the workers; macOS killed the first original-design run for low swap (job 574). Commit 887fd95 bounds the queue at 2 x workers; test_prefetch_bound.py fails before and passes after. guard.py (progress watchdog, commit cf6360b) now also stops on 4 GB of swap growth.
+- Run outputs (Mac mini only): ~/geometis-data/stage2-mac/<run>/ with run.json, checkpoints, train.log; Teacher embeddings in teacher-f1-s1/; pairs in teacher-f1-s1.npz.
+- Waiting on Evangelos: check 1 reading, check 5 design choice, check 2 budget (and his Contra Costa stopping criteria, location unknown). The verification chat gets the prompt in the results document, section 5.
+- Still to build before any paid cloud run: the Dec 21 safeguards (capped smoke test, launcher watchdog, gate between paid jobs, dollar ceiling, independent review, written estimate).
+
 ## State on December 21, 2026, 16:30 Pacific (BUILD chat; pilot failure diagnosed; waiting on Evangelos)
 
 - Stage 2 pilot (jobs 566-568, Dec 18-19) produced nothing. Every run logged the step-0 Recall@10 and never logged step 1. Cause, reproduced in the cloud workspace (Linux): the main process runs multithreaded PyTorch arithmetic before it forks the batch workers, and a forked worker then hangs on its first multithreaded PyTorch call. test_prefetch.py missed it because it sets one thread in the main process. Fix: commit 42c81eb (one thread per worker); test_fork_safety.py fails before the fix and passes after; test_prefetch.py still passes (bit-identical models). Spot reclaims and the repeated restarts multiplied the waste: billing shows a little over $10 in total, about $6 of it from the pilot.
