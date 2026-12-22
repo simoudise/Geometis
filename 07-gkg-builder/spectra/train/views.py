@@ -65,10 +65,22 @@ def random_mask(G, rng, p):
     return {t: {g for g in G.group_slices[t] if rng.random() < p} for t in G.type_names if t in G.group_slices}
 
 
+CURB_REGULATION_TYPES = ("aux/curb_zone", "aux/curb_policy", "aux/curb_rule",
+                         "aux/dc_curb_zone", "aux/dc_curb_policy", "aux/dc_curb_rule")
+
+
+def drop_curb_regulations(roles):
+    """H1's second removal test (docs/spectra-novelty-and-design-2026-12-12.md, H1): the curb regulations (curb zones
+    with their policies and rules) leave the function view. Their groups get the role "dropped", which both views
+    of a form-versus-function pair hide. Two-view pairs are unchanged."""
+    return {t: ({g: "dropped" for g in gs} if t in CURB_REGULATION_TYPES else dict(gs)) for t, gs in roles.items()}
+
+
 def ff_masks(G, roles):
-    """Form-versus-function masks: view A hides function groups; view B hides form groups and the shape block."""
-    A = {t: {g for g, r in roles[t].items() if r == "function"} for t in roles}
-    B = {t: {g for g, r in roles[t].items() if r == "form"} | {"shape"} for t in roles}
+    """Form-versus-function masks: view A hides function groups; view B hides form groups and the shape block.
+    Groups with the role "dropped" are hidden in both views."""
+    A = {t: {g for g, r in roles[t].items() if r in ("function", "dropped")} for t in roles}
+    B = {t: {g for g, r in roles[t].items() if r in ("form", "dropped")} | {"shape"} for t in roles}
     return A, B
 
 

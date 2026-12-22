@@ -290,6 +290,7 @@ def main():
     ap.add_argument("--fold-sha", default="")                # required SHA-256 of the fold file when --fold >= 0
     ap.add_argument("--distill-seed", type=int, default=None)  # Teacher seed the pairs must come from (default: --seed)
     ap.add_argument("--embed-only", default="")              # final.pt of a finished run: embed and exit
+    ap.add_argument("--h1-drop-curb", action="store_true")    # H1 removal test: curb regulations leave the function view
     ap.add_argument("--workers", type=int, default=0)        # batch-building processes (prefetch); 0 = none
     a = ap.parse_args()
     DESIGN["tile_anchors"], DESIGN["anchors_only"] = DESIGNS[a.design]
@@ -300,7 +301,7 @@ def main():
             sys.exit(f"fold file SHA-256 {got} does not match --fold-sha {a.fold_sha!r}; stop (code review 2, defect 10)")
     # Everything that defines the run; a resume checkpoint must carry the same values (code review 2, defect 2).
     ident = {"graph": os.path.realpath(a.graph), "fold": a.fold, "fold_sha": sha(a.fold_file), "seed": a.seed,
-             "untyped": a.untyped, "lr": a.lr, "steps": a.steps, "epochs": a.epochs, "design": a.design, "valid_group": a.valid_group,
+             "untyped": a.untyped, "lr": a.lr, "steps": a.steps, "epochs": a.epochs, "design": a.design, "h1_drop_curb": a.h1_drop_curb, "valid_group": a.valid_group,
              "commit": os.environ.get("SPECTRA_COMMIT", ""),
              "distill_sha": sha(a.distill), "distill_weight": a.distill_weight if a.distill else None}
     CONFIG["lr"] = a.lr
@@ -309,7 +310,8 @@ def main():
     torch.manual_seed(a.seed)
     rng = np.random.default_rng(a.seed)
     G, keep, trees, pool, summ, cvg = setup(a)
-    roles = VW.roles_for(G)
+    roles = VW.roles_for(G)                  # evaluation (Recall@10) always uses the full roles
+    train_roles = VW.drop_curb_regulations(roles) if a.h1_drop_curb else roles
     names = getattr(G, "key_names_all", G.key_names)
     enc = FM.FastEncoder(G.in_dims, names, layers=CONFIG["layers"], hidden=CONFIG["hidden"], untyped=a.untyped).to(dev)
     kidx = enc.key_index(G.key_names)
@@ -380,7 +382,7 @@ def main():
         log = ck["log"]; start = ck["step"] + 1
         log.setdefault("resumed_at", []).append(ck["step"])
         log["seconds_before_resume"] = log.get("seconds_before_resume", 0) + ck.get("seconds", 0)
-    _W.update(G=G, trees=trees, tiles=tiles, roles=roles, kidx=kidx, dt=dt, untyped=a.untyped, seed=a.seed)
+    _W.update(G=G, trees=trees, tiles=tiles, roles=train_roles, kidx=kidx, dt=dt, untyped=a.untyped, seed=a.seed)
     for hb in batches(start, a.steps + 1, a.workers):
         step = hb[0]
         anchors, v1, v2, m1, m2, idx, valid, kind = device_batch(hb, dev, dt)
