@@ -9,8 +9,8 @@
 # - the device must be cuda; the code commit enters the run identity;
 # - package versions: the smoke test records pip freeze; later runs install exactly that list (code/requirements-cloud.txt);
 # - progress.txt (step, train.log lines, checkpoint seen, time) goes to the bucket every 2 minutes;
-# - the machine deletes itself at the end if its service account may, and otherwise powers off for the launcher to
-#   delete (spectra-runner has storage rights only, Dec 22).
+# - the machine deletes itself at the end (register v26: spectra-runner may delete spectra-* machines); if that
+#   fails it powers off and the launcher deletes it.
 md() { curl -s -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/$1"; }
 BUCKET=$(md attributes/bucket); COMMIT=$(md attributes/commit); RES=$(md attributes/results)
 TARGS=$(md attributes/train_args); RESUME=$(md attributes/resume); SMOKE=$(md attributes/smoke); MAXH=$(md attributes/max_hours)

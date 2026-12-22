@@ -8,4 +8,4 @@ set -u
 COMMIT=${1:?commit}
 exec bash "$(dirname "$0")/30-pilot-run.sh" smoke-$COMMIT $COMMIT \
   "--graph teacher --fold 1 --seed 1 --steps 300 --checkpoints 200 --recall-at 200 --ckpt-minutes 2 --workers 6 --device cuda --no-embed" \
-  --max-hours 1 --max-dollars 0.50 --on-demand --smoke
+  --max-hours 2 --max-dollars 1.50 --on-demand --smoke
