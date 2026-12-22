@@ -170,7 +170,10 @@ def batches(start, stop, workers):
             yield host_batch(s)
         return
     import multiprocessing as mp
-    with mp.get_context("fork").Pool(workers) as pool:
+    # Each worker uses one arithmetic thread. A forked worker that inherits the main process's OpenMP thread pool
+    # hangs on its first multithreaded PyTorch call; that hang stopped every stage 2 pilot run of December 18-19
+    # after step 0 (test_fork_safety.py reproduces it).
+    with mp.get_context("fork").Pool(workers, initializer=torch.set_num_threads, initargs=(1,)) as pool:
         yield from pool.imap(host_batch, range(start, stop), chunksize=1)
 
 
