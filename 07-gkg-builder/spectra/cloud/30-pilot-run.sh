@@ -12,7 +12,8 @@
 #  - deletes the machine on every exit path (trap), and treats only "was not found" as a deleted machine;
 #  - stops and deletes the machine when progress.txt shows no new step for 30 minutes, when no checkpoint appears
 #    within 40 minutes of creation, or when total machine-hours reach the dollar ceiling;
-#  - never restarts a run that wrote an exit code; restarts after a Spot preemption only if the run's step grew;
+#  - restarts only after the machine itself recorded a Spot preemption, and only if the run's step grew; never after
+#    an exit code, a time-limit deletion or an unexplained loss;
 #  - exits 0 only when DONE is in the bucket, so a chained job never starts after a failure.
 set -u; . "$(dirname "$0")/common.sh"; need_login
 NAME=${1:?name}; COMMIT=${2:?commit}; TARGS=${3:?train arguments}; shift 3
@@ -37,7 +38,7 @@ cleanup() {
   if [ -n "${ZONE_SET:-}" ]; then
     for i in 1 2 3; do gone; r=$?; [ $r = 0 ] && break
       echo "deleting $VM"; gcloud compute instances delete $VM --zone=$ZONE --quiet && break; sleep 30; done
-    gone; [ $? = 0 ] || echo "WARNING: $VM may still exist in $ZONE; check the console"
+    gone; if [ $? != 0 ]; then echo "WARNING: $VM may still exist in $ZONE; check the console"; rc=10; fi
   fi
   echo "machine-hours used: $(awk "BEGIN{printf \"%.2f\", $USED/3600}"), about \$$(awk "BEGIN{printf \"%.2f\", $USED/3600*$PRICE}")"
   exit $rc
@@ -46,6 +47,7 @@ USED=0; trap cleanup EXIT
 if [ -n "$AFTER" ]; then
   gcloud storage ls $BUCKET/results/pilot/$AFTER/DONE >/dev/null 2>&1 || { echo "gate: $AFTER has no DONE; stop"; exit 2; }
 fi
+gcloud storage ls $BUCKET >/dev/null 2>&1 || { echo "cannot read the bucket $BUCKET; stop"; exit 2; }
 OTHERS=$(gcloud compute instances list --filter="name~^spectra-" --format="value(name)" 2>&1) || { echo "cannot list machines: $OTHERS"; exit 2; }
 [ -z "$OTHERS" ] || { echo "another spectra machine exists ($OTHERS); stop"; exit 2; }
 if [ $RESUME = 0 ] && gcloud storage ls "$RES/**" >/dev/null 2>&1; then echo "results folder $RES is not empty; stop"; exit 2; fi
@@ -55,18 +57,23 @@ IMG=${IMAGE_FAMILY:-$(gcloud compute images list --project=deeplearning-platform
 echo "image family $IMG"
 ZONES=${ZONES:-$(gcloud compute machine-types list --filter="name=g2-standard-8" --format="value(zone)" \
         | grep -E "^us-central1-" | sort)}   # the L4 quota is 1 in us-central1 and 0 elsewhere (reviewer 2, finding 12)
-create() {  # $1 = hours for this machine
-  local z ERR; ERR=$(mktemp)
+create() {  # $1 = minutes for this machine; sets ZONE and ID
+  local z ERR OUT; ERR=$(mktemp); OUT=$(mktemp)
   for z in $ZONES; do
+    ZONE=$z; ZONE_SET=1        # cleanup must know the zone even if the create call dies half way
     if gcloud compute instances create $VM --project=$PROJECT --zone=$z \
       --machine-type=g2-standard-8 --accelerator=type=nvidia-l4,count=1 --maintenance-policy=TERMINATE \
       --provisioning-model=$MODEL --instance-termination-action=DELETE --max-run-duration=${1}m \
       --image-project=deeplearning-platform-release --image-family=$IMG --boot-disk-size=150GB \
       --service-account=$SA --scopes=cloud-platform --labels=purpose=spectra-pilot \
       --metadata="^@^install-nvidia-driver=True@bucket=$BUCKET@commit=$COMMIT@results=$RES@train_args=$TARGS@resume=$RESUME@smoke=$SMOKE@max_hours=$MAXH" \
-      --metadata-from-file=startup-script="$(dirname "$0")/vm-pilot-run.sh" >/dev/null 2>$ERR; then
-      ZONE=$z; ZONE_SET=1; echo "created $VM in $z ($MODEL, ${1} minutes)"; return 0; fi
-    if grep -qiE "RESOURCE_POOL_EXHAUSTED|does not have enough resources|stockout|ZONE_RESOURCE|unavailable|QUOTA" $ERR; then
+      --metadata-from-file=startup-script="$(dirname "$0")/vm-pilot-run.sh" --format="value(id)" >$OUT 2>$ERR; then
+      ID=$(tail -1 $OUT); echo "created $VM in $z ($MODEL, ${1} minutes, id $ID)"; return 0; fi
+    # A create that failed may still have made the machine (a timeout after Google accepted it): look, and delete.
+    gone; if [ $? != 0 ]; then echo "create reported failure but $VM exists in $z; deleting it"
+      gcloud compute instances delete $VM --zone=$z --quiet || { echo "cannot delete it; stop"; exit 1; }; fi
+    ZONE_SET=""
+    if grep -qiE "RESOURCE_POOL_EXHAUSTED|does not have enough resources|stockout|QUOTA" $ERR; then
       echo "no capacity or quota in $z: $(head -c 200 $ERR)"
     else
       echo "create failed for a reason other than capacity; stop:"; cat $ERR; exit 1
@@ -79,11 +86,11 @@ attempts=0; last_step=-1
 while :; do
   gcloud storage ls $RES/DONE >/dev/null 2>&1 && { echo "$NAME finished"; exit 0; }
   left=$(( CEIL_S - USED )); [ $left -gt 600 ] || { echo "dollar ceiling reached; stop"; exit 3; }
-  mins=$(( left / 60 )); [ $mins -gt $(( ${MAXH%.*} * 60 )) ] && mins=$(( ${MAXH%.*} * 60 ))
+  mins=$(( left / 60 )); maxm=$(awk "BEGIN{printf \"%d\", $MAXH*60}"); [ $mins -gt $maxm ] && mins=$maxm
   [ $mins -lt 10 ] && mins=10
   create $mins || { attempts=$((attempts+1)); [ $attempts -ge 3 ] && { echo "no capacity after 3 rounds; stop"; exit 4; }
                     echo "waiting 10 minutes for capacity"; sleep ${WAIT_S:-600}; continue; }
-  attempts=$((attempts+1)); t0=0; now=0; prog_t=0; seen_step=-1; unknown=0; last=$(date +%s)
+  attempts=$((attempts+1)); exit0=0; t0=0; now=0; prog_t=0; seen_step=-1; seen_lines=-1; ck_seen=0; unknown=0; last=$(date +%s)
   while :; do
     sleep $POLL
     # Elapsed seconds on this machine: the real clock, or a fixed step per poll in test_launcher.sh.
@@ -93,20 +100,33 @@ while :; do
     if [ $g = 2 ]; then unknown=$((unknown+1)); [ $unknown -ge 3 ] && { echo "cannot see the machine 3 times; stop"; exit 5; }; continue; fi
     unknown=0
     if gcloud storage ls $RES/DONE >/dev/null 2>&1; then echo "$NAME DONE"; exit 0; fi
-    ex=$(gcloud storage cat $RES/status.txt 2>/dev/null | grep -E "^exit " | tail -1)
-    if [ -n "$ex" ] && [ "$(echo $ex | awk '{print $2}')" != "0" ]; then echo "run failed: $ex; no restart"; exit 6; fi
+    ex=$(gcloud storage cat $RES/status.txt 2>/dev/null | grep -E "id=$ID( |$)" | tail -1)   # this machine's lines only
+    case "$ex" in
+      "exit 0 "*) exit0=$(( ${exit0:-0} + 1 )); [ $exit0 -ge 3 ] && { echo "run ended with exit 0 but no DONE; no restart"; exit 6; };;
+      exit*) echo "run failed: $ex; no restart"; exit 6;;
+    esac
     p=$(gcloud storage cat $RES/progress.txt 2>/dev/null)
-    st=$(echo "$p" | grep -oE 'step=[0-9]+' | cut -d= -f2); ck=$(echo "$p" | grep -oE 'ckpt=[0-9]+' | cut -d= -f2)
+    st=$(echo "$p" | grep -oE 'step=[0-9]+' | cut -d= -f2); ln=$(echo "$p" | grep -oE 'lines=[0-9]+' | cut -d= -f2)
+    [ "$(echo "$p" | grep -oE 'ckpt=[0-9]+' | cut -d= -f2)" = "1" ] && ck_seen=1
+    # Progress = a new step or new output lines (heartbeats of the embedding and of guard.py count).
     if [ -n "$st" ] && [ "$st" -gt "$seen_step" ]; then seen_step=$st; prog_t=$now; fi
-    [ $g = 0 ] && break                                       # machine gone: preemption or self-delete
+    if [ -n "$ln" ] && [ "$ln" -gt "$seen_lines" ]; then seen_lines=$ln; prog_t=$now; fi
+    [ $g = 0 ] && break                                       # machine gone
     if [ $(( now - prog_t )) -gt $STALL_S ]; then echo "no new step for $((STALL_S/60)) minutes; stop"; exit 7; fi
-    if [ $(( now - t0 )) -gt $CKPT_S ] && [ "${ck:-0}" = "0" ]; then echo "no checkpoint within $((CKPT_S/60)) minutes; stop"; exit 8; fi
+    if [ $(( now - t0 )) -gt $CKPT_S ] && [ $ck_seen = 0 ]; then echo "no checkpoint within $((CKPT_S/60)) minutes; stop"; exit 8; fi
     [ $USED -ge $CEIL_S ] && { echo "dollar ceiling reached; stop"; exit 3; }
   done
   ZONE_SET=""
   gcloud storage ls $RES/DONE >/dev/null 2>&1 && { echo "$NAME DONE"; exit 0; }
+  ex=$(gcloud storage cat $RES/status.txt 2>/dev/null | grep -E "id=$ID( |$)" | tail -1)
+  case "$ex" in
+    preempted*) ;;
+    exit*) echo "run ended without DONE: $ex; no restart"; exit 6;;
+    *) [ $now -ge $(( mins * 60 - 300 )) ] && { echo "machine reached its time limit; no restart"; exit 11; }
+       echo "machine gone with no preemption record; no restart"; exit 12;;
+  esac
   if [ "$seen_step" -le "$last_step" ]; then echo "machine gone with no new progress since the last attempt; no restart"; exit 9; fi
-  [ "${ck:-0}" = "0" ] && { echo "machine gone before any checkpoint; no restart"; exit 9; }
+  [ $ck_seen = 0 ] && { echo "machine gone before any checkpoint; no restart"; exit 9; }
   last_step=$seen_step; RESUME=1
   [ $attempts -ge 4 ] && { echo "4 machines used; stop"; exit 4; }
   echo "$VM disappeared (Spot preemption) at step $seen_step; restarting from the bucket's resume.pt"
