@@ -189,7 +189,9 @@ def batches(start, stop, workers):
         while nxt < stop and len(q) < ahead:
             q.append(pool.apply_async(host_batch, (nxt,))); nxt += 1
         while q:
-            r = q.popleft().get()
+            # A worker that dies (the out-of-memory killer, for example) would leave .get() waiting for ever (cost
+            # review, Dec 22, finding 1); after 15 minutes the run stops with an error instead.
+            r = q.popleft().get(timeout=900)
             if nxt < stop:
                 q.append(pool.apply_async(host_batch, (nxt,))); nxt += 1
             yield r
@@ -299,6 +301,7 @@ def main():
     # Everything that defines the run; a resume checkpoint must carry the same values (code review 2, defect 2).
     ident = {"graph": os.path.realpath(a.graph), "fold": a.fold, "fold_sha": sha(a.fold_file), "seed": a.seed,
              "untyped": a.untyped, "lr": a.lr, "steps": a.steps, "epochs": a.epochs, "design": a.design, "valid_group": a.valid_group,
+             "commit": os.environ.get("SPECTRA_COMMIT", ""),
              "distill_sha": sha(a.distill), "distill_weight": a.distill_weight if a.distill else None}
     CONFIG["lr"] = a.lr
     os.makedirs(a.out, exist_ok=True)
@@ -411,29 +414,38 @@ def main():
             rec = {"step": step, "epoch": tiles.epoch_of(step), "kind": kind, "loss": float(loss), "contrastive": float(loss_c),
                    "distill": float(ld), "gate_entropy": float((g1 + g2) / 2), "s": round(time.time() - t0, 1),
                    "rss_gb": rss_gb()}
+            if dev.type == "cuda":
+                rec["gpu_gb"] = round(torch.cuda.max_memory_allocated() / 2 ** 30, 2)   # smoke-test check 4
             log["steps"].append(rec); print(json.dumps(rec), flush=True)
-        if time.time() - last_ck > a.ckpt_minutes * 60 and step < a.steps:
-            torch.save({"step": step, "model": enc.state_dict(), "opt": opt.state_dict(), "rng": rng.bit_generator.state,
-                        "torch_rng": torch.get_rng_state(),
-                        "log": log, "ident": ident, "seconds": round(time.time() - t0, 1)}, resume + ".tmp")
-            os.replace(resume + ".tmp", resume)
-            last_ck = time.time()
         if step in recall_steps and val is not None:
             rec = recall10(G, enc, val, kidx, dev, dt, roles)
             if fid is not None:
                 rec["fidelity"] = fidelity(G, enc, fid[0], fid[1], kidx, dev, dt)
             log.setdefault("recall10", []).append({"step": step, **rec}); print(json.dumps({"step": step, "recall10": rec}), flush=True)
         if step in cps:
-            torch.save({"step": step, "model": enc.state_dict(), "opt": opt.state_dict(), "rng": rng.bit_generator.state},
-                       os.path.join(a.out, f"ckpt-{step}.pt"))
+            save_atomic({"step": step, "model": enc.state_dict(), "opt": opt.state_dict(), "rng": rng.bit_generator.state},
+                        os.path.join(a.out, f"ckpt-{step}.pt"))
+        # The resume file is written after this step's Recall@10 and checkpoint, so a stop between them cannot skip
+        # either for good (cost review, Dec 22, finding 9).
+        if time.time() - last_ck > a.ckpt_minutes * 60 and step < a.steps:
+            save_atomic({"step": step, "model": enc.state_dict(), "opt": opt.state_dict(), "rng": rng.bit_generator.state,
+                         "torch_rng": torch.get_rng_state(),
+                         "log": log, "ident": ident, "seconds": round(time.time() - t0, 1)}, resume)
+            last_ck = time.time()
     log["seconds"] = round(time.time() - t0, 1)
     log["ident"] = ident
-    torch.save({"step": a.steps, "model": enc.state_dict(), "ident": ident}, os.path.join(a.out, "final.pt"))
+    save_atomic({"step": a.steps, "model": enc.state_dict(), "ident": ident}, os.path.join(a.out, "final.pt"))
     json.dump(log, open(os.path.join(a.out, "run.json"), "w"), indent=1)   # written before the embedding (defect 7)
     if os.path.exists(resume):
         os.remove(resume)
     if not a.no_embed:
         embed_and_save(G, enc, keep, a.out, dev, dt)
+
+
+def save_atomic(obj, path):
+    """Write through a temporary file in the same folder, so an upload or a stop never sees a half-written file."""
+    torch.save(obj, path + ".part")
+    os.replace(path + ".part", path)
 
 
 def embed_and_save(G, enc, keep, out, dev, dt):

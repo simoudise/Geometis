@@ -1,0 +1,21 @@
+#!/bin/bash
+# Fake gcloud for test_launcher.sh: state lives in $FAKE; a scenario script $FAKE/tick.sh runs on every describe.
+F=$FAKE; a="$*"
+bpath() { echo "$F/bucket/${1#gs://}"; }
+case "$a" in
+  "auth list"*) echo tester@example.com;;
+  "config get-value project"*) echo geometis;;
+  "compute instances list"*) cat $F/others 2>/dev/null; true;;
+  "compute images list"*) echo "pytorch-test-ubuntu-2204-nvidia 2026-12-01";;
+  "compute machine-types list"*) echo us-central1-a;;
+  "compute instances create"*) n=$(( $(cat $F/creates 2>/dev/null || echo 0) + 1 )); echo $n > $F/creates
+     echo "$a" >> $F/create.log; [ -f $F/create_fail ] && { cat $F/create_fail >&2; exit 1; }; touch $F/vm;;
+  "compute instances describe"*) n=$(( $(cat $F/ticks 2>/dev/null || echo 0) + 1 )); echo $n > $F/ticks
+     [ -x $F/tick.sh ] && N=$n $F/tick.sh
+     [ -f $F/describe_err ] && { echo "ERROR: Reauthentication failed" >&2; exit 1; }
+     [ -f $F/vm ] && echo RUNNING || { echo "ERROR: (gcloud.compute.instances.describe) Could not fetch resource: The resource 'x' was not found" >&2; exit 1; };;
+  "compute instances delete"*) echo delete >> $F/deletes.log; [ -f $F/delete_fail ] && exit 1; rm -f $F/vm;;
+  "storage ls "*) p=${a#storage ls }; if [[ "$p" == *'/**' ]]; then d=$(bpath "${p%/\*\*}"); [ -n "$(ls -A $d 2>/dev/null)" ]; else [ -e "$(bpath $p)" ]; fi;;
+  "storage cat "*) cat "$(bpath ${a#storage cat })" 2>/dev/null;;
+  *) echo "fake gcloud: unhandled: $a" >&2; exit 1;;
+esac
