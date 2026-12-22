@@ -101,7 +101,12 @@ class Tiles:
         return self.tiles[np.random.default_rng([self.seed, e, 1]).permutation(len(self.tiles))[i]]
 
 
-DESIGN = {"original": False}
+# Two switches (design finalization plan, Dec 22, phase 0.3): where each step's anchors come from (one 2 km square,
+# register v18 change 3, or the whole training pool) and whether view 1 encodes only what the anchors need (change 1).
+DESIGN = {"tile_anchors": True, "anchors_only": True}
+DESIGNS = {"accelerated": (True, True), "original": (False, False),
+           "anchors-only": (False, True),   # change 1 alone: citywide anchors, anchors-only view 1
+           "tile-only": (True, False)}      # change 3 alone: anchors from one 2 km square, full view 1
 
 
 def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False, step=None):
@@ -109,7 +114,7 @@ def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False, step=N
     # Register v18: the accelerated design takes anchors from one 2 km square and encodes only what the anchors need
     # in view 1; design "original" (kept behind this switch for stage 2 check 5) draws anchors from the whole
     # training pool and encodes the full first view.
-    core = tiles.pool if DESIGN["original"] else tiles.for_step(step)
+    core = tiles.for_step(step) if DESIGN["tile_anchors"] else tiles.pool
     anchors = rng.choice(core, size=min(na, len(core)), replace=False)
     dm = SM.distance_matched(G, trees, anchors, CONFIG["dm_k"], CONFIG["dm_band_m"], rng, CONFIG["dup_cos"])
     negs = np.unique(dm[dm >= 0])
@@ -125,13 +130,13 @@ def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False, step=N
         # dropping at the same overall rate (code review 2, defect 8).
         pk, pe = 0.0, 1 - (1 - CONFIG["p_drop_rel"]) * (1 - CONFIG["p_drop_edge"])
     if rng.random() < CONFIG["p_two_view"]:
-        v1 = FM.make_view(HB, kidx, rng, pk, pe, dtype=dt, anchors_only=None if DESIGN["original"] else na)
+        v1 = FM.make_view(HB, kidx, rng, pk, pe, dtype=dt, anchors_only=na if DESIGN["anchors_only"] else None)
         v2 = FM.make_view(HB, kidx, rng, pk, pe, dtype=dt)
         m1 = VW.mask_vectors(G, VW.random_mask(G, rng, CONFIG["p_mask_group"]), dev, dt)
         m2 = VW.mask_vectors(G, VW.random_mask(G, rng, CONFIG["p_mask_group"]), dev, dt)
         kind = "two_view"
     else:
-        v1 = FM.make_view(HB, kidx, None, dtype=dt, anchors_only=None if DESIGN["original"] else na)
+        v1 = FM.make_view(HB, kidx, None, dtype=dt, anchors_only=na if DESIGN["anchors_only"] else None)
         v2 = FM.make_view(HB, kidx, None, dtype=dt)
         fa, fb = VW.ff_masks(G, roles)
         m1, m2 = VW.mask_vectors(G, fa, dev, dt), VW.mask_vectors(G, fb, dev, dt)
@@ -271,7 +276,7 @@ def main():
     # Stage 2 (register v15): budgets in epochs of Test 2's rule (one step per 2 km square per epoch). With
     # --epochs 20,40,80 the run trains 80 epochs and checkpoints and scores Recall@10 at 20, 40 and 80.
     ap.add_argument("--epochs", default="")
-    ap.add_argument("--design", default="accelerated", choices=["accelerated", "original"])
+    ap.add_argument("--design", default="accelerated", choices=sorted(DESIGNS))
     ap.add_argument("--checkpoints", default=""); ap.add_argument("--untyped", action="store_true")
     ap.add_argument("--distill"); ap.add_argument("--distill-weight", type=float, default=1.0)
     ap.add_argument("--lr", type=float, default=CONFIG["lr"]); ap.add_argument("--device", default="cpu")
@@ -285,7 +290,7 @@ def main():
     ap.add_argument("--embed-only", default="")              # final.pt of a finished run: embed and exit
     ap.add_argument("--workers", type=int, default=0)        # batch-building processes (prefetch); 0 = none
     a = ap.parse_args()
-    DESIGN["original"] = a.design == "original"
+    DESIGN["tile_anchors"], DESIGN["anchors_only"] = DESIGNS[a.design]
     sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest() if f else ""
     if a.fold >= 0:
         got = sha(a.fold_file)
@@ -393,7 +398,15 @@ def main():
             log["stopped"] = f"non-finite loss at step {step}"; log["seconds"] = round(time.time() - t0, 1)
             json.dump(log, open(os.path.join(a.out, "run.json"), "w"), indent=1)
             sys.exit(3)
-        opt.zero_grad(); loss.backward(); opt.step()
+        opt.zero_grad(); loss.backward()
+        # Register v25 (2): a parameter that the anchors-only view leaves without a gradient gets a zero gradient,
+        # so AdamW still applies weight decay and momentum to it, as in the original design.
+        # (test_design_switch.py turns this off to compare the switches with the code before Dec 22.)
+        if not os.environ.get("SPECTRA_TEST_NO_ZERO_GRAD"):
+            for p_ in enc.parameters():
+                if p_.requires_grad and p_.grad is None:
+                    p_.grad = torch.zeros_like(p_)
+        opt.step()
         if step % 50 == 0 or step == 1:
             rec = {"step": step, "epoch": tiles.epoch_of(step), "kind": kind, "loss": float(loss), "contrastive": float(loss_c),
                    "distill": float(ld), "gate_entropy": float((g1 + g2) / 2), "s": round(time.time() - t0, 1),
