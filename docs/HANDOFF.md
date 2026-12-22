@@ -42,6 +42,14 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 21, 2026, 16:30 Pacific (BUILD chat; pilot failure diagnosed; waiting on Evangelos)
+
+- Stage 2 pilot (jobs 566-568, Dec 18-19) produced nothing. Every run logged the step-0 Recall@10 and never logged step 1. Cause, reproduced in the cloud workspace (Linux): the main process runs multithreaded PyTorch arithmetic before it forks the batch workers, and a forked worker then hangs on its first multithreaded PyTorch call. test_prefetch.py missed it because it sets one thread in the main process. Fix: commit 42c81eb (one thread per worker); test_fork_safety.py fails before the fix and passes after; test_prefetch.py still passes (bit-identical models). Spot reclaims and the repeated restarts multiplied the waste: billing shows a little over $10 in total, about $6 of it from the pilot.
+- Job 569 (Mac mini, free): the Teacher fold-1 run with 6 workers passes step 1, reaches step 250 (epoch 4) in 6 minutes on the Mac mini processor (0.74 s per step after warm-up), uses about 6.2 GB in the main process, and saved its first checkpoint (550 MB). Memory was not the cause. Its memory monitor failed (psutil cannot read worker memory on macOS, and the error path skipped the time limit); status job s550 stopped the run.
+- Job 570 (Mac mini, free): geofence counts in work/spectra/geofence/geofence-counts-2026-12-22.json (counts only). Finding: the five folds of the fold file are spatially clustered, so no district holds all five (the northeast has folds 1, 2 and 4, four tracts of fold 0 and none of fold 3). A district pilot needs new folds inside the district, which changes the pre-registration recorded on Dec 18.
+- Evangelos asked for safeguards before any further paid run (Dec 21): free rehearsal, capped smoke test, launcher watchdog, gate between paid jobs, dollar ceiling, independent review, written estimate. None is built yet.
+- Waiting on Evangelos: where the pilot runs (Mac mini or a dedicated cloud machine), and whole city or a district.
+
 ## State on December 18, 2026, 12:30 Pacific (BUILD chat; Evangelos's answers; stage 2 pilot queued)
 
 - **Register v21:** Evangelos answered six of the seven open questions (anchors c; strictest role; city-wide list; stage 2 thresholds; match rerun; M2 without the five excluded inputs and the Bay Wheels rule; OSMGraphCLIP ordered queries). Open: which commute mode share the tract task scores (asked again).
