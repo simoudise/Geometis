@@ -4,7 +4,7 @@ Build chat. All six checks are evaluated below; the verification chat has not ye
 
 ## Summary
 
-Checks 3, 4 and 6 are GO. Check 1 is STOP as written (the by-type condition fails; the mean gains pass). Check 5 is STOP (the original design learned more per epoch than the accelerated design). Check 2 picks 80 epochs, the largest budget tested, with every model still improving. Under the approved rules, any STOP stops spending, so stage 3 does not start until Evangelos decides.
+Checks 3, 4 and 6 are GO. Check 1 is STOP as written (the by-type condition fails; the mean gains pass). Check 5 is STOP (the original design learned more per epoch than the accelerated design). Check 2 picks 80 epochs, the largest budget tested; every model's best checkpoint was its last one. Under the approved rules, any STOP stops spending, so stage 3 does not start until Evangelos decides.
 
 ## 1. What ran
 
@@ -16,7 +16,7 @@ Evangelos decided on December 21 to run the pilot on the Mac mini first, on the 
 | Common | 572 | common | 1 | 80 | 56 | finished |
 | Distilled (weight 1.0) | 573 | common, with 633,135 Teacher-to-Common pairs | 1 | 80 | 57 | finished |
 | Teacher, accelerated | 574 | teacher | 2 | 20 | 17 | finished |
-| Teacher, original design | 574, then 575 | teacher | 1 | 20 | 215 | 574 killed by macOS for low swap (fault fixed); 575 finished |
+| Teacher, original design | 574 (killed), rerun in 575 | teacher | 1 | 20 | 215 | the 574 attempt was killed by macOS for low swap (fault fixed); the 575 rerun finished |
 | Teacher, original design | 575 | teacher | 2 | 20 | 217 | finished |
 
 The 633,135 pairs are the Teacher's embedded source entities (2,268,335) that have a Common match under match.py.
@@ -59,7 +59,7 @@ Types that gain little or lose at 20 epochs: access points, intersection nodes, 
 
 **Check 1, training learns: STOP as written.** The rule asks that Recall@10 averaged over types at the 1x checkpoint exceed the untrained encoder's by at least 0.10, "in at least half of the types". The mean gains pass for all three models (0.120, 0.127, 0.175). The by-type condition fails for all three: 4 of 10 types in the Teacher and 3 of 8 in the Common and Distilled Models gain 0.10 or more. The rule's wording can also be read as asking only for the mean; this report does not choose a reading. Evangelos decides, after the verification chat's check. At 80 epochs the Teacher (6 of 10) and the Common Model (4 of 8) meet the by-type condition and the Distilled Model (3 of 8) does not.
 
-**Check 2, training budget: 80 epochs (5,920 steps).** Each model's best checkpoint is its last one, and no earlier checkpoint lies within 0.01 of it (the closest gaps are 0.072 for the Teacher, 0.022 for the Common Model and 0.016 for the Distilled Model). The rule therefore picks 80 epochs for all three. All three curves were still rising at 80 epochs, so the rule cannot show whether a larger budget would score higher; it can only pick among the checkpoints tested. Evangelos asked on December 21 whether the code has a stopping criterion; it does not, and his Contra Costa criteria are not yet in hand.
+**Check 2, training budget: 80 epochs (5,920 steps).** Each model's best checkpoint is its last one, and no earlier checkpoint lies within 0.01 of it (the closest gaps are 0.072 for the Teacher, 0.022 for the Common Model and 0.016 for the Distilled Model). The rule therefore picks 80 epochs for all three. Three checkpoints show only that the last one scored best; they do not show a steady rise (the Teacher was flat from 20 to 40 epochs, 0.370 to 0.371, then reached 0.444 at 80), and the Distilled Model's fidelity fell from 40 to 80 epochs. The rule can only pick among the checkpoints tested and cannot show whether a larger budget would score higher. Evangelos asked on December 21 whether the code has a stopping criterion; it does not, and his Contra Costa criteria are not yet in hand.
 
 **Check 3, distillation pulls: GO.** At the chosen budget the Distilled Model's fidelity is 0.314 and the Common Model's is -0.015, a difference of 0.33 against the threshold of 0.10. The Distilled Model's fidelity was highest at 40 epochs (0.349).
 
@@ -67,11 +67,13 @@ Types that gain little or lose at 20 epochs: access points, intersection nodes, 
 
 **Check 5, original versus accelerated: STOP.** At 20 epochs the accelerated design scored 0.370 (seed 1) and 0.337 (seed 2), a mean of 0.354. The original design scored 0.420 and 0.434, a mean of 0.427. The accelerated design is lower by 0.073, and the rule allows at most the original design's seed difference, 0.014. Under the rule, Evangelos decides which design stages 3 and 4 use. Facts that bear on that decision, measured on the Mac mini's processor:
 - The original design takes about 8.7 seconds per step and the accelerated design about 0.7, so 20 original epochs took 3.6 hours and 80 accelerated epochs took 1.2 hours (including the embeddings).
-- The accelerated Teacher at 80 epochs (0.444, seed 1) scored above both original runs at 20 epochs. That comparison is not the one the rule makes (the rule compares equal epochs), it rests on one accelerated seed at 80 epochs, and no original run went past 20 epochs.
+- The accelerated Teacher at 80 epochs (0.444, seed 1) scored about the same as the original runs at 20 epochs (0.420 and 0.434). The difference lies within the accelerated design's own seed spread (0.033), it is not the comparison the rule makes (the rule compares equal epochs), and no original run went past 20 epochs.
 - Position leakage was similar: R-squared 0.084 and 0.085 for the original design against 0.078 and 0.077 for the accelerated design at 20 epochs.
 - The ratio of step times on Google Cloud graphics processors is not measured.
 
-**Check 6, health and cost: GO, with two code faults found and fixed.** No run produced a non-finite loss. Peak memory stayed below the Mac mini's 24 GB for every finished run (the watchdog's figure of 17.4 GB adds the workers' shared pages more than once). The cost was zero. Two faults in the training code surfaced and are fixed: the batch workers hung after the fork on Linux (the December 18-19 cloud pilot; commit 42c81eb, test_fork_safety.py), and finished batches piled up without limit when the training loop was slow (job 574; commit 887fd95, test_prefetch_bound.py). Neither fix changes a trained model (test_prefetch.py).
+**Check 6, health and cost: GO, with two code faults found and fixed.** No run produced a non-finite loss. Peak memory stayed below the Mac mini's 24 GB for every finished run (the watchdog's figure of 17.4 GB adds the workers' shared pages more than once). The Mac mini runs cost nothing, so the cost condition does not bite on this machine. The earlier cloud attempt of December 18-19 (jobs 566-568) produced no result and was billed: Google Cloud billing shows a little over $10 in total for the project, of which about $6 came from that attempt, against the plan's estimate of about $4 for stages 1 and 2. Two faults in the training code surfaced and are fixed: the batch workers hung after the fork on Linux (the December 18-19 cloud pilot; commit 42c81eb, test_fork_safety.py), and finished batches piled up without limit when the training loop was slow (job 574; commit 887fd95, test_prefetch_bound.py). Neither fix changes a trained model (test_prefetch.py).
+
+Not yet reported, and required: the untrained Recall@10 by type (needed to judge check 1's by-type threshold for types near the floor or the ceiling), and the matched share per entity type for the distillation pairs (rule R-W). Both are computable from files on the Mac mini.
 
 ## 4. What this does not show
 
