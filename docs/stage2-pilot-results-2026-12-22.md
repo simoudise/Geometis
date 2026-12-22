@@ -1,0 +1,72 @@
+# Stage 2 pilot results (fold 1), December 22, 2026
+
+Build chat. DRAFT: check 5 waits on job 575 (two original-design runs). Checks 1-4 and 6 below are final unless the verification chat finds an error.
+
+## 1. What ran
+
+Evangelos decided on December 21 to run the pilot on the Mac mini first, on the whole city (register version 23). Every run used the fold file of December 7 (SHA-256 736a5b4d...), fold 1, the Mac mini's processor, six batch workers, and the approved accelerated design unless noted. Each run had checkpoints at 1x, 2x and 4x Test 2's budget (20, 40 and 80 epochs; 1,480, 2,960 and 5,920 steps). No crash label or other task label was read. Nothing ran on Google Cloud.
+
+| Run | Job | Graph | Seed | Epochs | Minutes | Result |
+|---|---|---|---|---|---|---|
+| Teacher | 571 | teacher | 1 | 80, with full-neighborhood embeddings | 73 | finished |
+| Common | 572 | common | 1 | 80 | 56 | finished |
+| Distilled (weight 1.0) | 573 | common, with 633,135 Teacher-to-Common pairs | 1 | 80 | 57 | finished |
+| Teacher, accelerated | 574 | teacher | 2 | 20 | 17 | finished |
+| Teacher, original design | 574, then 575 | teacher | 1 | 20 | | 574 killed by macOS for low swap; 575 running |
+| Teacher, original design | 575 | teacher | 2 | 20 | | waiting |
+
+The 633,135 pairs are the Teacher's embedded source entities (2,268,335) that have a Common match under match.py.
+
+## 2. Measurements
+
+Recall@10 is the label-free cross-view score on validation group 0 (mean over types). The position probe is the ridge R-squared of map position from the vectors. Fidelity is the mean cosine between a model's vectors and the Teacher's vectors for 5,000 matched validation entities.
+
+| Run | Untrained | 20 epochs | 40 epochs | 80 epochs |
+|---|---|---|---|---|
+| Teacher, Recall@10 | 0.250 | 0.370 | 0.371 | 0.444 |
+| Teacher, position R-squared | 0.247 | 0.078 | 0.067 | 0.059 |
+| Common, Recall@10 | 0.197 | 0.323 | 0.351 | 0.372 |
+| Common, position R-squared | 0.280 | 0.124 | 0.092 | 0.101 |
+| Common, fidelity (fidelity_post.py) | | -0.033 | -0.018 | -0.015 |
+| Distilled, Recall@10 | 0.197 | 0.371 | 0.392 | 0.409 |
+| Distilled, position R-squared | 0.280 | 0.107 | 0.092 | 0.104 |
+| Distilled, fidelity | 0.013 | 0.321 | 0.349 | 0.314 |
+| Teacher seed 2, Recall@10 | 0.269 | 0.337 | | |
+| Teacher seed 2, position R-squared | 0.265 | 0.077 | | |
+
+Gain in Recall@10 over the untrained encoder, by type (status job s553):
+
+| Run | Checkpoint | Types | Types with a gain of 0.10 or more | Mean gain |
+|---|---|---|---|---|
+| Teacher | 20 epochs | 10 | 4 | 0.120 |
+| Teacher | 80 epochs | 10 | 6 | 0.193 |
+| Common | 20 epochs | 8 | 3 | 0.127 |
+| Common | 80 epochs | 8 | 4 | 0.176 |
+| Distilled | 20 epochs | 8 | 3 | 0.175 |
+| Distilled | 80 epochs | 8 | 3 | 0.212 |
+
+Types that gain little or lose at 20 epochs: access points, intersection nodes, pedestrian nodes, curb zones and places in the Teacher; access points, city blocks, intersection nodes, pedestrian edges and pedestrian nodes in the Common and Distilled Models. Buildings, places and road segments gain the most in the Common graph; buildings, pedestrian edges, curb ramps and Digital Curb zones in the Teacher.
+
+## 3. The six approved checks (test plan change log, December 18)
+
+**Check 1, training learns: STOP as written.** The rule asks that Recall@10 averaged over types at the 1x checkpoint exceed the untrained encoder's by at least 0.10, "in at least half of the types". The mean gains pass for all three models (0.120, 0.127, 0.175). The by-type condition fails for all three: 4 of 10 types in the Teacher and 3 of 8 in the Common and Distilled Models gain 0.10 or more. The rule's wording can also be read as asking only for the mean; this report does not choose a reading. Evangelos decides, after the verification chat's check. At 80 epochs the Teacher (6 of 10) and the Common Model (4 of 8) meet the by-type condition and the Distilled Model (3 of 8) does not.
+
+**Check 2, training budget: 80 epochs (5,920 steps).** Each model's best checkpoint is its last one, and no earlier checkpoint lies within 0.01 of it (the closest gaps are 0.072 for the Teacher, 0.022 for the Common Model and 0.016 for the Distilled Model). The rule therefore picks 80 epochs for all three. All three curves were still rising at 80 epochs, so the rule cannot show whether a larger budget would score higher; it can only pick among the checkpoints tested. Evangelos asked on December 21 whether the code has a stopping criterion; it does not, and his Contra Costa criteria are not yet in hand.
+
+**Check 3, distillation pulls: GO.** At the chosen budget the Distilled Model's fidelity is 0.314 and the Common Model's is -0.015, a difference of 0.33 against the threshold of 0.10. The Distilled Model's fidelity was highest at 40 epochs (0.349).
+
+**Check 4, position leakage: GO.** Every trained checkpoint's position R-squared is below its untrained encoder's (Teacher 0.247 to 0.059; Common 0.280 to 0.101; Distilled 0.280 to 0.104).
+
+**Check 5, original versus accelerated: waiting on job 575.** The accelerated design scored 0.370 (seed 1, from job 571's 20-epoch checkpoint) and 0.337 (seed 2). The original design's seeds 1 and 2 are running. The original design takes about 8.7 seconds per step on the Mac mini (the accelerated design about 0.7), so each original run needs about 3.6 hours.
+
+**Check 6, health and cost: GO, with two code faults found and fixed.** No run produced a non-finite loss. Peak memory stayed below the Mac mini's 24 GB for every finished run (the watchdog's figure of 17.4 GB adds the workers' shared pages more than once). The cost was zero. Two faults in the training code surfaced and are fixed: the batch workers hung after the fork on Linux (the December 18-19 cloud pilot; commit 42c81eb, test_fork_safety.py), and finished batches piled up without limit when the training loop was slow (job 574; commit 887fd95, test_prefetch_bound.py). Neither fix changes a trained model (test_prefetch.py).
+
+## 4. What this does not show
+
+These numbers say nothing about crash prediction or any other task; no label was read. The Distilled Model's higher Recall@10 than the Common Model's (0.409 against 0.372 at 80 epochs) is a label-free score on validation group 0 of one fold and one seed; H2 is decided only by the rules' held-out tests in stage 4. The runs used the Mac mini's processor; later stages on Google Cloud graphics processors will give numerically different results for the same settings.
+
+## 5. For the verification chat
+
+1. Recompute the by-type gains and the six checks from the run.json files in ~/geometis-data/stage2-mac/ (read-only status jobs).
+2. Say whether check 1's wording admits the mean-only reading, and whether the 0.10 by-type threshold is reachable for types whose untrained Recall@10 is already high or near zero.
+3. Say whether check 2's rule is adequate when every model's best checkpoint is its last one.
