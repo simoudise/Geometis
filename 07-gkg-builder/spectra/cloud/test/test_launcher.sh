@@ -3,20 +3,27 @@
 # expected exit code and the expected machine deletions.
 HERE=$(cd "$(dirname "$0")" && pwd); L=$HERE/../30-pilot-run.sh
 pass=0; fail=0
+# Portable: SH picks the shell under test (SH=/bin/bash on macOS gives bash 3.2); tmo uses GNU timeout or perl.
+SH=${SH:-bash}
+tmo() { local t=$1; shift; if command -v timeout >/dev/null; then timeout $t "$@"; else perl -e 'alarm shift; exec @ARGV' $t "$@"; fi; }
+IDX=0
+want_run() { IDX=$((IDX+1)); [ -z "${ONLY:-}" ] && return 0; case " $ONLY " in *" $IDX "*) return 0;; esac; return 1; }
 run() {  # name expected_rc expected_creates "extra options" ; scenario files set up by the caller in $FAKE
+  want_run || return 0
   local name=$1 want=$2 wantc=$3; shift 3
   mkdir -p $FAKE/bin; cp $HERE/fake-gcloud $FAKE/bin/gcloud
   PATH=$FAKE/bin:$PATH WAIT_S=0 POLL=0 TEST_STEP=120 STALL_S=${STALL_S:-1800} CKPT_S=${CKPT_S:-2400} \
-    timeout 60 bash $L t1 abc123 "--fold 1 --seed 1 --steps 300 --device cuda" --max-hours 2 --max-dollars ${DOLLARS:-5} "$@" > $FAKE/out.txt 2>&1
+    tmo 60 $SH $L t1 abc123 "--fold 1 --seed 1 --steps 300 --device cuda" --max-hours 2 --max-dollars ${DOLLARS:-5} "$@" > $FAKE/out.txt 2>&1
   rc=$?; c=$(cat $FAKE/creates 2>/dev/null || echo 0); vm=$([ -f $FAKE/vm ] && echo left || echo none)
   if [ $rc = $want ] && [ $c = $wantc ] && [ $vm = none ]; then pass=$((pass+1)); echo "PASS $name (rc $rc, machines $c)"
   else fail=$((fail+1)); echo "FAIL $name: rc $rc (want $want), machines $c (want $wantc), machine $vm"; tail -5 $FAKE/out.txt; fi
 }
 run_keep() {
+  want_run || return 0
   local name=$1 want=$2 wantc=$3; shift 3
   mkdir -p $FAKE/bin; cp $HERE/fake-gcloud $FAKE/bin/gcloud
   PATH=$FAKE/bin:$PATH WAIT_S=0 POLL=0 TEST_STEP=120 STALL_S=${STALL_S:-1800} CKPT_S=${CKPT_S:-2400} \
-    timeout 120 bash $L t1 abc123 "--fold 1 --seed 1 --steps 300 --device cuda" --max-hours 2 --max-dollars ${DOLLARS:-5} "$@" > $FAKE/out.txt 2>&1
+    tmo 120 $SH $L t1 abc123 "--fold 1 --seed 1 --steps 300 --device cuda" --max-hours 2 --max-dollars ${DOLLARS:-5} "$@" > $FAKE/out.txt 2>&1
   rc=$?
   if [ $rc = $want ] && grep -q "may still exist" $FAKE/out.txt; then pass=$((pass+1)); echo "PASS $name (rc $rc)"
   else fail=$((fail+1)); echo "FAIL $name: rc $rc (want $want)"; tail -5 $FAKE/out.txt; fi
@@ -82,7 +89,7 @@ echo "step=$((c*1000+N*50)) ckpt=1 t=0" > $R/progress.txt
 if [ $c = 1 ]; then [ $N -ge 3 ] && { echo "preempted id=1001 x" >> $R/status.txt; rm -f $FAKE/vm; }; else [ $N -ge 7 ] && { echo done > $R/DONE; rm -f $FAKE/vm; }; fi
 T
 run "preemption with progress: restart resumes and finishes" 0 2
-grep -c "resume=1" $FAKE/create.log | grep -q '^1$' && { pass=$((pass+1)); echo "PASS second machine asked to resume"; } || { fail=$((fail+1)); echo "FAIL resume flag"; }
+[ -f $FAKE/create.log ] && { grep -c "resume=1" $FAKE/create.log | grep -q '^1$' && { pass=$((pass+1)); echo "PASS second machine asked to resume"; } || { fail=$((fail+1)); echo "FAIL resume flag"; }; }
 new; tick <<'T'
 #!/bin/bash
 R=$FAKE/bucket/spectra-geometis-sf/results/pilot/t1; mkdir -p $R; echo "step=$((N*50)) lines=$N ckpt=1 t=0" > $R/progress.txt
@@ -122,9 +129,9 @@ run "create fails but the machine exists: it is deleted, then stop" 1 1
 new; echo spectra-other > $FAKE/others; run "another spectra machine exists" 2 0
 new; mkdir -p $R; echo x > $R/vm.log; run "results folder not empty" 2 0
 new; run "gate: previous run has no DONE" 2 0 --after t0
-new; mkdir -p $FAKE/bin; cp $HERE/fake-gcloud $FAKE/bin/gcloud
-PATH=$FAKE/bin:$PATH timeout 30 bash $L t1 abc123 "--fold 1 --steps 300" --max-hours 2 --max-dollars 5 > $FAKE/out.txt 2>&1
-[ $? = 2 ] && { pass=$((pass+1)); echo "PASS missing --device cuda is refused"; } || { fail=$((fail+1)); echo "FAIL missing --device cuda"; }
+new; if want_run; then mkdir -p $FAKE/bin; cp $HERE/fake-gcloud $FAKE/bin/gcloud
+PATH=$FAKE/bin:$PATH tmo 30 $SH $L t1 abc123 "--fold 1 --steps 300" --max-hours 2 --max-dollars 5 > $FAKE/out.txt 2>&1
+[ $? = 2 ] && { pass=$((pass+1)); echo "PASS missing --device cuda is refused"; } || { fail=$((fail+1)); echo "FAIL missing --device cuda"; }; fi
 new; echo "ERROR: Quota 'GPUS_ALL_REGIONS' exceeded. Limit: 1.0 globally." > $FAKE/create_fail
 run "quota error in every zone: three rounds, then stop" 4 3
 echo "passed $pass, failed $fail"; [ $fail = 0 ] && echo PASS || echo FAIL

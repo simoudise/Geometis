@@ -34,13 +34,16 @@ gone() {  # 0 = the machine does not exist; 1 = it exists; 2 = the answer is unk
   echo "describe failed: $out" >&2; return 2
 }
 cleanup() {
-  local rc=$?
+  local rc=$?                       # first: any command before this line would overwrite the exit code
+  trap - EXIT                       # run once (job 577a printed the summary four times under macOS bash 3.2)
   if [ -n "${ZONE_SET:-}" ]; then
     for i in 1 2 3; do gone; r=$?; [ $r = 0 ] && break
       echo "deleting $VM"; gcloud compute instances delete $VM --zone=$ZONE --quiet && break; sleep 30; done
     gone; if [ $? != 0 ]; then echo "WARNING: $VM may still exist in $ZONE; check the console"; rc=10; fi
   fi
-  echo "machine-hours used: $(awk "BEGIN{printf \"%.2f\", $USED/3600}"), about \$$(awk "BEGIN{printf \"%.2f\", $USED/3600*$PRICE}")"
+  # awk -v with single quotes: macOS bash 3.2 mangles escaped quotes inside $( ) inside double quotes (job 577a)
+  hrs=$(awk -v u="$USED" 'BEGIN{printf "%.2f", u/3600}'); usd=$(awk -v u="$USED" -v p="$PRICE" 'BEGIN{printf "%.2f", u/3600*p}')
+  echo "machine-hours used: $hrs, about \$$usd"
   exit $rc
 }
 USED=0; trap cleanup EXIT
@@ -48,7 +51,8 @@ if [ -n "$AFTER" ]; then
   gcloud storage ls $BUCKET/results/pilot/$AFTER/DONE >/dev/null 2>&1 || { echo "gate: $AFTER has no DONE; stop"; exit 2; }
 fi
 gcloud storage ls $BUCKET >/dev/null 2>&1 || { echo "cannot read the bucket $BUCKET; stop"; exit 2; }
-OTHERS=$(gcloud compute instances list --filter="name~^spectra-" --format="value(name)" 2>&1) || { echo "cannot list machines: $OTHERS"; exit 2; }
+# stderr kept apart: gcloud warns on stderr when the project has no machines at all (job 577a)
+LERR=$(mktemp); OTHERS=$(gcloud compute instances list --filter="name~^spectra-" --format="value(name)" 2>$LERR) || { echo "cannot list machines: $(cat $LERR)"; exit 2; }
 [ -z "$OTHERS" ] || { echo "another spectra machine exists ($OTHERS); stop"; exit 2; }
 if [ $RESUME = 0 ] && gcloud storage ls "$RES/**" >/dev/null 2>&1; then echo "results folder $RES is not empty; stop"; exit 2; fi
 IMG=${IMAGE_FAMILY:-$(gcloud compute images list --project=deeplearning-platform-release --no-standard-images \
@@ -81,12 +85,12 @@ create() {  # $1 = minutes for this machine; sets ZONE and ID
   done
   return 1
 }
-CEIL_S=$(awk "BEGIN{printf \"%d\", $MAXD/$PRICE*3600}")
+CEIL_S=$(awk -v d="$MAXD" -v p="$PRICE" 'BEGIN{printf "%d", d/p*3600}')
 attempts=0; last_step=-1
 while :; do
   gcloud storage ls $RES/DONE >/dev/null 2>&1 && { echo "$NAME finished"; exit 0; }
   left=$(( CEIL_S - USED )); [ $left -gt 600 ] || { echo "dollar ceiling reached; stop"; exit 3; }
-  mins=$(( left / 60 )); maxm=$(awk "BEGIN{printf \"%d\", $MAXH*60}"); [ $mins -gt $maxm ] && mins=$maxm
+  mins=$(( left / 60 )); maxm=$(awk -v h="$MAXH" 'BEGIN{printf "%d", h*60}'); [ $mins -gt $maxm ] && mins=$maxm
   [ $mins -lt 10 ] && mins=10
   create $mins || { attempts=$((attempts+1)); [ $attempts -ge 3 ] && { echo "no capacity after 3 rounds; stop"; exit 4; }
                     echo "waiting 10 minutes for capacity"; sleep ${WAIT_S:-600}; continue; }

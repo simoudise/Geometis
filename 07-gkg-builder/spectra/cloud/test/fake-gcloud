@@ -5,7 +5,7 @@ bpath() { echo "$F/bucket/${1#gs://}"; }
 case "$a" in
   "auth list"*) echo tester@example.com;;
   "config get-value project"*) echo geometis;;
-  "compute instances list"*) cat $F/others 2>/dev/null; true;;
+  "compute instances list"*) if [ -s $F/others ]; then cat $F/others; else echo "WARNING: The following filter keys were not present in any resource : name" >&2; fi; true;;
   "compute images list"*) echo "pytorch-test-ubuntu-2204-nvidia 2026-12-01";;
   "compute machine-types list"*) echo us-central1-a;;
   "compute instances create"*) n=$(( $(cat $F/creates 2>/dev/null || echo 0) + 1 )); echo $n > $F/creates
