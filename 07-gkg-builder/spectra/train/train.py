@@ -173,8 +173,21 @@ def batches(start, stop, workers):
     # Each worker uses one arithmetic thread. A forked worker that inherits the main process's OpenMP thread pool
     # hangs on its first multithreaded PyTorch call; that hang stopped every stage 2 pilot run of December 18-19
     # after step 0 (test_fork_safety.py reproduces it).
+    # At most 2 x workers batches wait at any time. Pool.imap queues every step at once and keeps every finished
+    # batch until the training loop takes it, so when the loop is slower than the workers (the original design,
+    # 50 s per step on the Mac mini) finished batches pile up without limit; that pile-up made macOS kill the
+    # December 22 original-design run for low swap (job 574). test_prefetch_bound.py checks the limit.
+    ahead = 2 * workers
     with mp.get_context("fork").Pool(workers, initializer=torch.set_num_threads, initargs=(1,)) as pool:
-        yield from pool.imap(host_batch, range(start, stop), chunksize=1)
+        from collections import deque
+        q, nxt = deque(), start
+        while nxt < stop and len(q) < ahead:
+            q.append(pool.apply_async(host_batch, (nxt,))); nxt += 1
+        while q:
+            r = q.popleft().get()
+            if nxt < stop:
+                q.append(pool.apply_async(host_batch, (nxt,))); nxt += 1
+            yield r
 
 
 RECALL_POOL = 1000
