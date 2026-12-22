@@ -1,6 +1,6 @@
 # SPECTRA design finalization on the Mac mini: revised plan (December 22, 2026)
 
-Build chat. Status: PROPOSED; nothing in it runs until Evangelos approves.
+Build chat. Status: APPROVED by Evangelos on December 22 ("1. approved, 2. change it, 3. yes, 4. yes"; register version 25). Section 3's decisions 2-4 are settled as recommended; the specifications of the secondary scores and the design criteria are in the test plan's change log (Dec 22 row).
 
 Evangelos's rule (register version 24): finalize the design by experiments on the Mac mini before any move to Google Cloud, so that (1) the setup is sound to test the hypothesis, (2) the code has no leaks that could create expensive problems on Google Cloud, and (3) the experiments run efficiently without compromising (1).
 
