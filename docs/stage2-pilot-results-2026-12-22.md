@@ -1,6 +1,10 @@
 # Stage 2 pilot results (fold 1), December 22, 2026
 
-Build chat. DRAFT: check 5 waits on job 575 (two original-design runs). Checks 1-4 and 6 below are final unless the verification chat finds an error.
+Build chat. All six checks are evaluated below; the verification chat has not yet checked them.
+
+## Summary
+
+Checks 3, 4 and 6 are GO. Check 1 is STOP as written (the by-type condition fails; the mean gains pass). Check 5 is STOP (the original design learned more per epoch than the accelerated design). Check 2 picks 80 epochs, the largest budget tested, with every model still improving. Under the approved rules, any STOP stops spending, so stage 3 does not start until Evangelos decides.
 
 ## 1. What ran
 
@@ -12,8 +16,8 @@ Evangelos decided on December 21 to run the pilot on the Mac mini first, on the 
 | Common | 572 | common | 1 | 80 | 56 | finished |
 | Distilled (weight 1.0) | 573 | common, with 633,135 Teacher-to-Common pairs | 1 | 80 | 57 | finished |
 | Teacher, accelerated | 574 | teacher | 2 | 20 | 17 | finished |
-| Teacher, original design | 574, then 575 | teacher | 1 | 20 | | 574 killed by macOS for low swap; 575 running |
-| Teacher, original design | 575 | teacher | 2 | 20 | | waiting |
+| Teacher, original design | 574, then 575 | teacher | 1 | 20 | 215 | 574 killed by macOS for low swap (fault fixed); 575 finished |
+| Teacher, original design | 575 | teacher | 2 | 20 | 217 | finished |
 
 The 633,135 pairs are the Teacher's embedded source entities (2,268,335) that have a Common match under match.py.
 
@@ -33,6 +37,10 @@ Recall@10 is the label-free cross-view score on validation group 0 (mean over ty
 | Distilled, fidelity | 0.013 | 0.321 | 0.349 | 0.314 |
 | Teacher seed 2, Recall@10 | 0.269 | 0.337 | | |
 | Teacher seed 2, position R-squared | 0.265 | 0.077 | | |
+| Teacher original design seed 1, Recall@10 | 0.250 | 0.420 | | |
+| Teacher original design seed 1, position R-squared | 0.247 | 0.084 | | |
+| Teacher original design seed 2, Recall@10 | 0.269 | 0.434 | | |
+| Teacher original design seed 2, position R-squared | 0.265 | 0.085 | | |
 
 Gain in Recall@10 over the untrained encoder, by type (status job s553):
 
@@ -57,7 +65,11 @@ Types that gain little or lose at 20 epochs: access points, intersection nodes, 
 
 **Check 4, position leakage: GO.** Every trained checkpoint's position R-squared is below its untrained encoder's (Teacher 0.247 to 0.059; Common 0.280 to 0.101; Distilled 0.280 to 0.104).
 
-**Check 5, original versus accelerated: waiting on job 575.** The accelerated design scored 0.370 (seed 1, from job 571's 20-epoch checkpoint) and 0.337 (seed 2). The original design's seeds 1 and 2 are running. The original design takes about 8.7 seconds per step on the Mac mini (the accelerated design about 0.7), so each original run needs about 3.6 hours.
+**Check 5, original versus accelerated: STOP.** At 20 epochs the accelerated design scored 0.370 (seed 1) and 0.337 (seed 2), a mean of 0.354. The original design scored 0.420 and 0.434, a mean of 0.427. The accelerated design is lower by 0.073, and the rule allows at most the original design's seed difference, 0.014. Under the rule, Evangelos decides which design stages 3 and 4 use. Facts that bear on that decision, measured on the Mac mini's processor:
+- The original design takes about 8.7 seconds per step and the accelerated design about 0.7, so 20 original epochs took 3.6 hours and 80 accelerated epochs took 1.2 hours (including the embeddings).
+- The accelerated Teacher at 80 epochs (0.444, seed 1) scored above both original runs at 20 epochs. That comparison is not the one the rule makes (the rule compares equal epochs), it rests on one accelerated seed at 80 epochs, and no original run went past 20 epochs.
+- Position leakage was similar: R-squared 0.084 and 0.085 for the original design against 0.078 and 0.077 for the accelerated design at 20 epochs.
+- The ratio of step times on Google Cloud graphics processors is not measured.
 
 **Check 6, health and cost: GO, with two code faults found and fixed.** No run produced a non-finite loss. Peak memory stayed below the Mac mini's 24 GB for every finished run (the watchdog's figure of 17.4 GB adds the workers' shared pages more than once). The cost was zero. Two faults in the training code surfaced and are fixed: the batch workers hung after the fork on Linux (the December 18-19 cloud pilot; commit 42c81eb, test_fork_safety.py), and finished batches piled up without limit when the training loop was slow (job 574; commit 887fd95, test_prefetch_bound.py). Neither fix changes a trained model (test_prefetch.py).
 
@@ -70,3 +82,10 @@ These numbers say nothing about crash prediction or any other task; no label was
 1. Recompute the by-type gains and the six checks from the run.json files in ~/geometis-data/stage2-mac/ (read-only status jobs).
 2. Say whether check 1's wording admits the mean-only reading, and whether the 0.10 by-type threshold is reachable for types whose untrained Recall@10 is already high or near zero.
 3. Say whether check 2's rule is adequate when every model's best checkpoint is its last one.
+4. Recompute check 5 from the five Teacher runs, and say whether the original design's higher score at equal epochs could come from a cause other than the four approved speed-ups (for example, the different anchor sampling or the anchors-only side effect on weight decay).
+
+## 6. Decisions for Evangelos
+
+1. Check 1: whether the rule reads "mean gain of at least 0.10 and a gain of at least 0.10 in half of the types" (STOP) or "mean gain of at least 0.10" (GO).
+2. Check 5: which design stages 3 and 4 use, the original (better per epoch, about 12 times slower per step on the Mac mini) or the accelerated, and whether any further measurement should come first.
+3. Check 2: whether stage 3 keeps the 80-epoch budget although every curve was still rising, or whether a stopping criterion (his Contra Costa criteria, once in hand) sets the budget instead.
