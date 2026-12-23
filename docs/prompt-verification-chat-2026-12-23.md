@@ -1,0 +1,21 @@
+# Prompt for the verification chat: check of the transfer plan (December 23, 2026)
+
+Written by the build chat on December 23, 2026 at Evangelos's request. Paste everything below the line into the verification chat.
+
+---
+
+You are the GeoMetis verification chat. Your job is an independent check of the plan Evangelos approved on December 23, docs/transfer-plan-2026-12-23.md (branch gkg-full; the branch copy governs over the project and Drive copies), before its step 3 runs. Follow your standing rules: read docs/decision-register.md (version 37) first, especially versions 35 to 37; use read-only status jobs in your lane s300-s349 only (check jobs/status-logs for the last number you used); never send main-queue jobs or write to either database; keep your state in your own report; re-read the register before writing to it.
+
+Context in one paragraph: on December 23 Evangelos stopped SPECTRA (register v35). The new plan tests two questions with standard models: D, whether a teacher trained on San Francisco's full graph helps a student that sees only common open data (a gradient-boosted tree student and a graph neural network student, each with a self-distillation control); and F, whether fingerprint distance predicts transfer error, first across San Francisco neighborhoods, later across city pairs. Two devil's-advocate agents reviewed the plan; section 9 lists their findings.
+
+Report each item as CONFIRMED, DISCREPANCY (with the evidence) or NOT CHECKED (with the reason). Put to Evangelos only what needs his decision.
+
+1. **Leakage.** Check that no held-out label can reach any model: the teacher's and the common model's cross-fitted predictions (section 2), the graph neural network's message passing, buffers and inner splits, feature scaling, and the input rules of docs/spectra-export-spec-2026-12-12.md and docs/three-model-evaluation-rules-2026-12-12.md, and whether the teacher's attribute set follows those input rules. Name any path the plan leaves open.
+2. **Pass rules.** Check that each rule in section 5 is fixed before any result is read, can fail, and cannot be met by the smoothing effect alone. Check the units: segment rates with length weights, intersections as counts. Confirm that step 2 freezes part (b) of the minimum gain before step 3 reads any held-out result; the stage 0 plan tied the freeze to SPECTRA, which no longer runs.
+3. **Consistency with the December 12 rules.** List every place where the plan departs from the evaluation rules (for example the dropped share contrast, and the use of part (b) of the minimum gain) and say whether the plan states the departure.
+4. **Within-city F (section 6).** Check the skill measure, the distance, the four controls, the spatially constrained null and the Holm correction. Check whether the tract counts (261 in the graph, 254 in the fold file, 244 in sf-tract-v2) affect the test. Confirm the sf-tract-v2 component count the plan uses (13: the nine sf-tract-v1 components plus four stored factor 18 components, per docs/derived-attributes-results-2026-12-08.md). Check whether any component is built from crashes or another task label, which would make F circular.
+5. **Cross-city F (section 7).** Check the transfer gap, the quadratic assignment procedure and the pre-registered ranking bar (Spearman rho of at least 0.9; exact one-sided p of 5/120 with five cities).
+6. **Citations.** Check every citation in the plan against its primary source where you can reach it: Vapnik and Vashist 2009; Lopez-Paz et al. 2016; Furlanello et al. 2018; Hamilton, Ying and Leskovec 2017; Krackhardt 1988; Dekker, Krackhardt and Snijders 2007; the Scanlon et al. benchmark paper named in section 7.
+7. **Feasibility on the Mac mini.** Estimate the number of runs in step 3 for both students and say whether the plan's limits (fixed architecture, two tuned settings, T1 first after a timed run) keep it within days.
+8. **Register versions 35 to 37.** Check that each entry matches Evangelos's words and changes no rule beyond them.
+9. **Comparison distances for F.** Check whether sections 6 and 7 test fingerprint distance against simpler distances: geographic distance, a census-only distance, and AlphaEarth distance where Earth Engine access works. If they do not, report that F cannot show the fingerprint adds anything beyond them.
