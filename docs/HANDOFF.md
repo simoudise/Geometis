@@ -42,6 +42,13 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 23, 2026, 14:50 Pacific (BUILD chat; T1 margins frozen; answers v40 recorded)
+
+- **Register v40** (Evangelos, Dec 23): F on T3 drops the three T3-derived fingerprint parts; D restores the student's own gain (G_D >= MG), "no other task worse" and the crash-proxy report; margins are recorded with a hash before step 3; tract floors (B0 deviance >= 1.0, >= 10 units) and GNN-common in the Holm family. Plan text: docs/transfer-plan-2026-12-23.md sections 10 (verification fixes) and 11 (his decisions).
+- **Novelty check** (docs/novelty-check-transfer-2026-12-23.md, reviewed by a devil's-advocate agent): changes 1-7 and a many-city test of F wait on Evangelos.
+- **Stage 0 T1 margins frozen** (docs/stage0-t1-frozen-margins-2026-12-23.md; freeze_t1.py commit 73c9a81; status job s590; checked independently): deviance B0 38,012, M2 23,405, MG part (b) 1,461, E 730. M2-common 24,281, only 875 behind M2, which is below part (b): the T1 teacher check is at risk unless the teacher's extra attributes add more than M2 does. Next: verification chat checks the note, then the change-log entry.
+- Job 589 continues with the past-crash ranking, AlphaEarth (about 8 minutes per run) and random embeddings. Main queue: last 589. Status lane: last s590.
+
 ## State on December 23, 2026, 12:40 Pacific (BUILD chat; literature review answered; verification report in)
 
 - **Evangelos's answers (register v39):** literature-review changes 1-4 approved, change 5 declined; Bay Wheels uses 20 zero-trip pairs per origin dock; he asked for a deeper novelty search ("not repeating the contributions of other people"), which the build chat runs before step 3. He asked the build chat to replace the project copy of HANDOFF itself.
