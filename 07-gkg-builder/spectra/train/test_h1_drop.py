@@ -47,7 +47,7 @@ def diff(a, b):
 # flagged rows' feature columns, keep the shape block, and leave the batch they came from unchanged.
 import numpy as np, types as _T
 fakeG = _T.SimpleNamespace(N=6, feat={"value/place_statistic": (np.array([1, 2, 4]),
-          np.array([[0.5, 1, 0, 0], [0.7, 0, 1, 0], [0.9, 0, 0, 1]], np.float32))},
+          np.array([[0.5, 1, 0, 0], [0.7, 0, 1, 0], [0.9, 0, 0, 1], [0, 0, 0, 0]], np.float32))},   # last row: gkgraph's padding row
           feature_manifest={"value/place_statistic": {"value_and_variable": ["VAR_A", "VAR_METERED_CURB_SHARE",
                                                                              "VAR_MEDIAN_WEEKDAY_NOON_METER_RATE"]}},
           group_slices={"value/place_statistic": {"value": (0, 1), "variable": (1, 4)}}, shape=np.zeros((6, 2), np.float32))

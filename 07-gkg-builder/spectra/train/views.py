@@ -99,7 +99,8 @@ def meter_statistic_entities(G, t="value/place_statistic"):
     assert b - a == len(names), "variable columns do not match the manifest"
     cols = [a + names.index(v) for v in METER_VARIABLES if v in names]
     if cols:
-        out[ix[(X[:, cols] > 0.5).any(1)]] = True
+        # X has one appended all-zero row (gkgraph: the row of nodes its table does not cover); rows follow ix.
+        out[ix[(X[:len(ix), cols] > 0.5).any(1)]] = True
     return out
 
 
