@@ -109,7 +109,7 @@ DESIGNS = {"accelerated": (True, True), "original": (False, False),
            "tile-only": (True, False)}      # change 3 alone: anchors from one 2 km square, full view 1
 
 
-def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False, step=None):
+def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False, step=None, drop_ent=None):
     na = CONFIG["anchors"]
     # Register v18: the accelerated design takes anchors from one 2 km square and encodes only what the anchors need
     # in view 1; design "original" (kept behind this switch for stage 2 check 5) draws anchors from the whole
@@ -136,6 +136,8 @@ def step_batch(G, trees, tiles, roles, rng, dev, kidx, dt, untyped=False, step=N
         m2 = VW.mask_vectors(G, VW.random_mask(G, rng, CONFIG["p_mask_group"]), dev, dt)
         kind = "two_view"
     else:
+        if drop_ent is not None:        # register v30: single dropped entities, form-versus-function pairs only
+            HB.types = VW.drop_entity_features(HB, G, drop_ent)
         v1 = FM.make_view(HB, kidx, None, dtype=dt, anchors_only=na if DESIGN["anchors_only"] else None)
         v2 = FM.make_view(HB, kidx, None, dtype=dt)
         fa, fb = VW.ff_masks(G, roles)
@@ -156,7 +158,7 @@ def host_batch(step):
     w = _W
     rng = np.random.default_rng([w["seed"], step, 2])
     anchors, v1, v2, m1, m2, idx, valid, kind = step_batch(w["G"], w["trees"], w["tiles"], w["roles"], rng,
-                                                           torch.device("cpu"), w["kidx"], w["dt"], w["untyped"], step)
+                                                           torch.device("cpu"), w["kidx"], w["dt"], w["untyped"], step, w.get("drop_ent"))
     mh = lambda m: {t: v.numpy() for t, v in m.items()} if m else m
     return step, anchors, v1.to_host(), v2.to_host(), mh(m1), mh(m2), idx.numpy(), valid.numpy(), kind
 
@@ -290,6 +292,7 @@ def main():
     ap.add_argument("--fold-sha", default="")                # required SHA-256 of the fold file when --fold >= 0
     ap.add_argument("--distill-seed", type=int, default=None)  # Teacher seed the pairs must come from (default: --seed)
     ap.add_argument("--embed-only", default="")              # final.pt of a finished run: embed and exit
+    ap.add_argument("--h1-drop-meters", action="store_true")  # register v30: also parking meters and two meter statistics
     ap.add_argument("--h1-drop-curb", action="store_true")    # H1 removal test: curb regulations leave the function view
     ap.add_argument("--workers", type=int, default=0)        # batch-building processes (prefetch); 0 = none
     a = ap.parse_args()
@@ -301,7 +304,7 @@ def main():
             sys.exit(f"fold file SHA-256 {got} does not match --fold-sha {a.fold_sha!r}; stop (code review 2, defect 10)")
     # Everything that defines the run; a resume checkpoint must carry the same values (code review 2, defect 2).
     ident = {"graph": os.path.realpath(a.graph), "fold": a.fold, "fold_sha": sha(a.fold_file), "seed": a.seed,
-             "untyped": a.untyped, "lr": a.lr, "steps": a.steps, "epochs": a.epochs, "design": a.design, "h1_drop_curb": a.h1_drop_curb, "valid_group": a.valid_group,
+             "untyped": a.untyped, "lr": a.lr, "steps": a.steps, "epochs": a.epochs, "design": a.design, "h1_drop_curb": a.h1_drop_curb, "h1_drop_meters": a.h1_drop_meters, "valid_group": a.valid_group,
              "commit": os.environ.get("SPECTRA_COMMIT", ""),
              "distill_sha": sha(a.distill), "distill_weight": a.distill_weight if a.distill else None}
     CONFIG["lr"] = a.lr
@@ -312,6 +315,13 @@ def main():
     G, keep, trees, pool, summ, cvg = setup(a)
     roles = VW.roles_for(G)                  # evaluation (Recall@10) always uses the full roles
     train_roles = VW.drop_curb_regulations(roles) if a.h1_drop_curb else roles
+    if a.h1_drop_meters and not a.h1_drop_curb:
+        sys.exit("--h1-drop-meters extends --h1-drop-curb; give both")
+    drop_ent = None
+    if a.h1_drop_meters:
+        train_roles = VW.drop_meters(train_roles)
+        drop_ent = VW.meter_statistic_entities(G)
+        print(json.dumps({"h1_drop_meters": {"meter_statistic_entities": int(drop_ent.sum())}}), flush=True)
     names = getattr(G, "key_names_all", G.key_names)
     enc = FM.FastEncoder(G.in_dims, names, layers=CONFIG["layers"], hidden=CONFIG["hidden"], untyped=a.untyped).to(dev)
     kidx = enc.key_index(G.key_names)
@@ -382,7 +392,8 @@ def main():
         log = ck["log"]; start = ck["step"] + 1
         log.setdefault("resumed_at", []).append(ck["step"])
         log["seconds_before_resume"] = log.get("seconds_before_resume", 0) + ck.get("seconds", 0)
-    _W.update(G=G, trees=trees, tiles=tiles, roles=train_roles, kidx=kidx, dt=dt, untyped=a.untyped, seed=a.seed)
+    _W.update(G=G, trees=trees, tiles=tiles, roles=train_roles, kidx=kidx, dt=dt, untyped=a.untyped, seed=a.seed,
+              drop_ent=drop_ent)
     for hb in batches(start, a.steps + 1, a.workers):
         step = hb[0]
         anchors, v1, v2, m1, m2, idx, valid, kind = device_batch(hb, dev, dt)

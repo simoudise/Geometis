@@ -43,7 +43,30 @@ def diff(a, b):
     return max(float((a[k].double() - b[k].double()).abs().max()) for k in a)
 
 
+# Register v30 unit checks: meter statistics are found by their variable column; single-entity drops zero only the
+# flagged rows' feature columns, keep the shape block, and leave the batch they came from unchanged.
+import numpy as np, types as _T
+fakeG = _T.SimpleNamespace(N=6, feat={"value/place_statistic": (np.array([1, 2, 4]),
+          np.array([[0.5, 1, 0, 0], [0.7, 0, 1, 0], [0.9, 0, 0, 1]], np.float32))},
+          feature_manifest={"value/place_statistic": {"value_and_variable": ["VAR_A", "VAR_METERED_CURB_SHARE",
+                                                                             "VAR_MEDIAN_WEEKDAY_NOON_METER_RATE"]}},
+          group_slices={"value/place_statistic": {"value": (0, 1), "variable": (1, 4)}}, shape=np.zeros((6, 2), np.float32))
+d = VW.meter_statistic_entities(fakeG)
+okm = d.tolist() == [False, False, True, False, True, False]
+x = torch.arange(12, dtype=torch.float32).reshape(3, 4) + 1      # 2 feature columns + 2 shape columns
+HBf = _T.SimpleNamespace(nodes=np.array([2, 3, 4]), types={"value/place_statistic": (torch.tensor([0, 1, 2]), x)})
+z = VW.drop_entity_features(HBf, fakeG, d)["value/place_statistic"][1]
+want = x.clone(); want[[0, 2], :2] = 0
+okz = torch.equal(z, want) and torch.equal(HBf.types["value/place_statistic"][1], torch.arange(12, dtype=torch.float32).reshape(3, 4) + 1)
+print("meter unit checks:", "PASS" if okm and okz else "FAIL")
+ok = ok and okm and okz
+
 old = run(OLD, f"{W}/old"); off = run(HERE, f"{W}/off"); on = run(HERE, f"{W}/on", ["--h1-drop-curb"])
+onm = run(HERE, f"{W}/onm", ["--h1-drop-curb", "--h1-drop-meters"])
+meters = any(t in roles for t in VW.METER_TYPES) or VW.meter_statistic_entities(G).any()
+dm = diff(on, onm)
+print(f"meters on vs curb only: {dm:.3g} (want 0 when the export has no meter entities, > 0 otherwise; meters present: {meters})")
+ok = ok and ((dm > 0) if meters else (dm == 0.0))
 d0, d1 = diff(old, off), diff(off, on)
 fin = all(torch.isfinite(v).all() for v in on.values() if v.is_floating_point())
 print(f"switch off vs old code: {d0:.3g} (want 0)"); print(f"switch on vs off: {d1:.3g} (want > 0 when curb types exist)")

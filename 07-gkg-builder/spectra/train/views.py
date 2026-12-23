@@ -76,6 +76,49 @@ def drop_curb_regulations(roles):
     return {t: ({g: "dropped" for g in gs} if t in CURB_REGULATION_TYPES else dict(gs)) for t, gs in roles.items()}
 
 
+# Register v30 (Dec 22): for the H1 confirmation runs the dropped list also holds parking meters (a whole type) and two
+# place statistics (single entities of value/place_statistic, chosen by their variable).
+METER_TYPES = ("aux/parking_meter",)
+METER_VARIABLES = ("VAR_MEDIAN_WEEKDAY_NOON_METER_RATE", "VAR_METERED_CURB_SHARE")
+
+
+def drop_meters(roles):
+    """Adds the parking-meter type to an already dropped role table (see drop_curb_regulations)."""
+    return {t: ({g: "dropped" for g in gs} if t in METER_TYPES else dict(gs)) for t, gs in roles.items()}
+
+
+def meter_statistic_entities(G, t="value/place_statistic"):
+    """Bool array over nodes: the place-statistic entities whose variable is one of METER_VARIABLES. The variable
+    is read from the one-hot "variable" group, whose columns follow feature_manifest[t] (sorted variables)."""
+    out = np.zeros(G.N, bool)
+    if t not in G.feat:
+        return out
+    names = G.feature_manifest[t]["value_and_variable"]
+    ix, X = G.feat[t]
+    a, b = G.group_slices[t]["variable"]
+    assert b - a == len(names), "variable columns do not match the manifest"
+    cols = [a + names.index(v) for v in METER_VARIABLES if v in names]
+    if cols:
+        out[ix[(X[:, cols] > 0.5).any(1)]] = True
+    return out
+
+
+def drop_entity_features(HB, G, drop):
+    """Form-versus-function pairs only: zero every feature group (not the shape block) of the batch entities flagged
+    in drop, in both views. Returns a new types table; HB is not changed."""
+    nodes = np.asarray(HB.nodes)
+    out = {}
+    for t, (loc, x) in HB.types.items():
+        ln = loc.cpu().numpy()
+        hit = drop[nodes[ln]]
+        if hit.any():
+            x = x.clone()
+            nf = x.shape[1] - G.shape.shape[1]
+            x[torch.from_numpy(np.where(hit)[0]).to(x.device), :nf] = 0
+        out[t] = (loc, x)
+    return out
+
+
 def ff_masks(G, roles):
     """Form-versus-function masks: view A hides function groups; view B hides form groups and the shape block.
     Groups with the role "dropped" are hidden in both views."""
