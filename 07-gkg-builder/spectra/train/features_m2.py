@@ -88,7 +88,7 @@ def build(G):
         S["city_speed_limit_mph"] = pd.to_numeric(a.city_speed_limit_mph, errors="coerce").to_numpy(float)
         S["school_zone"] = a.school_zone_limit_mph.notna().astype(float).to_numpy()
         S["pci"] = pd.to_numeric(a.pci, errors="coerce").to_numpy(float)
-        S["n_bikeway"] = a.bikeway_classes.map(lambda v: 0 if v is None else len(v)).fillna(0).to_numpy(float)
+        S["n_bikeway"] = a.bikeway_classes.map(lambda v: len(v) if hasattr(v, '__len__') and not isinstance(v, str) else 0).to_numpy(float)
     nca = rd(G, "node_city_attr")
     if nca is not None:
         e2u = nod.set_index("eid").urn
