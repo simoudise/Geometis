@@ -109,12 +109,23 @@ The verification chat checked the approved text (commit 6ed2e63) in docs/verific
 6. **GNN tuning is supervised.** The December 12 rules require label-free selection of training trials for every learned encoder. The GNN here is a supervised predictor, not an encoder, and its two settings are tuned against y on source splits. This is a departure from the rules, stated here.
 7. **F within San Francisco, method details.**
    - Usable tracts: tracts in both the fold file and sf-tract-v2 with all 13 components (218 by the December 8 count); tracts with any missing component are left out and counted.
-   - A tract enters the skill test only if its B0 deviance is at least 1.0 and it has at least 10 scored units; tracts below either floor are counted. (PROPOSED values, put to Evangelos as a default on December 23; not applied until he answers.)
+   - A tract enters the skill test only if its B0 deviance is at least 1.0 and it has at least 10 scored units; tracts below either floor are counted. (Approved by Evangelos, December 23, register v40.)
    - "Nearest" means nearest in fingerprint space, among the fold's source tracts.
    - The crash-count control is dropped, because it conditions on the outcome; the controls are network length, population density and distance to the fold's edge.
    - The test is one-sided (F predicts a negative correlation).
    - The spatial null randomizes the distances with Moran spectral randomization (1,000 draws per fold), recomputes the partial correlation for each draw, and pools folds by averaging the five folds' partial correlations, for both the observed and the randomized values. The pooled test decides; each fold is reported alone.
-   - The Holm family covers the tasks and three models: the common model, the student and GNN-common. (PROPOSED, with the floors above.)
+   - The Holm family covers the tasks and three models: the common model, the student and GNN-common. (Approved, register v40.)
    - Skill for B0 and for each model uses the same weighting (segments by length as in R-TC).
 8. **Cross-fit counts and timing.** Five cross-fit splits (the five source groups); one seed per refit. Step 3 starts only after one timed GNN run on the Mac mini is reported to Evangelos with the resulting estimate for T1.
 9. **Citations.** Section 7, item 5 cites Scanlon et al. 2024 (Traffic Injury Prevention, doi 10.1080/15389588.2024.2380522) and Scanlon et al. 2025 ("From Stoplights to On-Ramps", arXiv 2508.19425), which cover counties in four states; the check stays descriptive. The "typed" GraphSAGE is this plan's extension of Hamilton, Ying and Leskovec 2017. QAP itself is due to Hubert (1987) and Krackhardt (1987); Krackhardt 1988 is the multiple-regression form.
+
+## 11. Evangelos's decisions on the verification report (December 23, register v40)
+
+1. **F on T3.** F on the tract task drops the three fingerprint parts that are T3 labels or built from T3 data (median household income, share of households with no vehicle, jobs reachable on foot). F on T3 uses the other 10 parts; the other tasks keep all 13.
+2. **Three December 12 rules restored for D.**
+   - (a) The student's own gain: on a task, D passes only if, in addition to section 5's rule, the student's gain over the common model is at least the rules' minimum gain MG for that task (G_D >= MG, December 12 rules).
+   - (b) No other task worse: D fails on the student if, on any other task, the student's gain over the common model has its whole 95 percent interval below -MG for that task (December 12 rules, item [8]).
+   - (c) Crash proxies, reported without a pass role: the teacher also runs without crash-responsive inputs (safety countermeasures installed before the outcome window; camera counts enter no model), and the student's and teacher's top-10 percent capture is compared with the past-crash ranking (Patel's horizon-matched reference, register v39).
+   The same three rules apply to the graph neural network arm, with GNN-common in place of the common model.
+3. **Freeze.** Part (b) of the minimum gain, the full MG inputs and the teacher-check margin are recorded in the test plan's change log with the commit hash of the analysis script before step 3 reads any held-out result. Step 3 cannot start until that entry exists.
+4. **Tract floors and Holm family.** The values in section 10, item 7 are approved.
