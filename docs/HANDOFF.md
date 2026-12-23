@@ -42,6 +42,15 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 23, 2026, 01:50 Pacific (BUILD chat; design rule result; H1 meter switch ready)
+
+- Job 582 (Common, original and anchors-only, seeds 1-2): under the raw-score reading (register v29) anchors-only meets rule (d) on Teacher and Common (results doc section 9, checked by an independent agent). Fragile: smallest headroom 0.0010 (Teacher citywide); the allowance mostly comes from anchors-only's own seed spread. Sent to Evangelos with two options: adopt anchors-only now (default for the next runs unless he says otherwise) or wait for a third seed.
+- Job 585 (queued, free): Teacher seed 3 of both designs plus secondary scores, about 6 hours, so a third seed is ready by morning whichever option he picks.
+- Register v30 switch --h1-drop-meters (commit 321cc15; first version 48e53f3 failed in job 583 on gkgraph's padding row; fixed and the unit test now includes the row): job 584 found 415 meter-statistic entities on the real Teacher export and confirmed the models differ; test_h1_drop PASS (logs in ~/Geometis-mini/work/spectra/test-logs/).
+- Register v31: Evangelos confirmed the smoke test could run before phase 1 ends. All three verification questions are answered.
+- Main queue last used 585; status lane last used s582.
+- Next: the written cost estimate for cloud runs alongside the Mac mini needs one short L4 timing of the chosen design (a paid run: needs his approval); then phase 1 (160-epoch Teacher and Common budget runs, Distilled and control under the chosen design, second seeds) and the H1 confirmation runs with --h1-drop-curb --h1-drop-meters.
+
 ## State on December 22, 2026, 15:50 Pacific (BUILD chat; screens and smoke test done; three decisions with Evangelos)
 
 - Mac mini jobs 576-581 (main queue last used 581; status lane last used s581). Job 581 runs the equivalence and launcher tests and keeps their logs in ~/Geometis-mini/work/spectra/test-logs/ for the verification chat.
