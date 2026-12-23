@@ -99,7 +99,7 @@ A devil's-advocate agent reviewed the first draft on December 23. Its findings a
 
 ## 10. Clarifications after the verification report (December 23; no new decision)
 
-The verification chat checked the approved text (commit 6ed2e63) in docs/verification-transfer-plan-2026-12-23.md. Its section 11 lists fixes that need no decision from Evangelos. This section makes them; where a fix conflicts with an earlier line of this plan, this section governs. Its questions 2 to 4 wait on Evangelos and are not settled here.
+The verification chat checked the approved text (commit 6ed2e63) in docs/verification-transfer-plan-2026-12-23.md. Its section 11 lists fixes that need no decision from Evangelos. This section makes them; where a fix conflicts with an earlier line of this plan, this section governs. Its questions 2 to 4 are settled by Evangelos in section 11.
 
 1. **Cross-fitting nested in the student's tuning.** The student's inner cross-validation uses the same five source groups as the cross-fitting. For each inner split, the teacher and the common model are refit on the inner training groups only, so p on an inner training block never comes from a model that saw the inner validation block. The same nesting applies to GNN early stopping: GNN-common's p for the early-stopping split comes from refits that exclude that split.
 2. **Graph folds.** In every outer fold and every inner split, edges between buffer nodes and held-out nodes are also cut, so no held-out attribute reaches a source node through a buffer node. Entities without a position take the strictest role among the entities they attach to (register v21, answer 2: held out if any attachment is held out, else buffer, else source). City-wide types stay as in register v21, answer 3.
