@@ -125,6 +125,11 @@ def main():
         else:
             Xs = src[["y_past"]].to_numpy(np.float64) if a.features == "PAST" else X[m_src]
             Xd = dst[["y_past"]].to_numpy(np.float64) if a.features == "PAST" else X[m_dst]
+            # A column with no value among this head's source units (an intersection-only column in the segment
+            # head, say) carries nothing and breaks scikit-learn's binning, so the head leaves it out.
+            keep = ~np.all(np.isnan(Xs), axis=0)
+            Xs, Xd = Xs[:, keep], Xd[:, keep]
+            res.setdefault("columns_left_out", {})[unit] = int((~keep).sum())
             mu, best, tuning = head(src, dst, Xs, Xd, cv[m_src], a.trials, a.seed)
         # Held-out labels are read from here on.
         y = dst.y.values.astype(float)
