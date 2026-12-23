@@ -1,6 +1,6 @@
-# Distillation and fingerprint transfer: test plan (draft, December 23, 2026)
+# Distillation and fingerprint transfer: test plan (approved, December 23, 2026)
 
-INTERNAL. Build chat. DRAFT for Evangelos, revised after a devil's-advocate review (section 9). Nothing in this plan has run. It replaces the SPECTRA stages 3 to 6, which Evangelos stopped on December 23 (register v35). The evaluation rules of December 12 apply where this plan names them.
+INTERNAL. Build chat. APPROVED by Evangelos on December 23, 2026, with no changes (register v37), after two devil's-advocate reviews (section 9). Nothing in this plan has run. It replaces the SPECTRA stages 3 to 6, which Evangelos stopped on December 23 (register v35). The evaluation rules of December 12 apply where this plan names them.
 
 ## 1. The two questions
 
