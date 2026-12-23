@@ -134,3 +134,18 @@ Verdict by the rule: unclear. The Distilled model copies the Teacher's vectors (
 | Local-pool Recall@10 | 0.320 | 0.317 | +0.003 |
 
 Verdict by the rule: supported. The checker judged the curb lead largely built in: the ablation never trained to match curb function features, and the curb score measures exactly that. The general scores show no difference beyond M. A fair H1 screen needs a score that the removal does not decide by construction, such as a held-out task, which the screen may not read.
+
+## 9. Rule (d) under the raw-score reading, Teacher and Common (added December 23, 09:45 UTC)
+
+Evangelos chose the raw-score reading on December 22 (register v29): gains are over the untrained encoder of the same seed, and the allowance is the larger of the two designs' seed differences in the raw score. Job 582 (Mac mini, free, code 9441fc5) ran the Common Data Model under the original and anchors-only designs, fold 1, seeds 1 and 2, 20 epochs. An independent agent recomputed every number below and confirmed them.
+
+| Model, score | Original mean gain | Anchors-only mean gain | Shortfall | Allowance | Result |
+|---|---|---|---|---|---|
+| Teacher, citywide Recall@10 | 0.1673 | 0.1546 | +0.0127 | 0.0137 | within |
+| Teacher, local-pool Recall@10 | 0.1892 | 0.1991 | -0.0099 | 0.0073 | within (anchors-only higher) |
+| Common, citywide Recall@10 | 0.2381 | 0.2321 | +0.0059 | 0.0176 | within |
+| Common, local-pool Recall@10 | 0.2365 | 0.2275 | +0.0090 | 0.0154 | within |
+
+- The anchors-only design meets rule (d) under the reading Evangelos chose. The curb score (Teacher only) ties at its ceiling and is reported as a description.
+- Step times on the Mac mini processor: Teacher about 8.7 s per step (original) and about 5 s (anchors-only); Common about 7.3 s (original) and about 3.8 s (anchors-only).
+- Fragility, stated by the checker: the smallest headroom is 0.0010 (Teacher citywide). On three of the four comparisons the allowance comes from anchors-only's own seed difference. If the allowance were the original design's seed difference alone, or the smaller of the two, anchors-only would fail. Two seeds per design give a rough noise estimate.
