@@ -42,6 +42,12 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 24, 2026, 12:45 Pacific (BUILD chat; research line paused for Evangelos's decision)
+
+- Evangelos is weighing a repositioned Waymo proposal (a risk atlas for new cities from public data: several risk types, an applicability score per street, and placement of vehicles where public data are least reliable) and will test a short narrative with a Waymo executive in early January. The build chat recommended against further model work on the D and F lines (Tests 1-2, the SPECTRA pilot and stage 0 show little gain from the detailed graph), offering one cheap teacher check on T1. No new Mac mini work runs until he decides; the 12:40 check-in's feature and run steps were held.
+- Correction: the Scanlon et al. 2026 "50 urban areas" fatal crash benchmark paper exists (Waymo research page); notes appended to the literature review, the novelty memo and the transfer plan. The verification chat should be told.
+- Main queue: last 591. Status lane: last s599.
+
 ## State on December 24, 2026, 09:25 Pacific (BUILD chat; all stage 0 label tables built)
 
 - Register v42: events skipped for now (Evangelos, Dec 24). Novelty memo changes 1-7 still wait on his review.
