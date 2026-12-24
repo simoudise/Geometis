@@ -42,6 +42,13 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 24, 2026, 05:50 Pacific (BUILD chat; all T1 baselines in; T2 and T3 labels built)
+
+- Job 589 finished at 13:37 UTC, no failure. Six-set T1 table in docs/stage0-t1-frozen-margins-2026-12-23.md (checked independently; frozen MG and E unchanged): past-crash ranking 23,948 (close to M2's 23,405; top-10 percent intersection capture 0.653 against M2's 0.530); AlphaEarth 33,002; random 40,500 (worse than B0, as expected).
+- Job 590 (labels_t2_t3.py, commit fe134e2; unit tests pass): T2 1,666 HPMS sections from 14,612 segments; per fold 134-367 held and 657-1,278 source sections; 254-655 sections straddle roles and are not scored. T3 254 tracts with 13 labels; held 27-65 and source 85-168 tracts per fold (the 1 km buffer takes 59-111). Clipped shares: motorcycle 171 and taxi 140 tracts are zero in the ACS, so those two labels carry little information (for the verification chat).
+- Next: T4 (needs scheduled running times from the 2024 GTFS stop times) and T5 (Bay Wheels station-to-station flows, 20 zero-trip pairs per origin) builders; then the harness for T2-T5 heads.
+- Main queue: last 590. Status lane: last s593.
+
 ## State on December 23, 2026, 21:35 Pacific (BUILD chat; job 589 still running)
 
 - Register v41: many-city F test only after D has a verdict in San Francisco; novelty changes 1-7 wait on Evangelos's review. He raised adding events (entertainment, sports, retail) to the GKG; the build chat answered with an assessment and offered a design for free pre-2024 sources as teacher-only attributes (no work started; any load needs his approval and a fresh export).
