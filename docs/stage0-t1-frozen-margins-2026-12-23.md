@@ -34,3 +34,22 @@ M2's pooled deviance across its five seeds runs from 23,155 to 23,606 (standard 
 M2-common: deviance 24,280.63 (refit 23,364.57); capture top 10% 0.34039 for segments and 0.50029 for intersections.
 
 **Consequence for step 3, stated before any step 3 result.** M2 beats M2-common by 875 in deviance, which is less than MG part (b) (1,461). The teacher check (transfer plan section 5) needs the teacher to beat the common model by the larger of 2 × SE and part (b). The teacher is M2 plus every other attribute the input rules allow, so it may gain more than M2 does. But if the teacher adds little beyond M2, D will be untestable on T1: the detailed graph would then hold too little extra crash information beyond the common sources to distill.
+
+## All six T1 baselines (added December 24, 13:40 UTC; no pass role)
+
+Job 589 finished at 13:37 UTC with no failure. Status job s591 reran freeze_t1.py on all outputs: the frozen values above are unchanged. An independent agent recomputed every number below from the per-fold file (~/Geometis-mini/work/spectra/stage0-t1-perfold-all.json) and found all to match.
+
+| Set | Deviance | Deviance, refit | Capture 10%, segments | Capture 10%, intersections | Deviance SD across seeds |
+|---|---|---|---|---|---|
+| B0 | 38,012 | 36,285 | 0.258 | 0.236 | (one run) |
+| M2 | 23,405 | 22,383 | 0.360 | 0.530 | 182 |
+| M2-common | 24,281 | 23,365 | 0.340 | 0.500 | 197 |
+| Past-crash ranking (2022-2023 counts through the same head) | 23,948 | 22,494 | 0.251 | 0.653 | 0.004 |
+| AlphaEarth | 33,002 | 29,416 | 0.224 | 0.257 | 490 |
+| Random embeddings | 40,500 | 32,298 | 0.095 | 0.097 | 1,425 |
+
+M2-common is worse than M2 on every one of the five seeds (paired difference +875, standard deviation 189).
+
+What the table says, stated before step 3:
+- The past-crash ranking nearly matches M2 on deviance and catches far more intersection crashes in its top 10 percent (65 percent against 53 percent). Restored rule (c) of register v40 compares the teacher and student with this ranking; on intersections, both will start behind it.
+- AlphaEarth recovers about a third of the B0-to-M2 gap; random embeddings do worse than B0, as they should.
