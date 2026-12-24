@@ -1,0 +1,13 @@
+# Prompt for the verification chat (December 24, 2026)
+
+Please check the following build-chat work before step 3 of the transfer plan reads any held-out result. Read the decision register first (version 42, branch ontology-audit and project). Use read-only status jobs in your lane (s300-s349; your last was s346) and leave the build chat's jobs and folders alone. Report each item as CONFIRMED, DISCREPANCY (with evidence) or NOT CHECKED (with the reason), and list any question that needs Evangelos.
+
+1. **Frozen T1 margins** (docs/stage0-t1-frozen-margins-2026-12-23.md). Recompute MG part (b) and E from the per-fold file ~/Geometis-mini/work/spectra/stage0-t1-perfold-all.json. Check the freeze script freeze_t1.py (commit 73c9a81, SHA-256 744a3ab1...) against the rules (R-MG) and the transfer plan section 11, item 3. Check the PROPOSED pooling of capture across folds (crashes captured in all folds over all held-out crashes). If you confirm, the build chat writes the test plan change-log entry.
+2. **M2 and M2-common feature sets** (features_m2.py, commit 5085fb8; report ~/geometis-data/stage0/features/t1-m2-report.json). Check that none of the five excluded inputs (register v21, answer 6a) enters, that the Teacher-only columns come only from the city datasets outside C1, and the PROPOSED intersection rule (own degree, signal and pedestrian signal, plus the mean and maximum of each segment column over incident segments).
+3. **Transfer plan section 10** (fixes from your report, no new decision) and section 11 (Evangelos's decisions of December 23, register v40). Check that section 10 does what your section 11 asked and that section 11 matches register v40.
+4. **T2-T5 label tables** (docs/stage0-labels-t2-t5-design-2026-12-24.md, with its results section; labels_t2_t3.py commit fe134e2; labels_t4_t5.py commit bf93d36; manifests in ~/geometis-data/stage0/labels/). Check:
+   - the section rule for T2 (held or source only if every matched segment is);
+   - the clipped logit for T3 shares, and whether the motorcycle and taxi shares (zero in 171 and 140 tracts) should stay labels;
+   - the T4 change: scheduled times come from the same October 2026 archive rows as the observed times, not from the 2024 feed;
+   - the T5 zero-pair draw (register v39) and the fold balance it produces (held pairs in fold 3: 114; source pairs in fold 4: 2,865). Say whether the stage 0 margins for T5 can be estimated at all with that balance.
+5. **eval_task.py** (commit 510ee29): check that held-out labels are read once, after the configuration is chosen on source CV groups, and that B0 follows the stage 0 plan section 3.
