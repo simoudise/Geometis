@@ -28,3 +28,12 @@ For each origin dock, the table keeps every pair with at least one trip and adds
 1. T3 shares of exactly 0 or 1 cannot take the logit. Proposed: clip at 0.5 divided by the tract's household or worker count.
 2. T4 needs the scheduled time for each stop segment, hour band and day type. Proposed: the median scheduled time over the trips of the 2024 feed's representative weekday and weekend day.
 3. Bay Wheels data cover October 2026 only. The period is after the outcome window, so the time rule keeps them, but T5 then measures one month.
+
+## Results of the builders (December 24, 17:20 UTC)
+
+Jobs 590 (labels_t2_t3.py, commit fe134e2) and 591 (labels_t4_t5.py, commit bf93d36) ran on the Mac mini with read-only connections; unit tests passed in both.
+
+- **T2:** 1,666 HPMS sections from 14,612 matched segments. Per fold: 134-367 held, 657-1,278 source, 254-655 not scored (they straddle roles).
+- **T3:** 254 tracts, 13 labels. Per fold: 27-65 held, 85-168 source (the 1 km buffer takes 59-111). Motorcycle (171 tracts) and taxi (140) commute shares are zero in most tracts and were clipped.
+- **T4:** 38,739 rows on 3,556 stop segments (168 of the loaded 38,907 groups lack scheduled times in enough runs). Change from open point 2: the scheduled time comes from the same October 2026 archive rows as the observed time (the archive carries both, for 99.5 percent of Muni rows), not from the 2024 feed, so both describe the same runs. The rebuilt observed medians equal the loaded ones (median difference 0 s). Label median 0.0, 5th and 95th percentiles -0.41 and 0.56. Per fold: 4,202-8,982 held, 15,029-26,789 source.
+- **T5:** 395 docks; 63,887 dock pairs with at least one trip (399,978 trips in October 2026) plus 7,900 sampled zero pairs (20 per origin). The rule that both docks must share a role leaves few scored pairs in some folds: held pairs per fold 1,508 / 4,605 / 2,995 / 114 / 14,173, and source pairs 32,130 / 10,056 / 18,857 / 55,753 / 2,865. Fold 3 has too few held pairs, and fold 4 too few source pairs, for a stable score. This is a consequence of the approved rule, raised here for the verification chat and Evangelos; nothing is changed.

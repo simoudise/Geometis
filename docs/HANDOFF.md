@@ -42,6 +42,15 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 24, 2026, 09:25 Pacific (BUILD chat; all stage 0 label tables built)
+
+- Register v42: events skipped for now (Evangelos, Dec 24). Novelty memo changes 1-7 still wait on his review.
+- Job 591 (labels_t4_t5.py, commit bf93d36): T4 38,739 rows on 3,556 stop segments, scheduled times from the same October 2026 511 archive rows (changed from the 2024-feed proposal; observed medians match the loaded values exactly); T5 63,887 trip pairs plus 7,900 zero pairs. T5 fold balance is poor (held pairs in fold 3: 114; source pairs in fold 4: 2,865) because both docks must share a role; see docs/stage0-labels-t2-t5-design-2026-12-24.md, results section.
+- eval_task.py (commit 510ee29; synthetic test passes): the T2-T5 head with B0, squared error (T2-T4) or Poisson (T5).
+- Next: T2-T5 feature tables (B0 cells for T2; M2, M2-common, AlphaEarth, random aggregated to each unit as in the stage 0 plan section 2), then the T2-T5 baseline runs, then freeze their margins.
+- The verification chat has not yet checked the frozen T1 margins; a prompt for it is still to be written.
+- Main queue: last 591. Status lane: last s599.
+
 ## State on December 24, 2026, 05:50 Pacific (BUILD chat; all T1 baselines in; T2 and T3 labels built)
 
 - Job 589 finished at 13:37 UTC, no failure. Six-set T1 table in docs/stage0-t1-frozen-margins-2026-12-23.md (checked independently; frozen MG and E unchanged): past-crash ranking 23,948 (close to M2's 23,405; top-10 percent intersection capture 0.653 against M2's 0.530); AlphaEarth 33,002; random 40,500 (worse than B0, as expected).
