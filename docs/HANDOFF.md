@@ -42,6 +42,13 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 23, 2026, 21:35 Pacific (BUILD chat; job 589 still running)
+
+- Register v41: many-city F test only after D has a verdict in San Francisco; novelty changes 1-7 wait on Evangelos's review. He raised adding events (entertainment, sports, retail) to the GKG; the build chat answered with an assessment and offered a design for free pre-2024 sources as teacher-only attributes (no work started; any load needs his approval and a fresh export).
+- Job 589: past-crash 13/25, AlphaEarth 13/25, random 12/25 runs done, no failure. Random embeddings take about 26 minutes per run (256 columns), so the job ends about 05:00 Pacific Dec 24.
+- T2-T5 label-table design written: docs/stage0-labels-t2-t5-design-2026-12-24.md (builder runs after job 589).
+- The verification chat has not yet checked docs/stage0-t1-frozen-margins-2026-12-23.md; the change-log entry waits for it.
+
 ## State on December 23, 2026, 14:50 Pacific (BUILD chat; T1 margins frozen; answers v40 recorded)
 
 - **Register v40** (Evangelos, Dec 23): F on T3 drops the three T3-derived fingerprint parts; D restores the student's own gain (G_D >= MG), "no other task worse" and the crash-proxy report; margins are recorded with a hash before step 3; tract floors (B0 deviance >= 1.0, >= 10 units) and GNN-common in the Holm family. Plan text: docs/transfer-plan-2026-12-23.md sections 10 (verification fixes) and 11 (his decisions).
