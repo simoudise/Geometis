@@ -116,6 +116,11 @@ def extras(G):
     if e is not None:
         m = e.drop_duplicates("subj").set_index("subj").obj.map(urn)
         put(S, {"fhwa_code": si.map(codes(m)).to_numpy(float)}, "rel_097")
+    # Bikeway classes on the segment (rel_120). features_m2's n_bikeway reads the class string as a scalar and is
+    # always 0, a stage 0 defect recorded in the change log; this column carries the bikeways for the teacher.
+    e = rel(G, "uko_bikewayClass")
+    if e is not None:
+        put(S, count_by(e[e.subj.isin(si)], "subj", si, "n_bikeway_classes"), "rel_120")
     # Comfort values attached to the segment itself.
     cv = pq.read_table(os.path.join(G, "values", "comfort.parquet"), columns=["feature_eid", "variable", "value"]).to_pandas()
     cv["value"] = pd.to_numeric(cv.value, errors="coerce")
