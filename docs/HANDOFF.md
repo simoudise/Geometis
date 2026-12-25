@@ -42,6 +42,13 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 25, 2026, 08:30 Pacific (BUILD chat; teacher check running)
+
+- Evangelos's decisions (register v43-v44): the Dec 23 transfer plan becomes an internal close-out report (draft docs/transfer-closeout-2026-12-25.md; section 4 waits for the result); the T1 teacher check runs. After a devil's-advocate review he chose: pass when the lower end of the gain's 95% interval exceeds 1,461 (and gain >= max(2 SE, 1,461)); the teacher must also beat the same recipe on the Common export; countermeasures installed before 2024 only; work zones ended before 2024 only. Frozen in the test plan change log (Dec 25 row) before any teacher result.
+- Code (gkg-full): features_teacher.py and teacher_check_t1.py at a089098. Jobs 592-594 and 595b inventoried the exports; 595, 595c superseded; 595d built the frozen features (~/geometis-data/stage0/features/teacher-cm_before2024-wz_before2024). Job 596 started 16:11 UTC: 75 head runs at about 5.5 minutes each, expected to finish about 23:00 UTC; result in ~/geometis-data/stage0/teacher-check-t1-2026-12-25.json.
+- Stage 0 defect found: features_m2's n_bikeway is 0 for every unit; frozen stage 0 values stand (change log).
+- Job numbers: main queue last used 596 (597-599 left); status lane exhausted (s599). New ranges are needed for any later work.
+
 ## State on December 24, 2026, 16:30 Pacific (BUILD chat)
 
 - Evangelos asked for a revised fingerprint working paper. Built as Claude Doc "The mobility fingerprint of a city: revised working paper" (https://claude.ai/artifact/4tsnLPwRkceDekhXYBdRuK), from Drive "The Role of City Types and Mobility Patterns (Updated 10-26).docx" (CITY FINGERPRINT PAPER folder). New related-work section (typologies, network fingerprints, indices incl. Arthur D. Little and Deloitte, MaaS integration levels, governance, cross-city transfer incl. crash transfer, Scanlon benchmarks) and a section 6 reporting the NYU grading, builder check and Scanlon check. A devil's-advocate agent reviewed it; its fixes were applied. Open author items are in the doc's appendix (disclosure with counsel, NYU permission, competing interests, figures, citations to verify). Markdown copy: project claude/fingerprint-working-paper-revised-2026-12-24.md and Drive CITY FINGERPRINT PAPER folder.
