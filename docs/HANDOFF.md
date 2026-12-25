@@ -42,6 +42,11 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 24, 2026, 16:30 Pacific (BUILD chat)
+
+- Evangelos asked for a revised fingerprint working paper. Built as Claude Doc "The mobility fingerprint of a city: revised working paper" (https://claude.ai/artifact/4tsnLPwRkceDekhXYBdRuK), from Drive "The Role of City Types and Mobility Patterns (Updated 10-26).docx" (CITY FINGERPRINT PAPER folder). New related-work section (typologies, network fingerprints, indices incl. Arthur D. Little and Deloitte, MaaS integration levels, governance, cross-city transfer incl. crash transfer, Scanlon benchmarks) and a section 6 reporting the NYU grading, builder check and Scanlon check. A devil's-advocate agent reviewed it; its fixes were applied. Open author items are in the doc's appendix (disclosure with counsel, NYU permission, competing interests, figures, citations to verify). Markdown copy: project claude/fingerprint-working-paper-revised-2026-12-24.md and Drive CITY FINGERPRINT PAPER folder.
+- Mac mini compute stays on hold pending Evangelos's decision on direction. Main queue last 591; status lane last s599.
+
 ## State on December 24, 2026, 12:45 Pacific (BUILD chat; research line paused for Evangelos's decision)
 
 - Evangelos is weighing a repositioned Waymo proposal (a risk atlas for new cities from public data: several risk types, an applicability score per street, and placement of vehicles where public data are least reliable) and will test a short narrative with a Waymo executive in early January. The build chat recommended against further model work on the D and F lines (Tests 1-2, the SPECTRA pilot and stage 0 show little gain from the detailed graph), offering one cheap teacher check on T1. No new Mac mini work runs until he decides; the 12:40 check-in's feature and run steps were held.
