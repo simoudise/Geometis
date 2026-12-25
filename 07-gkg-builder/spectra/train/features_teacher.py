@@ -1,7 +1,12 @@
 """Transfer plan step 3, task T1: the teacher's attribute set (transfer plan section 1 and section 10 item 3).
 
-python features_teacher.py EXPORT_DIR LABELS.parquet OUT_DIR
+python features_teacher.py EXPORT_DIR LABELS.parquet OUT_DIR [--cm before2024|export] [--wz before2024|export]
 (Run without -I: the script imports features_m2 from its own folder.)
+--cm before2024 counts only countermeasures with an install date before 2024-01-01 and a status that is not planned,
+pending or obsolete (undated ones are dropped); --cm export counts every countermeasure the export keeps.
+--wz before2024 counts only work zones that end before 2024-01-01 (undated ones are dropped); --wz export counts
+every work zone the export keeps. The choice is Evangelos's (review of Dec 25, items 1-2) and is recorded in the
+test plan change log with the output hashes.
 
 Runs on the Mac mini. Reads only the public Teacher and Common exports and the eid and unit columns of the T1 label
 table. Writes, under OUT_DIR:
@@ -47,13 +52,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import features_m2  # noqa: E402
 
 EXCLUDE = ("crash", "aadt", "cites", "citation", "job", "zero_vehicle", "income", "camera", "rlcam", "in_core",
-           "share_in_core")
+           "share_in_core", "volume", "mode_share", "running", "flow", "high_injury", "hin_", "311", "baywheels")
+BAD_STATUS = ("planned", "pending", "obsolete")
+OPT = {"cm": "before2024", "wz": "before2024"}
+
+
+def aux_props(G, kind):
+    a = pq.read_table(os.path.join(G, "aux_entities.parquet"), columns=["eid", "kind", "props"]).to_pandas()
+    a = a[a.kind == kind]
+    return pd.DataFrame([json.loads(p) if p else {} for p in a.props], index=a.eid.values)
 
 
 def rel(G, name):
     d = os.path.join(G, "edges")
     f = [x for x in os.listdir(d) if x.endswith(f"_{name}.parquet")]
-    return pq.read_table(os.path.join(d, f[0]), columns=["subj", "obj"]).to_pandas() if f else None
+    if not f:
+        return None
+    e = pq.read_table(os.path.join(d, f[0]), columns=["subj", "obj"]).to_pandas()
+    return e.sort_values(["subj", "obj"], kind="stable").reset_index(drop=True)  # deterministic first-match choices
 
 
 def codes(s):
@@ -110,7 +126,7 @@ def extras(G):
     e = rel(G, "uko_crosses")
     if e is not None:
         put(S, count_by(e[e.subj.map(cls).eq("uko:Crosswalk")], "obj", si, "n_crosswalks"), "rel_009 (object)")
-        put(S, count_by(e[e.subj.isin(si)], "subj", si, "n_rail_crossed"), "rel_009 (subject)")
+        put(S, count_by(e[e.subj.isin(si) & e.obj.map(src).eq("rail_segment")], "subj", si, "n_rail_crossed"), "rel_009 (subject, rail only)")
     # Buildings fronting the segment.
     e = rel(G, "uko_frontageOn")
     if e is not None:
@@ -139,6 +155,12 @@ def extras(G):
         e = e[e.subj.isin(si)].assign(c=lambda d: d.obj.map(cls).map(safe))
         put(S, count_by(e, "subj", si, "truck", by="c"), "rel_069")
     e = rel(G, "uko_workZoneOn")
+    if e is not None and OPT["wz"] == "before2024":
+        wz = aux_props(G, "work_zone")
+        end = pd.to_datetime(wz.get("workZoneEnd"), errors="coerce", utc=True)
+        keep = set(wz.index[end < pd.Timestamp("2024-01-01", tz="UTC")])
+        prov["_filter_work_zones"] = {"kept": len(keep), "dropped": int(len(wz) - len(keep))}
+        e = e[e.subj.isin(keep)]
     if e is not None:
         put(S, {"log_work_zones": np.log1p(si.map(e[e.obj.isin(si)].groupby("obj").size()).fillna(0).to_numpy(float))}, "rel_121")
     zm, zs = rel(G, "uko_meterOnZone"), rel(G, "uko_curbZoneOnSegment")
@@ -151,20 +173,30 @@ def extras(G):
         put(S, count_by(e[e.subj.isin(si)], "subj", si, "n_seating_near"), "rel_135")
     e = rel(G, "uko_connectsToTransit")
     if e is not None:
-        ts = A("transit_stop", ["eid", "departures_on_service_day", "route_urns"]).set_index("eid")
-        e = e[e.subj.isin(si)].assign(dep=lambda d: pd.to_numeric(d.obj.map(ts.departures_on_service_day), errors="coerce"),
-                                      nr=lambda d: d.obj.map(ts.route_urns).map(lambda v: len(v) if hasattr(v, "__len__") and not isinstance(v, str) else 0))
-        g = e.groupby("subj")
-        put(S, {"transit_departures": si.map(g.dep.sum()).fillna(0).to_numpy(float),
-                "transit_routes": si.map(g.nr.sum()).fillna(0).to_numpy(float)}, "rel_041 + transit_stop")
+        ts = A("transit_stop", ["eid", "departures_on_service_day", "route_urns", "location_type"]).set_index("eid")
+        child = ~pd.to_numeric(ts.location_type, errors="coerce").fillna(0).eq(1)  # parent stations left out
+        e = e[e.subj.isin(si) & e.obj.map(child).fillna(False).astype(bool)]
+        e = e.assign(dep=pd.to_numeric(e.obj.map(ts.departures_on_service_day), errors="coerce"))
+        r = e.assign(rt=e.obj.map(ts.route_urns).map(lambda v: list(v) if hasattr(v, "__len__") and not isinstance(v, str) else []))
+        r = r.explode("rt").dropna(subset=["rt"])
+        put(S, {"transit_departures": si.map(e.groupby("subj").dep.sum()).fillna(0).to_numpy(float),
+                "transit_routes": si.map(r.groupby("subj").rt.nunique()).fillna(0).to_numpy(float)}, "rel_041 + transit_stop (child stops, unique routes)")
     e = rel(G, "uko_countermeasureOn")
     cm = None if e is None else e.assign(c=lambda d: d.subj.map(cls))
+    if cm is not None and OPT["cm"] == "before2024":
+        cp = aux_props(G, "countermeasure")
+        inst = pd.to_datetime(cp.get("installDate"), errors="coerce", utc=True)
+        st = cp.get("countermeasureStatus", pd.Series(index=cp.index, dtype=object)).astype("string").str.lower().fillna("")
+        ok = (inst < pd.Timestamp("2024-01-01", tz="UTC")) & ~st.str.startswith(BAD_STATUS)
+        keep = set(cp.index[ok.fillna(False)])
+        prov["_filter_countermeasures"] = {"kept": len(keep), "dropped": int(len(cp) - len(keep))}
+        cm = cm[cm.subj.isin(keep)]
     if cm is not None:
         put(S, count_by(cm[cm.obj.isin(si)], "obj", si, "cm_countermeasures"), "rel_118 (crash-responsive)")
     # Tract statistics through the unit's tract.
     ps = pq.read_table(os.path.join(G, "values", "place_statistic.parquet"), columns=["feature_eid", "variable", "value"]).to_pandas()
     ps["value"] = pd.to_numeric(ps.value, errors="coerce")
-    P = ps.pivot_table(index="feature_eid", columns="variable", values="value", aggfunc="first")
+    P = ps.pivot_table(index="feature_eid", columns="variable", values="value", aggfunc="mean")
     tstat = pd.DataFrame(index=P.index)
     if {"VAR_HOUSEHOLDS", "VAR_LAND_AREA_KM2"} <= set(P.columns):
         tstat["tract_households_per_km2"] = P.VAR_HOUSEHOLDS / P.VAR_LAND_AREA_KM2
@@ -231,11 +263,17 @@ def build(G):
 
 def main():
     export, labels, out = sys.argv[1:4]
+    a = sys.argv[4:]
+    for k in ("cm", "wz"):
+        if f"--{k}" in a:
+            OPT[k] = a[a.index(f"--{k}") + 1]
+            if OPT[k] not in ("before2024", "export"):
+                raise SystemExit(f"--{k} must be before2024 or export")
     os.makedirs(out, exist_ok=True)
     U = pd.read_parquet(labels, columns=["eid", "unit"])
     tn = pq.read_table(os.path.join(export, "teacher", "nodes.parquet"), columns=["eid", "urn"]).to_pandas()
     U = U.merge(tn, on="eid", how="left")
-    rep = {"script_sha256": hashlib.sha256(open(__file__, "rb").read()).hexdigest(),
+    rep = {"options": dict(OPT), "script_sha256": hashlib.sha256(open(__file__, "rb").read()).hexdigest(),
            "features_m2_sha256": hashlib.sha256(open(features_m2.__file__, "rb").read()).hexdigest(), "sets": {}}
     for name, g in (("t1-teacher", "teacher"), ("t1-common-full", "common")):
         S, N, prov = build(os.path.join(export, g))
@@ -248,6 +286,10 @@ def main():
         bad = [c for c in cols if any(k in c.lower() for k in EXCLUDE)]
         if bad:
             raise SystemExit(f"{name}: excluded inputs among the columns: {bad}")
+        dead = [c for c in cols if F[c].nunique(dropna=True) <= 1]  # all missing or constant: carries nothing
+        F = F.drop(columns=dead); cols = [c for c in cols if c not in dead]
+        rep.setdefault("dropped_constant_or_empty", {})[name] = dead
+        rep.setdefault("filters", {})[name] = {k: v for k, v in prov.items() if k.startswith("_filter")}
         variants = [(name, F)]
         if g == "teacher":
             variants.append(("t1-teacher-nocm", F[[c for c in F.columns if "cm_" not in c]]))
@@ -255,7 +297,8 @@ def main():
             p = os.path.join(out, vn + ".parquet"); V.to_parquet(p, index=False)
             vc = [c for c in V.columns if c != "eid"]
             rep["sets"][vn] = {"rows": int(len(V)), "n_columns": len(vc), "sha256": hashlib.sha256(open(p, "rb").read()).hexdigest(),
-                               "columns": {c: {"source": prov.get(c, "M2 (features_m2.py)"),
+                               "columns": {c: {"source": {"fhwa_code": "rel_097 (Caltrans CRS functional classification, not HPMS)",
+                                                          "tract_workers16_per_km2": "rel_004 + values/place_statistic (ACS commute table; kept by Evangelos Dec 17; not a T3 label)"}.get(c, prov.get(c, "M2 (features_m2.py)")),
                                                "missing_share": round(float(V[c].isna().mean()), 4)} for c in vc},
                                "units_without_match": {"segment": int(a.log_len.isna().sum()), "intersection": int(b.degree.isna().sum())}}
     json.dump(rep, open(os.path.join(out, "t1-teacher-report.json"), "w"), indent=1)
