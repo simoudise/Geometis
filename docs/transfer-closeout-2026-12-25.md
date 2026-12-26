@@ -67,6 +67,11 @@ What the numbers show:
 4. **Countermeasures appear to matter little.** Removing them raised the teacher's deviance by 96 points (a point estimate; no interval was computed for this difference).
 5. **Past crashes still rank intersections best.** The teacher placed 57 percent of intersection crashes in its top 10 percent; the past-crash ranking placed 65 percent.
 
+What the teacher did not use, and why that matters for reading the result:
+- **Traffic exposure.** The rules keep traffic volume (HPMS, the federal Highway Performance Monitoring System counts) out of every model, because volume is task T2. Crash counts rise with the number of vehicles that pass, so every model here predicts crashes without knowing how much traffic each street carries. A model with exposure could rank streets differently, and the detailed graph's attributes might add more or less once exposure is in.
+- **Structure beyond one step.** The tree models see each street's own attributes and the entities linked to it directly. They do not see the street's corridor or neighborhood a few links away. The graph neural network arm of the plan, which would have used that structure, never ran.
+- **Entities not tied to a street or an intersection.** Curb rule details beyond zone and meter counts, transit trips and stop times, walksheds, pedestrian-path comfort values off the street itself, and city-wide weather enter the teacher only where they attach to a street or an intersection, or not at all.
+
 A note on the margin: the change log of December 25 states MG part (b) as 1,461.4, a typing error. The frozen file that the analysis reads holds 1,460.71. Neither value comes near any lower bound, so the error does not change the verdict; a dated note in the change log corrects it.
 
 ## 5. What published work already covers
