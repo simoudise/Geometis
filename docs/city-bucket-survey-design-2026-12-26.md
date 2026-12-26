@@ -1,6 +1,6 @@
 # City bucket survey: design (December 26, 2026)
 
-INTERNAL. Build chat. Approved in outline by Evangelos (register v48); this document fixes the details before any result is read. A devil's-advocate review checks it before the measurement jobs (601 onward) run. Job 600 downloads public files only and was sent first.
+INTERNAL. Build chat. Approved in outline by Evangelos (register v48); this document fixes the details before any result is read. Job 600 downloads public files only and was sent first. Revision 2 (same day) applies a devil's-advocate review and Evangelos's four answers (register v49); section 7 lists the changes.
 
 ## 1. Purpose
 
@@ -59,3 +59,17 @@ Form of government (mayor-council, council-manager, commission, consolidated cit
 - OpenStreetMap snapshot: the Geofabrik extract of December 26, 2026; the eight graded cities were measured on December 12, so small changes between the two snapshots are expected.
 - Manual entries depend on what cities publish online and on search; "not verified" cells are reported as such.
 - Form of government is coarse: two cities of the same form can differ widely in practice.
+
+## 7. Revision 2: changes after the review and Evangelos's answers (register v49)
+
+- **City data may enter a bucket's Common Data Model** when every city in the bucket publishes that kind as a downloadable map layer (his answer 1). Measure (b) therefore matters for the models, not only for description.
+- **Ten more cities of 100,000-500,000 people** (his answer 2): Tacoma, Spokane, Salt Lake City, Tucson, Albuquerque, Bakersfield, Providence, Lexington, Des Moines, Ann Arbor (job 601; research batch E). The survey now has 46 cities.
+- **Government categories** (his answer 3): strong mayor, weak mayor, council-manager, commission, consolidated city-county, each with its source.
+- **Primary measures for the size question** (his answer 4), fixed before any result: share of road length with a speed-limit tag; share with a sidewalk tag; crossings per road km; Overture places per 1,000 residents. Every other measure is descriptive.
+- **Measure (b) list widened** to every San Francisco class that comes from city data: curb zone inventory, seating, sidewalk widths or inventory, truck routes, school zones, accessible pedestrian signals, red-light and speed camera locations, neighborhood boundaries, in addition to the original nine. Each cell records a level (none; document only; map viewer only; downloadable with geometry; downloadable with geometry and dates, updated within two years) and the publishing body (city, county, consolidated government, state, regional).
+- **OpenStreetMap imports of city data** are recorded two ways: road km carrying TIGER-import, source:maxspeed or source tags (with the top values), and a manual check of the OpenStreetMap import catalogue per city.
+- **Overture** shares use the OpenStreetMap-equivalent road classes (service roads reported apart), are broken out by road class and distance band like OpenStreetMap, and tally the source datasets of segments and buildings.
+- **Strata** (code: 07-gkg-builder/spectra/common/bucket_measures.py, commit 68e5461): fixed distance bands and bands scaled by each city's equivalent radius; inside and outside the 2020 Census urban area. Downtown stays the densest 1 km cell of Overture places; the nearest Overture city hall and its distance are reported beside it. The choice can change after Evangelos sees both.
+- **Thinning assumption, stated now:** matching coverage by stratum removes detail at random within each stratum. Real gaps cluster by neighborhood and by mapper; the thinning design will say how it handles that before it runs.
+- **Script fixes:** cities are matched by name and each polygon's GEOID and land area are listed for checking (job 601); the snapshot date of every state extract is recorded; per-city extracts stay in the data folder that jobs 602-603 read.
+- **Manual checks:** each research agent logs its searches; "not verified" cells are never counted as "no"; the independent check codes six cities blind and reports the agreement rate.
