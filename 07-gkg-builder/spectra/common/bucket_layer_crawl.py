@@ -26,7 +26,8 @@ from urllib.parse import urlparse
 import requests
 
 UA = "geometis-layer-survey/1.0 (public metadata research)"
-MAX_LAYERS = 3000
+import os
+MAX_LAYERS = int(os.environ.get("MAX_LAYERS", "3000"))
 PAUSE = 0.25
 _robots, _rlock = {}, threading.Lock()
 
@@ -111,7 +112,7 @@ def crawl_root(city, root, out):
                     "lastEditDate": ei.get("lastEditDate") or ei.get("dataLastEditDate"),
                     "count": (cnt or {}).get("count"), "count_error": cerr,
                     "service_description": (sd.get("serviceDescription") or sd.get("description") or "")[:300]})
-    if stack:
+    if n >= MAX_LAYERS:   # job 613 wrote this row only when folders were left, so San Francisco's cut went unrecorded
         rows.append({"city": city, "root": root, "error": f"stopped at {MAX_LAYERS} layers"})
     return rows
 
