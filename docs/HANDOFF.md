@@ -42,6 +42,15 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 26, 2026, 02:45 UTC (BUILD chat; city bucket survey running)
+
+- Evangelos questioned whether a Common Data Model built from San Francisco makes sense, because San Francisco's open data are much richer than Sacramento's or Riverside's. Register v47: pursue city buckets first; the full-graph plan (docs/full-gkg-vs-common-plan-2026-12-26.md) is ON HOLD until the Common side is redefined from the buckets.
+- Register v48: survey approved. Register v49: his answers after the devil's-advocate review: city data may enter a bucket's Common model when every city in the bucket publishes it as a downloadable map layer; ten cities of 100,000-500,000 added (46 cities); standard government categories; four primary measures fixed (speed-limit tag share, sidewalk tag share, crossings per road km, Overture places per 1,000 residents).
+- Design: docs/city-bucket-survey-design-2026-12-26.md (revision 2). Code: 07-gkg-builder/spectra/common/bucket_measures.py (commit 68e5461, tested against job 503's definitions).
+- Mac mini (main 600-699, status s600-s699): 600 downloads (started 02:20 UTC), 601 ten more cities + urban areas + snapshot dates, 602 Overture coverage and city centers, 603 OpenStreetMap coverage. Data in ~/geometis-data/gkg/public/2026-12-26-buckets; aggregates in work/buckets. Still to write: ACS population job, the independent check.
+- Research agents (manual measures b and d), five batches of 9-10 cities, writing /home/claude/buckets/manual/batch-[a-e].json in the cloud workspace, per INSTRUCTIONS.md and INSTRUCTIONS-ADDENDUM.md there.
+- Target: results table to Evangelos about December 28. No buckets proposed before he sees the data.
+
 ## State on December 26, 2026, 18:10 Pacific Dec 25 (BUILD chat; full-graph plan waiting on Evangelos)
 
 - Evangelos judged the teacher check's design "Unacceptable": the build chat used a one-hop attribute table of its own choosing and did not put that narrowing to him, which repeated the Test 2 reduced-export mistake. Register v45 (standing rule): designs use the full power of the GKG first; the first comparison is the full-detail GKG against the Common Data Model on the same tasks; distillation comes second; any narrowing goes to him before any run.
