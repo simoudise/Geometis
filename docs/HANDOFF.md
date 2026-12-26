@@ -42,6 +42,15 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 26, 2026, 14:40 UTC (BUILD chat; neurosymbolic design written, waiting on Evangelos)
+
+- Evangelos added a scope point (register v59): many mobility decisions are not about crashes, and risk comes in several types, so the work must also find which classes of decisions the approach fits.
+- docs/neurosymbolic-design-2026-12-26.md, revision 2, answers his v58 definition. A rule layer writes traceable reasoned facts (hazard patterns, functional roles, unmapped features, applicability) from codified sources. The network uses them as inputs, as a training teacher, and as stand-ins for missing data. The harness test needs three things: reasoned facts beat data-mined facts (L+D), they beat threshold-scrambled rules (L+P), and the advantage grows when labels are thinned. A devil's-advocate review found 11 problems, all fixed (design section 11).
+- The ontologies hold no executable rules for street facts (release 2026-12-09), so the rule set must be written.
+- Decisions N1-N7 are open (design section 9). N3 makes T1 the first task, which replaces the v57 order.
+- The new-chat prompt docs/prompt-build-chat-2026-12-26.md is now revision 2. Use it only after he approves N1-N7.
+- Nothing ran this turn. Main queue: last 616 (next 617). Status lane: last s604 (next s605). Jobs 614-616 may finish; nothing depends on them.
+
 ## State on December 26, 2026, 14:20 UTC (BUILD chat hands over to a new build chat)
 
 - Register v57: model-design recommendations D1-D11 approved; order T2, T1, T4; STOP after T2 whatever the result, for Evangelos to decide on T1 and T4.
