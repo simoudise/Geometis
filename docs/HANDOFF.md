@@ -42,6 +42,12 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 26, 2026, 14:20 UTC (BUILD chat hands over to a new build chat)
+
+- Register v57: model-design recommendations D1-D11 approved; order T2, T1, T4; STOP after T2 whatever the result, for Evangelos to decide on T1 and T4.
+- Next chat prompt: docs/prompt-build-chat-2026-12-26.md. Next free jobs: main 617, status s605.
+- Survey artifacts (public data, aggregates) saved to the Mac mini: work/buckets (osm.json, overture.json, population.json, crawl/, bucket-survey-artifacts-2026-12-26.tar.gz with merged survey, check outputs and the draft report part 1).
+
 ## State on December 26, 2026, 14:00 UTC (BUILD chat; Low Common Data Model next, waiting on Evangelos)
 
 - City checks shelved (register v54): independent check done for 35 of 46 cities; survey "yes" held, about 28 percent of survey "no" were wrong. Only complete, current, downloadable layers count. Mac mini jobs 614-616 (full re-reads of SF, DC, Tucson, Austin and 12 remaining roots) may finish; no agents act on them.
