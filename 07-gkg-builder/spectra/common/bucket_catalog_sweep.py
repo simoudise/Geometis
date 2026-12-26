@@ -105,6 +105,9 @@ def main(cities_dir, out_dir):
     log = open(out / "sweep-log.tsv", "a")
     cities = sorted(p.stem for p in Path(cities_dir).glob("*.geojson") if p.stem != "sf-sample")
     for c in cities:
+        if not json.loads((Path(cities_dir) / f"{c}.geojson").read_text()).get("features"):
+            print("skip, empty polygon file:", c, flush=True)
+            continue
         x0, y0, x1, y1 = bbox(Path(cities_dir) / f"{c}.geojson")
         for kind, words in KINDS.items():
             for w in words:

@@ -106,13 +106,13 @@ def overture_extract(con, geo, city, odir):
     out = {}
     q = {
         "seg": f"""SELECT class, len(speed_limits) > 0 AS sp, len(road_surface) > 0 AS su,
-                          list_transform(sources, s -> s.dataset) AS ds,
+                          list_transform(sources, lambda s: s.dataset) AS ds,
                           ST_Length({tf.format('geometry')}) / 1000 AS km,
                           ST_X(ST_Centroid({tf.format('geometry')})) AS x, ST_Y(ST_Centroid({tf.format('geometry')})) AS y
                    FROM read_parquet('{BASE}/theme=transportation/type=segment/*', hive_partitioning=1), poly
                    WHERE {bb} AND subtype = 'road' AND ST_Intersects(geometry, poly.g)""",
         "bld": f"""SELECT height IS NOT NULL AS h, num_floors IS NOT NULL AS f,
-                          list_transform(sources, s -> s.dataset) AS ds,
+                          list_transform(sources, lambda s: s.dataset) AS ds,
                           ST_X(ST_Centroid({tf.format('geometry')})) AS x, ST_Y(ST_Centroid({tf.format('geometry')})) AS y
                    FROM read_parquet('{BASE}/theme=buildings/type=building/*', hive_partitioning=1), poly
                    WHERE {bb} AND ST_Intersects(geometry, poly.g)""",
