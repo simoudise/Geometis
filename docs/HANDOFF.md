@@ -42,6 +42,15 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 26, 2026, 05:45 UTC (BUILD chat; city survey second pass done, independent check next)
+
+- Survey: 46 cities measured (jobs 600-612). Overture release 2026-10-21.0 is gone from S3; all cities use 2026-12-16.0. Census API now needs a key, so population comes from the public Vintage 2024 estimates file (job 612).
+- City-published data: first pass (agents) left 314 of 782 cells unverified; the second pass (catalog sweep job 608 + agents) left 17. Merged table: /home/claude/buckets/merge/merged.json (cloud workspace; merge.py keeps provenance). Many first-pass "no" cells are suspect (agents opened only layer 0 of services).
+- Job 613 (running since 05:31 UTC) reads every layer description on 91 city ArcGIS roots (honors robots.txt, no tokens) into work/buckets/crawl/layers/<city>.jsonl, so the independent check works from files (register v51; avoids per-site approval prompts).
+- Decisions: v50 (government form descriptive only; city data count = measured indicator of fingerprint factor b), v51 (bulk reading on the Mac mini), v52 (three nested Common Data Models Low/Typical/High by the 25th/50th/75th percentile city per attribute; city kinds enter at >=85/50/25 percent of cities; county/regional publishers count), v53 (currency: operational data edited within 2 years, inventories within 5; judged on the data's own edit date; undated = not current).
+- Preliminary (before the independent check): population predicts none of the four primary measures; density predicts sidewalk tags (rho 0.55) and crossings (0.60); city-published kinds track speed-limit (0.48) and sidewalk (0.63) tag coverage; government form shows no pattern. SF sits above the 75th percentile on pedestrian detail, at the median on speed tags.
+- Next: independent check on merged.json using the crawl files (every "no", a third of "yes", 6 cities blind, completeness and edit dates); then the report docs/city-bucket-survey-results-*.md with the three levels computed after the check.
+
 ## State on December 26, 2026, 02:45 UTC (BUILD chat; city bucket survey running)
 
 - Evangelos questioned whether a Common Data Model built from San Francisco makes sense, because San Francisco's open data are much richer than Sacramento's or Riverside's. Register v47: pursue city buckets first; the full-graph plan (docs/full-gkg-vs-common-plan-2026-12-26.md) is ON HOLD until the Common side is redefined from the buckets.
