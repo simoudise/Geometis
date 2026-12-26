@@ -136,12 +136,14 @@ def main(roots_json, out_dir):
             summary.setdefault(c, {})[r] = {"layers": ok, "errors": len(rows) - ok}
             print(json.dumps({"city": c, "root": r, "layers": ok, "errors": len(rows) - ok}), flush=True)
 
-    jobs = [j for j in jobs if j[0] not in done]
+    if not os.environ.get("KEEP_DONE_CITIES"):
+        jobs = [j for j in jobs if j[0] not in done]
     # one worker per host at a time: group roots by host and run hosts in parallel
     by_host = {}
-    for j in jobs:
-        by_host.setdefault(urlparse(j[1]).netloc, []).append(j)
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    for j in jobs:   # PARALLEL_BY_ROOT=1 reads different organizations on one shared Esri host at the same time
+        key = j[1] if os.environ.get("PARALLEL_BY_ROOT") else urlparse(j[1]).netloc
+        by_host.setdefault(key, []).append(j)
+    with ThreadPoolExecutor(max_workers=int(os.environ.get("WORKERS", "8"))) as ex:
         list(ex.map(lambda js: [run(j) for j in js], by_host.values()))
     (out / "crawl-summary.json").write_text(json.dumps(summary, indent=1))
 
