@@ -42,6 +42,15 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 26, 2026, 18:10 Pacific Dec 25 (BUILD chat; full-graph plan waiting on Evangelos)
+
+- Evangelos judged the teacher check's design "Unacceptable": the build chat used a one-hop attribute table of its own choosing and did not put that narrowing to him, which repeated the Test 2 reduced-export mistake. Register v45 (standing rule): designs use the full power of the GKG first; the first comparison is the full-detail GKG against the Common Data Model on the same tasks; distillation comes second; any narrowing goes to him before any run.
+- Register v46: build chat job ranges are now main 600-699 and status s600-s699 (scan of all job folders on Dec 26 found them unused). He approved writing the full-graph plan.
+- Plan: docs/full-gkg-vs-common-plan-2026-12-26.md (revision 2, commit 6525d4d, SHA-256 87051ec2...), after a devil's-advocate review. Nothing has run. It waits on his decisions D1-D11 (section 11).
+- The review found that the SPECTRA loader (gkgraph.py) leaves part of the graph out: four attribute tables are never read (osm_crosswalk, place_building, stop_road, transit_stop_time); place classes and other columns with more than 32 values are hashed into 32 slots; date-word and other name filters drop real columns; the sampler shares neighbor slots across relations. These omissions also applied to the Dec 18-22 SPECTRA pilot. The plan builds a new loader and a feature manifest for his approval before any training.
+- Inventory: work/spectra/inventory-teacher-vs-common-2026-12-26.csv on the Mac mini (aggregate counts from the Dec 17 r2 manifests; not in the repository).
+- He asked whether the 83 percent entity share means other cities (Waymo cities) can supply the data. Answer given: no. The 83 percent is San Francisco only, computed comfort readings and proximity edges inflate it (61 percent without the comfort readings), and the inventory covered only the eight graded cities.
+
 ## State on December 26, 2026, 16:45 Pacific Dec 25 (BUILD chat; teacher check done)
 
 - Job 596 finished 00:16 UTC Dec 26. Verdict FAIL: D is untestable on T1. Teacher vs M2-common gain 1,432 (95% interval 783 to 2,081); teacher vs the same recipe on the common-source graph 1,075 (629 to 1,521); margin 1,460.7. An independent agent recomputed every row and confirmed the verdict. Results: ~/geometis-data/stage0/teacher-check-t1-2026-12-25.json.
