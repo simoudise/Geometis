@@ -42,6 +42,12 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 26, 2026, 16:45 Pacific Dec 25 (BUILD chat; teacher check done)
+
+- Job 596 finished 00:16 UTC Dec 26. Verdict FAIL: D is untestable on T1. Teacher vs M2-common gain 1,432 (95% interval 783 to 2,081); teacher vs the same recipe on the common-source graph 1,075 (629 to 1,521); margin 1,460.7. An independent agent recomputed every row and confirmed the verdict. Results: ~/geometis-data/stage0/teacher-check-t1-2026-12-25.json.
+- Close-out report final: docs/transfer-closeout-2026-12-25.md (repo, project, Drive SPECTRA), after a devil's-advocate review. Test plan change log has a Dec 26 note correcting the typed margin (1,461.4 should read 1,460.71).
+- Open for Evangelos: whether D stops entirely or continues on T2-T5; new job number ranges for any further Mac mini work (main queue 597-599 left; status lane used up). Nothing is running.
+
 ## State on December 25, 2026, 08:30 Pacific (BUILD chat; teacher check running)
 
 - Evangelos's decisions (register v43-v44): the Dec 23 transfer plan becomes an internal close-out report (draft docs/transfer-closeout-2026-12-25.md; section 4 waits for the result); the T1 teacher check runs. After a devil's-advocate review he chose: pass when the lower end of the gain's 95% interval exceeds 1,461 (and gain >= max(2 SE, 1,461)); the teacher must also beat the same recipe on the Common export; countermeasures installed before 2024 only; work zones ended before 2024 only. Frozen in the test plan change log (Dec 25 row) before any teacher result.
