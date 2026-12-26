@@ -42,6 +42,14 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 26, 2026, 14:00 UTC (BUILD chat; Low Common Data Model next, waiting on Evangelos)
+
+- City checks shelved (register v54): independent check done for 35 of 46 cities; survey "yes" held, about 28 percent of survey "no" were wrong. Only complete, current, downloadable layers count. Mac mini jobs 614-616 (full re-reads of SF, DC, Tucson, Austin and 12 remaining roots) may finish; no agents act on them.
+- Evangelos's direction (Dec 26): build the LOW Common Data Model first (San Francisco open data thinned to the 25th-percentile city; no city-published data, because no kind reaches 85 percent of cities), compare the Teacher with Low, then distillation; build Medium only if the Teacher clearly beats Low. T3 and T5 shelved (v55); tasks are T1, T2, T4.
+- Waiting on Evangelos: (1) recompute walking distances, walksheds and traffic stress on the thinned map (recommended yes); (2) walking routes fall back to street centerlines where sidewalks are removed (recommended yes); then approval of the Teacher model's feature manifest and trimmed decisions D1-D11, and of a written distillation design.
+- Free work that can proceed: T2 and T4 stage 0 baselines and frozen margins; the new loader that reads every table.
+- Draft: docs/sf-common-levels-definition-2026-12-26.md (three levels; superseded in scope by the Low-first decision; its review findings on network thinning, inherited Common-graph limits and nested random draws apply to Low).
+
 ## State on December 26, 2026, 05:45 UTC (BUILD chat; city survey second pass done, independent check next)
 
 - Survey: 46 cities measured (jobs 600-612). Overture release 2026-10-21.0 is gone from S3; all cities use 2026-12-16.0. Census API now needs a key, so population comes from the public Vintage 2024 estimates file (job 612).
