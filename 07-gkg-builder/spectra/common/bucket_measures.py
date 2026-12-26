@@ -5,7 +5,7 @@ Design: docs/city-bucket-survey-design-2026-12-26.md (register v48-v49). Public 
 Two steps, each a subcommand:
 
   overture <cities_dir> <ua_zip> <out_dir>
-      For each city polygon (<city>.geojson, TIGER 2024 place): reads Overture 2026-10-21.0 road segments, buildings
+      For each city polygon (<city>.geojson, TIGER 2024 place): reads Overture (release REL) road segments, buildings
       and places that intersect the polygon (DuckDB httpfs, bounding-box pushdown, as overture_coverage.py does),
       keeps one compact row per feature (centroid in EPSG:5070, length, attributes, source datasets) in
       <out_dir>/overture/<city>-{seg,bld,plc}.parquet, then measures. It also fixes each city's center:
@@ -37,7 +37,8 @@ import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-REL = "2026-10-21.0"
+import os
+REL = os.environ.get("OVERTURE_RELEASE", "2026-12-16.0")  # 2026-10-21.0, the GKG's release, left S3 by Dec 26 (job 602)
 BASE = f"s3://overturemaps-us-west-2/release/{REL}"
 MAJOR = {"motorway", "trunk", "primary", "secondary", "tertiary"}
 LOCAL = {"unclassified", "residential", "living_street"}
