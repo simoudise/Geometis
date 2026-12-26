@@ -1,5 +1,7 @@
 # Prompt for the next GeoMetis build chat (December 26, 2026)
 
+ON HOLD (register v58, Dec 26): do not use this prompt. Evangelos requires the design to serve his neurosymbolic definition (the symbolic layer reasons, the neural layer predicts using those conclusions). A revised prompt will replace this one.
+
 Paste everything below the line into a new chat in the GeoMetis project.
 
 ---
