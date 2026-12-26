@@ -8,7 +8,7 @@ The survey measures, for about 36 US cities, how much open data and how much cit
 
 The survey answers three questions before any bucket exists:
 1. Does city size predict open-data coverage?
-2. Does form of government, or evidence of a digital strategy, predict how much data a city publishes (the claim in Evangelos's published paper)?
+2. How much street data does each city publish? Register v50: this count is reported as a measured indicator of the fingerprint's factor (b), adopting the right technologies for instrumenting and managing the transportation system, beside the graded ratings where both exist. Form of government is a descriptive column only; the published paper does not tie the transition to form of government.
 3. Where inside a city are the open-data gaps (by road class and by distance from downtown)? The thinning step needs this.
 
 ## 2. Cities (36)
