@@ -1,6 +1,6 @@
 """Load one GKG export, whole, for the neurosymbolic experiments (register v45, v57 D1-D10; design section 6).
 
-  python -I gkgload.py EXPORT --manifest OUT.json [--open fields_open.json] [--profile]     read everything, write the manifest
+  python -I gkgload.py EXPORT --manifest OUT.json [--profile]     read everything, write the manifest
 
 What it does that the SPECTRA loader (train/gkgraph.py) did not:
 - It reads every table: also osm_crosswalk, place_building, stop_road and transit_stop_time.
@@ -8,6 +8,8 @@ What it does that the SPECTRA loader (train/gkgraph.py) did not:
 - Every ontology class is its own node type, with its own input layer. If a class comes from two kinds of source, each is a type.
 - Categories keep every value as its own code; nothing is hashed.
 - Dates become ages on 2024-01-01. A date inside 2024-2025 is removed by field, never by matching words in a name.
+- An ontology individual (loading, Tuesday, painted safety zone) has its own code, so the network can tell it from the
+  others of its class.
 - Edges carry all their numbers and their provenance code, and run in both directions.
 Entities that leave (all recorded in the manifest):
 - countermeasures not known to be installed before 2024, and work zones not known to have ended before 2024 (register v44);
@@ -93,7 +95,53 @@ def access_restrictions(s):
     return {"rules": ("multi", [code(x) for x in s])}
 
 
-JSON = {"lts_inputs": lts_inputs, "access_restrictions": access_restrictions}
+POINTS = {c: i * 22.5 for i, c in enumerate("N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split())}
+DAY = re.compile(r"(\d{4}-\d{2}-\d{2})|(\d{1,2})/(\d{1,2})/(\d{4})")
+
+
+def direction(s):
+    """OpenStreetMap direction (degrees or compass point) as sine and cosine; a range or a list counts as missing."""
+    def deg(x):
+        x = str(x).strip().upper() if pd.notna(x) else ""
+        return POINTS[x] if x in POINTS else float(x) if re.fullmatch(r"\d+(\.\d+)?", x) else np.nan
+    a = np.radians(np.array([deg(x) for x in s], float))
+    return {"sin": ("raw", np.sin(a)), "cos": ("raw", np.cos(a))}
+
+
+def aps(s):
+    """Accessible pedestrian signal: installed, pending or future, and the number of push buttons. The rest of the text
+    names the installing project and the device, and is not read (register v57 D2)."""
+    st, n = [], []
+    for x in s:
+        x = str(x).strip().upper() if pd.notna(x) else ""
+        st.append(None if not x else "pending" if x.startswith("PENDING") else "future" if x.startswith("FUTURE") else "installed" if "APS" in x else "other")
+        m = re.search(r"\((\d+)\)\s*$", x)
+        n.append(float(m.group(1)) if m else np.nan)
+    return {"status": ("cat", st), "buttons": ("num", n)}
+
+
+def policy_enacted(s):
+    """Who enacted a curb policy, and when."""
+    who, day = [], []
+    for x in s:
+        x = str(x) if pd.notna(x) else ""
+        m = DAY.search(x)
+        day.append(None if not m else m.group(1) or f"{m.group(4)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}")
+        who.append(DAY.sub("", x).strip(" ,") or None)
+    return {"by": ("cat", who), "date": ("date", day)}
+
+
+def not_in_uko(s):
+    """Fields of the SFMTA Digital Curb that have no UKO property (relations/digitalcurb.py)."""
+    j = [json.loads(x) if isinstance(x, str) and x else {} for x in s]
+    out = {}
+    for k in sorted({k for d in j for k in d}):
+        v = [None if d.get(k) in (None, "", "NONE") else d[k] for d in j]
+        out[k] = ("num" if k in ("rate", "no_return") else "multi" if k == "weeks_of_month" else "cat", v)
+    return out
+
+
+SPLIT = {"lts_inputs": lts_inputs, "access_restrictions": access_restrictions, "direction": direction, "aps": aps, "policyEnactedBy": policy_enacted, "not_in_uko": not_in_uko}
 
 
 class Block:
@@ -105,11 +153,11 @@ class Block:
         s = pd.Series(s).reset_index(drop=True)
         assert len(s) == self.rows, name
         rec["missing"] = round(float(s.isna().mean()), 4) if len(s) else None
-        if act in ("num", "clock", "date"):
+        if act in ("num", "clock", "date", "raw"):
             if act == "date":
                 v, rec["removed_inside_2024_2025"] = ages(s, name)
             else:
-                v = numbers(s, name) if act == "num" else hours(s, name)
+                v = numbers(s, name) if act in ("num", "raw") else hours(s, name)
             self.num += [v.astype(np.float32) if act != "num" else slog(v), np.isnan(v).astype(np.float32)]
             self.num[-2] = np.nan_to_num(self.num[-2])
             self.names += [name, name + "?"]
@@ -142,15 +190,10 @@ class Block:
 
 
 class GKG:
-    def __init__(self, folder, crash_following=True, drop_signals=(), open_fields=None, profile=False):
+    def __init__(self, folder, crash_following=True, drop_signals=(), profile=False):
         self.dir, self.profile, self.unlisted = Path(folder), profile, {}
         self.man = {"export": str(folder), "crash_following": crash_following, "fields": {}, "entities_left_out": {}, "edges": {}, "unlisted": self.unlisted}
         self.props = {k: dict(v) for k, v in F.PROPS.items()}
-        for k, v in (open_fields or {}).items():
-            clash = [n for n in v if self.props[k].get(n, v[n]) != v[n]]
-            if clash:
-                raise ValueError(f"{k}: fields_open.json contradicts fields.py on {clash}")
-            self.props[k].update(v)
         t = pq.read_table(self.dir / "nodes.parquet").to_pandas()
         self.aux = pq.read_table(self.dir / "aux_entities.parquet").to_pandas()
         gone = self._leave(crash_following)
@@ -168,6 +211,8 @@ class GKG:
         self.block = {}
         self._tables()
         self._aux()
+        ind = np.flatnonzero(pd.Series(self.kind).astype(str).str.endswith("_individual").to_numpy())
+        self._fill("nodes", ind, pd.DataFrame({"individual": self.urn.to_numpy(object)[ind]}), {"individual": "cat"})
         self._values()
         for i, name in enumerate(self.type_names):
             if name not in self.block:
@@ -247,11 +292,14 @@ class GKG:
                 rec[key] = {"from": where, "action": act}
                 if act in F.LEFT_OUT:
                     continue
+                if act != "geom" and not df[c].iloc[sel].notna().any():
+                    rec[key]["note"] = "empty in this export"
+                    continue
                 full = pd.Series(df[c].iloc[sel].array, index=r).reindex(np.arange(n))
                 if act == "geom":
                     self._geom(idx[sel], df[c].to_numpy(object)[sel])
-                elif act == "json":
-                    for k, (a, v) in JSON[c](full).items():
+                elif act == "each":
+                    for k, (a, v) in SPLIT[c](full).items():
                         rec[f"{key}.{k}"] = {"from": where, "action": a}
                         b.add(f"{key}.{k}", a, v, rec[f"{key}.{k}"])
                 else:
@@ -332,7 +380,6 @@ class GKG:
             fe = d.feature_eid.fillna(-1).to_numpy(np.int64)
             j = np.where((fe >= 0) & (fe < len(self.lookup)), self.lookup[np.clip(fe, 0, len(self.lookup) - 1)], -1)
             self.xy[i[j >= 0]] = self.xy[j[j >= 0]]
-            d = d[[c for c in d.columns if c not in F.VALUES or F.VALUES[c] in F.LEFT_OUT or d[c].notna().any()]]
             self._fill("value:" + f.stem, i, d, F.VALUES)
         for b in self.block.values():
             b.done()
@@ -415,11 +462,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("export")
     ap.add_argument("--manifest", required=True)
-    ap.add_argument("--open", help="fields_open.json: entries for the kinds that appendix C lists in part")
     ap.add_argument("--profile", action="store_true", help="list fields without an entry instead of stopping")
     a = ap.parse_args()
     t0 = time.time()
-    g = GKG(a.export, open_fields=json.loads(Path(a.open).read_text()) if a.open else None, profile=a.profile)
+    g = GKG(a.export, profile=a.profile)
     m = g.manifest()
     m["seconds"] = round(time.time() - t0, 1)
     Path(a.manifest).write_text(json.dumps(m, indent=1, default=str))

@@ -145,6 +145,22 @@ def test_every_field_is_in_the_manifest():
         assert set(pd.read_parquet(f).columns) <= seen, (f.stem, set(pd.read_parquet(f).columns) - seen)
 
 
+def test_individuals_have_their_own_code():
+    b, _ = block(L.GKG(export()), "uko:IntersectionControlType")
+    assert b.vocab["individual"] == [None, "sig"] and b.cat["individual"].tolist() == [1]
+
+
+def test_mixed_fields():
+    a = L.aps(pd.Series(["PENDING", "APS ENAV 2WIRE WALKFIRST PCS (8)", None, "FUTURE"]))
+    assert a["status"][1] == ["pending", "installed", None, "future"] and a["buttons"][1][1] == 8 and np.isnan(a["buttons"][1][0])
+    d = L.direction(pd.Series(["n", "90", "23-101", "SW", None]))
+    assert np.allclose(d["sin"][1][[0, 1, 3]], [0, 1, -2 ** -.5]) and np.isnan(d["cos"][1][[2, 4]]).all()
+    p = L.policy_enacted(pd.Series(["MTA Board, 2017-06-06", "enacted 4/5/2016", None]))
+    assert p["by"][1] == ["MTA Board", "enacted", None] and p["date"][1] == ["2017-06-06", "2016-04-05", None]
+    u = L.not_in_uko(pd.Series([json.dumps({"rate": "0.0", "purpose": "NONE"}), json.dumps({"purpose": "loading"})]))
+    assert u["rate"] == ("num", ["0.0", None]) and u["purpose"] == ("cat", [None, "loading"])
+
+
 if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):

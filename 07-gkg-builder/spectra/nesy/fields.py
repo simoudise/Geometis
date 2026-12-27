@@ -5,14 +5,15 @@ Actions
   num    number: sign(x)*log1p(|x|) plus a missing mark             bool   true, false or missing
   cat    category: every value its own code, no hashing             multi  ';'-separated list: one code per member
   date   age in years on 2024-01-01; a date inside 2024-2025 is removed (time rule, Q5) and counted as missing
-  clock  time of day in hours                                       json   small JSON object, expanded by a named function
+  clock  time of day in hours
+  each   a mixed field that a named function splits into the kinds above (gkgload.SPLIT)
   geom   shape numbers only; position never enters (v20 M3)
 Left out, always with the rule that requires it
   key    identifier used to join tables and edges                   text   name or free text (register v57 D2)
   place  coordinate or location code (v20 M3, register v19)         label  held-back task variable (task rule, Dec 12)
   meta   bookkeeping of the file, the same for every row or about the download, not about the city
 """
-N, B, C, M, D, T, J, G = "num", "bool", "cat", "multi", "date", "clock", "json", "geom"
+N, B, C, M, D, T, J, G = "num", "bool", "cat", "multi", "date", "clock", "each", "geom"
 K, X, P, L, Z = "key", "text", "place", "label", "meta"
 LEFT_OUT = {K, X, P, L, Z}
 
@@ -30,7 +31,7 @@ KEYS = "geofence_id urn gers_id gers_from_frac gers_to_frac"
 TABLES = {
     "road_segment": f(cat="road_classification subclass speed_limit_unit surface_type speed_limit_source",
                       num="speed_limit_value length_m elev_from_m elev_to_m grade max_abs_grade speed_limit_mph level_of_traffic_stress lts_low lts_high",
-                      bool="is_bridge is_tunnel", json="access_restrictions lts_inputs", geom="geom_wkb_hex", text="name", place="in_core",
+                      bool="is_bridge is_tunnel", each="access_restrictions lts_inputs", geom="geom_wkb_hex", text="name", place="in_core",
                       key=f"eid {KEYS} from_node to_node", meta="build_id"),
     "intersection_node": f(num="degree elevation_m", cat="node_kind", geom="geom_wkb_hex", place="in_core", key="eid geofence_id urn connector_id", meta="build_id"),
     "pedestrian_edge": f(cat="edge_class subclass surface_type", num="length_m elev_from_m elev_to_m grade max_abs_grade", bool="is_bridge is_tunnel",
@@ -52,7 +53,7 @@ TABLES = {
                       label="median_household_income zero_vehicle_share households_below_35k households_100k_plus", key="eid geofence_id urn", meta="build_id acs5_end_year"),
     "segment_city_attr": f(num="city_speed_limit_mph school_zone_limit_mph pci", multi="bikeway_classes", date="speed_limit_mtab_date pci_date bikeway_install_date",
                            key="seg_eid", place="cnn"),
-    "node_city_attr": f(cat="signal_type ped_signal aps rlcam", key="node_eid sig_num", place="cnn"),
+    "node_city_attr": f(cat="signal_type ped_signal rlcam", each="aps", key="node_eid sig_num", place="cnn"),
     # Low only (thin_low.py): the OpenStreetMap signal places; the mark itself is the edge uko:hasControlType.
     "signal_place": f(num="points node_m", key="osm_place_id node_eid", place="in_core band"),
     # Tables without an entity of their own: joined to one, or read as edges (see LINKS in gkgload.py).
@@ -71,8 +72,8 @@ PROPS = {
     "city": f(place="geoid"), "county": f(place="geoid"), "city_block": f(num="area_m2"), "common_space": f(cat="leisure"), "natural_area": f(cat="natural"),
     "neighborhood": f(cat="scheme"), "supervisor_district": f(cat="scheme"), "organization": f(cat="role"), "pda": f(text="jurisdiction"),
     "countermeasure": f(cat="city_measure countermeasureStatus countermeasureType installDatePrecision dataset", num="units", date="installDate", place="cnn", meta="source"),
-    "curb_policy": f(cat="meter_cap_class policyEnactedBy", date="policyValidFrom policyValidTo", num="unmapped_schedule_rows", key="rules", meta="source"),
-    "curb_rule": RULE, "dc_curb_rule": {**RULE, "not_in_uko": C},
+    "curb_policy": f(cat="meter_cap_class", each="policyEnactedBy", date="policyValidFrom policyValidTo", num="unmapped_schedule_rows", key="rules", meta="source"),
+    "curb_rule": RULE, "dc_curb_rule": {**RULE, "not_in_uko": J},
     "curb_zone": f(cat="curbSide locationPrecision", num="curbZoneLengthM mapped_rows regulation_rows snap_distance_m", key="segment", meta="source length_from"),
     "dc_curb_policy": f(cat="policy_category policy_sub_category policy_super_category", date="policyValidFrom policyValidTo", key="rules sfmta_curb_policy_id", meta="source"),
     "dc_curb_zone": f(cat="curbSide locationPrecision primary_policy_category side_of_street", num="curbZoneLengthM num_spaces snap_distance_m",
@@ -85,15 +86,28 @@ PROPS = {
     "stop_time": f(key="stop trip"), "trip": f(key="calendar route"), "truck_constraint": f(cat="rule", key="segment"),
     "weather_station": f(num="elevation_m", key="ghcnh_id isd_id"), "parking": {},
     "work_zone": f(cat="vehicle_impact workZonePurpose dataset", date="workZoneStart workZoneEnd", key="record_id", place="cnn", meta="source"),
-    # Appendix C lists these three only in part (38, 83 and 66 keys). fields_open.json holds the rest once the export is read.
-    "comfort_curb_ramp": f(place="cnn latitude longitude location_address location_city location_state location_zip locid", key="invenid", date="lastupdate",
-                           text="locationdescription", num="conditionscore"),
-    "comfort_entrance": {}, "comfort_seating": {},
+    # Appendix C lists these three only in part; job 622 listed every key of the export.
+    "comfort_curb_ramp": f(cat="crexist surfcond slopewing crpossible liptoohigh paintedred crtoonarrow heavytraffic levellandtop sloperangeid topclearance colorcontrast "
+                               "curbreturnloc flushtocorner sideclearance detectablesurf insidecrosswalk levellandbottom vitalfacilities positiononreturn probstreetmeetcr "
+                               "signalpoleinwing catchbasinfrontofcr possbasementobstacle prob", num="conditionscore", key="invenid locid", text="locationdescription",
+                           place="xloc yloc cnn latitude longitude location_address location_city location_state location_zip", meta="lastupdate"),
+    "comfort_entrance": f(cat="entrance door level wheelchair button_operated foot access barrier ramp highway ramp:wheelchair automatic_door amenity indoor bicycle dog fee "
+                              "emergency lit colour material locked door:colour male female toilets:disposal motor_vehicle man_made takeaway tactile_paving exit cuisine leisure sport "
+                              "office tourism healthcare:speciality brand maxheight opening_hours repeat_on access:conditional layer", num="door:wings",
+                          key="@id ref brand:wikidata operator:wikidata mapillary", meta="@type source source:position check_date survey:date",
+                          place="level:ref addr:street addr:housenumber addr:city addr:state addr:postcode addr:country addr:unit addr:flats addr:floor addr:housename",
+                          text="fixme note name name:ja name:ko description email phone website website:calendar contact:facebook contact:instagram contact:email contact:phone "
+                               "contact:website wikimedia_commons inscription note:inscription"),
+    "comfort_seating": f(cat="amenity lit access material backrest leisure colour covered armrest tourism layer maxlength level bench barrier two_sided surface historic memorial "
+                             "artwork_type indoor bench:type wheelchair sport natural seats:separated informal reservation", num="seats height capacity ele ele:ellipsoid",
+                         each="direction", date="start_date", key="@id ref subject:wikidata operator:wikidata", meta="@type source check_date",
+                         place="level:ref addr:state addr:street addr:postcode addr:housenumber addr:unit",
+                         text="wpt_description image note fixme inscription flickr phone name name:zh manufacturer url artist_name subject website subject:wikipedia description "
+                              "note:inscription operator"),
 }
-OPEN_KINDS = {"comfort_curb_ramp", "comfort_entrance", "comfort_seating", "parking", "gbfs_system"}
 
 # Measured values: every column of gkg.measured_value.
 VALUES = f(num="value moe moe_level threshold_min standardized scaling_residual", cat="kind variable unit procedure travel_mode component formula_version derivation category_value "
-           "local_hour street_side", date="period_start period_end observed_at ref_date", key="eid feature_eid source_eid fingerprint_eid", meta="source_table crash_derived")
+           "local_hour street_side volume_direction count_hour count_dow category origin location_precision", bool="on_one_carriageway", date="period_start period_end observed_at ref_date", key="eid feature_eid source_eid fingerprint_eid source_record", meta="source_table crash_derived")
 # Edge files: relation, provenance code (a relation can have several, and they mean different things) and value.
 EDGES = f(key="rid subj obj target", num="value_m straight_m walk_m", cat="pid measured_to", bool="inside_target")
