@@ -42,6 +42,27 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 27, 2026, 16:45 UTC (BUILD chat; neurosymbolic design revision 3, waiting on Evangelos)
+
+- Evangelos read revision 2 and found serious omissions (register v60):
+  - It left out the Trip Labeling Pipeline.
+  - It reasoned and tested over streets only, ignoring places, spaces and their relations.
+  - It ignored the four roles of reasoning (facilitate, expedite, accuracy, confidence).
+  - It used question-like headings and the word "arm".
+  - It made no room for expert-defined or expert-validated rules.
+  - It did not recognize v21 as the latest architecture, or that a megapatch to v22 follows.
+  He approved N1-N7 on the condition that his comments needed no further changes. They did, so N1, N2, N3 and N6 return to him.
+- He supplied GeoMetis Vision Demo v5 (CCTA scenario, synthetic). The design now tests its latent-risk and interval claims on real San Francisco data.
+- docs/neurosymbolic-design-2026-12-26.md revision 3 covers his comments. Two independent reviews followed: a devil's advocate, and a check against his comments, v21, the TLP results, the export spec and the demo. All their findings were fixed (design section 11). Main corrections:
+  - v21 stage 5 already writes derived facts, and latent link prediction already surfaces expert-reviewed links, so the gap is restated.
+  - Low holds no curb, countermeasure or curb-ramp data, so rules that need them are marked as not firing on Low.
+  - TLP stop labels need trips.
+  - Placebo and data-mined controls are strengthened; intervals are calibrated by conformal prediction; rules are frozen before any held-out read.
+- New decisions: N8 (event schedules for step 2, lifting v42 for that step), N9 (experts who validate rules), N10 (the Q4/D1 conflict on traffic volume, now listed in register section 2).
+- The v22 megapatch follows his approval of revision 3. Its contents are listed in design section 9.
+- docs/prompt-build-chat-2026-12-26.md is revision 3. It is used only after approval.
+- Nothing ran on the Mac mini. Main queue: last 616 (next 617). Status lane: last s604 (next s605).
+
 ## State on December 26, 2026, 14:40 UTC (BUILD chat; neurosymbolic design written, waiting on Evangelos)
 
 - Evangelos added a scope point (register v59): many mobility decisions are not about crashes, and risk comes in several types, so the work must also find which classes of decisions the approach fits.
