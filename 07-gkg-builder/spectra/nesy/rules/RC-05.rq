@@ -1,0 +1,30 @@
+# Rule: RC-05
+# Title: Bicycle share of crashes on an arterial segment
+# Fact kind: R5 input
+# Risk type: share of vehicle-bicycle crashes on the segment
+# Source class: codified
+# Source: AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-9 and Equation 12-20
+# Reads: road class, lane count, one-way tag, speed limit
+# Writes: reo:crashShareFor reo:VehicleBicyclistAccidentEvent
+# Fires on Low: yes, where lanes are tagged
+# Fires on missing data: no
+# Caveat: As RC-04. VALUES NOT YET CONFIRMED against the published table.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?seg ; mlo:producedByRule mlo:RC-05 ; mlo:labelNumericValue ?value ;
+        reo:crashShareFor reo:VehicleBicyclistAccidentEvent .
+} WHERE {
+  ?seg a uko:RoadSegment ; uko:roadClassification ?class ; uko:numberOfLanes ?lanes ; uko:speedLimit ?mph .
+  FILTER(?class IN ("primary", "secondary", "tertiary"))
+  FILTER NOT EXISTS { ?seg uko:isOneWay true }
+  VALUES (?lanes ?slow ?fast) { (2 0.018 0.004) (3 0.027 0.007) (4 0.011 0.002) (5 0.050 0.012) }
+  BIND(IF(?mph <= 30, ?slow, ?fast) AS ?value)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RC-05:", STRAFTER(STR(?seg), "urn:"))) AS ?fact)
+}

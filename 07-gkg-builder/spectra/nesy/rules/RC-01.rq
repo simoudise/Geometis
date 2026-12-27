@@ -1,0 +1,38 @@
+# Rule: RC-01
+# Title: Bus stops near a signalized intersection
+# Fact kind: R1
+# Risk type: vehicle-pedestrian crashes at the intersection
+# Source class: codified
+# Source: AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-28
+# Reads: uko:IntersectionNode, uko:hasControlType, uko:TransitStop, geometry
+# Writes: reo:riskCondition reo:RC_TRANSIT_STOPS_NEAR_SIGNAL
+# Fires on Low: yes
+# Fires on missing data: no
+# Caveat: Almost every signalized intersection in San Francisco has three or more stops, so the factor barely varies.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?node ; mlo:producedByRule mlo:RC-01 ; mlo:labelNumericValue ?value ;
+        reo:riskCondition reo:RC_TRANSIT_STOPS_NEAR_SIGNAL .
+} WHERE {
+  # a signalized intersection of three or more legs on an arterial
+  { SELECT ?node (COUNT(DISTINCT ?leg) AS ?legs) (MAX(?art) AS ?onArterial) WHERE {
+      ?node a uko:IntersectionNode ; uko:hasControlType uko:CONTROL_SIGNAL .
+      ?leg a uko:RoadSegment ; uko:connectsTo ?node ; uko:roadClassification ?class .
+      BIND(IF(?class IN ("primary", "secondary", "tertiary"), 1, 0) AS ?art)
+    } GROUP BY ?node }
+  FILTER(?legs >= 3 && ?onArterial = 1)
+  { SELECT ?node (COUNT(DISTINCT ?x) AS ?n) WHERE {
+      ?node a uko:IntersectionNode ; uko:hasControlType uko:CONTROL_SIGNAL ; geo:hasGeometry/geo:asWKT ?gn .
+      OPTIONAL { ?x a/rdfs:subClassOf* uko:TransitStop . ?x geo:hasGeometry/geo:asWKT ?gx . FILTER(geof:distance(?gn, ?gx, uom:metre) <= 304.8) }
+    } GROUP BY ?node }
+  FILTER(?n >= 1)
+  BIND(IF(?n >= 3, 4.15, 2.78) AS ?value)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RC-01:", STRAFTER(STR(?node), "urn:"))) AS ?fact)
+}

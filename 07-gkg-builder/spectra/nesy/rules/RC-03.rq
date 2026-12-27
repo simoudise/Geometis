@@ -1,0 +1,39 @@
+# Rule: RC-03
+# Title: Alcohol sales near a signalized intersection
+# Fact kind: R1
+# Risk type: vehicle-pedestrian crashes at the intersection
+# Source class: codified
+# Source: AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-30
+# Reads: uko:IntersectionNode, uko:hasControlType, uko:Bar, place category, geometry
+# Writes: reo:riskCondition reo:RC_ALCOHOL_SALES_NEAR_SIGNAL
+# Fires on Low: yes
+# Fires on missing data: no
+# Caveat: The manual also counts restaurants, convenience stores and groceries that sell alcohol. The graph does not say which do, so the rule counts sure sellers only and can understate the level.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?node ; mlo:producedByRule mlo:RC-03 ; mlo:labelNumericValue ?value ;
+        reo:riskCondition reo:RC_ALCOHOL_SALES_NEAR_SIGNAL .
+} WHERE {
+  # a signalized intersection of three or more legs on an arterial
+  { SELECT ?node (COUNT(DISTINCT ?leg) AS ?legs) (MAX(?art) AS ?onArterial) WHERE {
+      ?node a uko:IntersectionNode ; uko:hasControlType uko:CONTROL_SIGNAL .
+      ?leg a uko:RoadSegment ; uko:connectsTo ?node ; uko:roadClassification ?class .
+      BIND(IF(?class IN ("primary", "secondary", "tertiary"), 1, 0) AS ?art)
+    } GROUP BY ?node }
+  FILTER(?legs >= 3 && ?onArterial = 1)
+  { SELECT ?node (COUNT(DISTINCT ?x) AS ?n) WHERE {
+      ?node a uko:IntersectionNode ; uko:hasControlType uko:CONTROL_SIGNAL ; geo:hasGeometry/geo:asWKT ?gn .
+      OPTIONAL { ?x uko:placeCategory ?cat .
+        FILTER(REGEX(STR(?cat), "(^|_)(bar|pub|gastropub|brewery|winery|liquor_store|beer_wine_spirits_store|nightclub)$")) ?x geo:hasGeometry/geo:asWKT ?gx . FILTER(geof:distance(?gn, ?gx, uom:metre) <= 304.8) }
+    } GROUP BY ?node }
+  FILTER(?n >= 1)
+  BIND(IF(?n >= 9, 1.56, 1.12) AS ?value)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RC-03:", STRAFTER(STR(?node), "urn:"))) AS ?fact)
+}

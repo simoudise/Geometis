@@ -1,0 +1,30 @@
+# Rule: RC-04
+# Title: Pedestrian share of crashes on an arterial segment
+# Fact kind: R5 input
+# Risk type: share of vehicle-pedestrian crashes on the segment
+# Source class: codified
+# Source: AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-8 and Equation 12-19
+# Reads: road class, lane count, one-way tag, speed limit
+# Writes: reo:crashShareFor reo:VehiclePedestrianAccidentEvent
+# Fires on Low: yes, where lanes are tagged
+# Fires on missing data: no
+# Caveat: This is the ratio of pedestrian crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?seg ; mlo:producedByRule mlo:RC-04 ; mlo:labelNumericValue ?value ;
+        reo:crashShareFor reo:VehiclePedestrianAccidentEvent .
+} WHERE {
+  ?seg a uko:RoadSegment ; uko:roadClassification ?class ; uko:numberOfLanes ?lanes ; uko:speedLimit ?mph .
+  FILTER(?class IN ("primary", "secondary", "tertiary"))
+  FILTER NOT EXISTS { ?seg uko:isOneWay true }
+  VALUES (?lanes ?slow ?fast) { (2 0.036 0.005) (3 0.041 0.013) (4 0.022 0.009) (5 0.030 0.023) }
+  BIND(IF(?mph <= 30, ?slow, ?fast) AS ?value)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RC-04:", STRAFTER(STR(?seg), "urn:"))) AS ?fact)
+}
