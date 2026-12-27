@@ -59,7 +59,7 @@ Jobs 617 and 618 built two trial draws. An independent agent recomputed them wit
 
 **An effect of the approved single rank.** Each street has one random rank for all its tags, so its tags disappear together. In draw 1 the share of major-road length with no speed, lanes or surface tag rises from 4% to 38%.
 
-**The effect on speed.** Thinning changes the final speed on only 2,262 of 49,387 core segments, because statutory and class-median values fill the gaps. The Teacher's gain from speed data will therefore be small.
+**The effect on speed.** Thinning changes the final speed on only 2,262 of 49,387 core segments, because statutory and class-median values fill the gaps. Low's final speed values therefore stay close to those of the Common graph, and most of the loss shows in the record of where each speed came from.
 
 ## 5. Neighborhood Rules
 
