@@ -25,7 +25,8 @@ Rules
 - Speed: the class-median fallback is recomputed from the posted speeds that remain; the statutory rule is unchanged
   (register v9, v10). Level of traffic stress follows from the thinned speed, lanes, one-way and cycleway values (v56).
 - Walking routes: a pedestrian fragment that thinning cuts off the walking network joins the street centerlines at the
-  nearest street node (v56). The network rule itself is the builder's (relations/build.py, gkg/stage3_transit.py).
+  nearest street node, once, from its nearest point (v56). A place that attached to the main network before thinning
+  attaches to it afterward. The network rule itself is the builder's (relations/build.py, gkg/stage3_transit.py).
 """
 import argparse
 import hashlib
@@ -412,28 +413,53 @@ class Low:
         keepn = np.r_[np.ones(len(n), bool), ~self.gone[pn.eid.to_numpy()]]
         m = graph(p[~self.gone[p.eid]], ap[~self.gone[ap.eid]])
         info = {}
+        self.main0 = None
+        self.deg0 = np.diff(graph(p, ap).indptr)
         if not self.a.validate:
             _, c0 = connected_components(graph(p, ap), directed=False)
             _, c1 = connected_components(m, directed=False)
             main0 = np.bincount(c0).argmax()
             main1 = np.bincount(c1).argmax()
-            cut = np.flatnonzero(keepn & (c0 == main0) & (c1 != main1) & (np.arange(len(urns)) >= len(n)))
-            street = np.flatnonzero((c1[:len(n)] == main1) & (np.diff(m.indptr)[:len(n)] > 0))
+            n0 = len(n)
+            cut = np.flatnonzero(keepn & (c0 == main0) & (c1 != main1) & (np.arange(len(urns)) >= n0))
+            street = np.flatnonzero((c1[:n0] == main1) & (np.diff(m.indptr)[:n0] > 0))
             d, j = cKDTree(self.xy3310[street]).query(self.xy3310[cut])
+            # One join per cut-off fragment, at its point nearest to a street node.
+            best = pd.DataFrame({"f": c1[cut], "i": np.arange(len(cut)), "d": d}).sort_values(["d", "i"]).drop_duplicates("f").i.to_numpy()
+            cut, j, d = cut[best], j[best], d[best]
             m = graph(p[~self.gone[p.eid]], ap[~self.gone[ap.eid]], (cut, street[j], d))
-            info = {"fragment_nodes_joined_to_streets": len(cut), "join_m_median": float(np.median(d)) if len(d) else None, "join_m_max": float(d.max()) if len(d) else None}
+            _, c2 = connected_components(m, directed=False)
+            self.main0, self.main1 = c0 == main0, c2 == np.bincount(c2).argmax()
+            info = {"fragments_joined_to_streets": len(cut), "join_m_median": float(np.median(d)), "join_m_max": float(d.max())}
         self.m, self.net_keep, self.net_deg = m, keepn, np.diff(m.indptr)
         self.man["network"] = {"nodes": int(keepn.sum()), "edges": int(m.nnz // 2), **info}
         log(step="network", **self.man["network"])
+
+    def attach(self, pts, xy, linked):
+        """(distance, node) of the network node each point attaches to. Without thinning this is the nearest node, as the
+        builder does. After thinning, a point that attached to the main network in the full graph attaches to its nearest
+        main-network node, so it cannot fall onto an isolated path only because the main one was removed."""
+        d, i = np.empty(len(pts)), np.empty(len(pts), int)
+
+        def near(sel, mask):
+            c = np.flatnonzero(mask)
+            if sel.any():
+                d[sel], k = cKDTree(xy[c]).query(pts[sel])
+                i[sel] = c[k]
+        every = np.ones(len(pts), bool)
+        near(every, (self.deg0 > 0) if linked else np.ones(len(xy), bool))
+        if self.main0 is not None:
+            was = self.main0[i]
+            near(was, self.main1)
+            near(~was, self.net_keep & ((self.net_deg > 0) if linked else True))
+        return d, i
 
     def walksheds(self):
         w, s = self.t["walkshed_area"], self.t["transit_stop"]
         sx = s.set_index("urn")
         g = shapely.from_wkb(w.origin_urn.map(sx.geom_wkb_hex).to_numpy(object))
         pts = np.c_[T5070.transform(shapely.get_x(g), shapely.get_y(g))]
-        walkable = np.flatnonzero((self.net_deg > 0) & self.net_keep)
-        d0, i = cKDTree(self.xy5070[walkable]).query(pts)
-        src = walkable[i]
+        d0, src = self.attach(pts, self.xy5070, linked=True)
         old = w[["snap_m", "nodes_reached", "decay_weighted_nodes", "area_m2"]].copy()
         none = np.zeros(len(w), bool)
         res = np.full((len(w), 4), np.nan)
@@ -530,9 +556,7 @@ class Low:
         eid = np.r_[pl.eid, st.eid, n.eid]
         g = shapely.from_wkb(np.r_[pl.geom_wkb_hex.to_numpy(object), st.geom_wkb_hex.to_numpy(object), n.geom_wkb_hex.to_numpy(object)])
         xy = np.c_[T3310.transform(shapely.get_x(g), shapely.get_y(g))]
-        live = np.flatnonzero(self.net_keep)
-        off, i = cKDTree(self.xy3310[live]).query(xy)
-        node = live[i]
+        off, node = self.attach(xy, self.xy3310, linked=False)
         pos = np.full(self.n, -1, np.int64)
         pos[eid] = np.arange(len(eid))
         t = pq.read_table(self.E / "distances.parquet")
