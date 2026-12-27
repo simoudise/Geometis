@@ -42,7 +42,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 27, 2026, 17:55 UTC (BUILD chat, new; Low trial draws built and checked; four decisions with Evangelos)
+## State on December 27, 2026, 17:45 UTC (BUILD chat, new; Low trial draws built and checked; four decisions with Evangelos)
 
 - The register (v61, v62) records the approval of N1-N10 and of v22. This chat owns main queue 600-699 and status lane s600-s699. Main queue: last 619 (next 620). Status lane: last s622 (next s623). s609 is unused. Jobs 614-616 finished on December 26.
 - **Low graph.** 07-gkg-builder/spectra/low/thin_low.py thins a copy of the Common export r2 and recomputes speeds, traffic stress, walksheds, walking distances and their relations. Job 617 removed nothing and reproduced the export's own values. Job 618 built two trial draws (~/geometis-data/low/low-draw1-2026-12-27, sha 4a04095037be..., and low-draw2-2026-12-27, sha 0bf8d6919fb3...; manifests in work/spectra/low). An independent agent confirmed them. They are NOT final: both are rebuilt after R1 and R3, with the walking fallback fixed (docs/rule-inputs-low-2026-12-27.md section 4). Item B2 is not ready for the verification chat.
