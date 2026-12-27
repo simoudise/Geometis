@@ -239,7 +239,7 @@ Discrepancies:
 - When the prompt was written, the last main-queue job was 616 (613 to 616 in the logs) and the last status job was s604, so 617 and s605 were the next free numbers.
 - A build chat has since started work:
   - status jobs s605-cmf-count, s606-export-schema, s607-export-start-values and s608-osm-ped-tags ran between 17:15 and 17:20 UTC;
-  - main-queue jobs 617-low-validate and 618-low-draws were running at about 17:40 UTC.
+  - main-queue jobs 617-low-validate and 618-low-draws were running when I looked, at about 17:29 UTC.
 - The next free numbers are now 619 and s609.
 - docs/HANDOFF.md's entry of 17:35 UTC ("Nothing ran on the Mac mini. Main queue: next 617. Status lane: next s605") is out of date.
 - Job 618 is building the Low draws with the thinning procedure that section 6, question 2 asks about.
