@@ -42,6 +42,16 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 27, 2026, 17:55 UTC (BUILD chat; five recommendations approved; Low draws rebuilt)
+
+- **Register v63** (branch ontology-audit, commit 223d04f): Evangelos approved the five recommendations of the Part A verification report, section 6, among them the Low thinning procedure as written. Drive folder SPECTRA holds only the addition to v62, because the connector refuses files over 64 KB.
+- **Low draws, READY for the verification chat (item B2).** Job 620 built ~/geometis-data/low/low-draw1-2026-12-27-r2 (83b1c763ac31...) and low-draw2-2026-12-27-r2 (8668d99d2e9f...). Job 618's draws are superseded.
+- **Decision-class criteria, READY (item B1):** docs/decision-class-criteria-2026-12-27.md.
+- **Design revision 5** applies the report's fixes. R2 is settled: rules that fire on missing data are marked and reported separately.
+- **Open with Evangelos:** R1 (OpenStreetMap signals in Low), R3 (targets for other walking ways and footpath tags), and the text of the pass-rule supplement (draft 3, ten listed changes).
+- **Flags against v22 for the next megapatch** are approved as flags (register v63, item 1). v22 does not change.
+- Next: the new loader and its feature manifest; the codified rules and their ontology terms; dates for signals and other crash-following inputs; the A1 kerb-tag check. Main queue: last 620 (next 621). Status lane: last s622 (next s623).
+
 ## State on December 27, 2026, 17:45 UTC (BUILD chat, new; Low trial draws built and checked; four decisions with Evangelos)
 
 - The register (v61, v62) records the approval of N1-N10 and of v22. This chat owns main queue 600-699 and status lane s600-s699. Main queue: last 619 (next 620). Status lane: last s622 (next s623). s609 is unused. Jobs 614-616 finished on December 26.

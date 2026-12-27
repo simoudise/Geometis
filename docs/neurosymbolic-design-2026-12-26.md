@@ -1,6 +1,6 @@
-# GeoMetis Neurosymbolic Design: Rules Reason, the Network Predicts (Revision 4, December 27, 2026)
+# GeoMetis Neurosymbolic Design: Rules Reason, the Network Predicts (Revision 5, December 27, 2026)
 
-INTERNAL. Build chat. APPROVED by Evangelos on December 27, 2026 (register v61): decisions N1 to N10 as recommended in section 10. Revision 4 adds his correction on the three kinds of answer (section 1) and states candidate roles of the city fingerprint in each kind (section 7). Nothing in this design has been built or run. The design replaces the plan that register v58 put on hold. Revision 3 answers Evangelos's comments of December 27 (register v60). Two independent agents then reviewed the draft of revision 3: a devil's-advocate reviewer, and a reviewer that checked it against his comments and against architecture v21, the TLP results, the GKG export specification and the vision demo. Section 11 lists the changes.
+INTERNAL. Build chat. APPROVED by Evangelos on December 27, 2026 (register v61): decisions N1 to N10 as recommended in section 10. Revision 4 adds his correction on the three kinds of answer (section 1) and states candidate roles of the city fingerprint in each kind (section 7). Revision 5 applies the verification chat's Part A report (docs/verification-neurosymbolic-design-2026-12-27.md, sections 6 and 7), whose five recommendations Evangelos approved on December 27 (register v63). No experiment of this design has run. The design replaces the plan that register v58 put on hold. Revision 3 answers Evangelos's comments of December 27 (register v60). Two independent agents then reviewed the draft of revision 3: a devil's-advocate reviewer, and a reviewer that checked it against his comments and against architecture v21, the TLP results, the GKG export specification and the vision demo. Section 11 lists the changes.
 
 ## 1. The Goal of the Work
 
@@ -37,7 +37,7 @@ INTERNAL. Build chat. APPROVED by Evangelos on December 27, 2026 (register v61):
 
 ### 2.1 The Full GKG
 
-The San Francisco GKG (geospatial knowledge graph) holds far more than a street network. The Teacher export of December 17 holds 8,241,147 entities in 203 classes and 86,381,732 edges in 134 relations with data (docs/spectra-export-spec-2026-12-12.md). Its entity families:
+The San Francisco GKG (geospatial knowledge graph) holds far more than a street network. The San Francisco geofence holds 8,241,147 entities in 203 classes and 86,381,732 edges in 134 relations with data, before any exclusion. The Teacher keeps about 4.43 million entities and 92.5 million edges, distance rows included, after the exclusion rules (docs/spectra-export-spec-2026-12-12.md, section 2). Its entity families:
 - **Streets and paths:** 61,175 road segments, 49,521 intersections, rail segments and the pedestrian network with sidewalks, crosswalks and access points.
 - **Places and buildings:** 78,789 places in 102 classes, among them 1,258 entertainment venues, 113 theaters, 6 concert halls, 14 stadiums, 1 arena, 170 hospitals, 423 schools (elementary, middle, high and other), 49 shopping malls and 1,022 parks. The family also holds 190,640 buildings, 6,528 city blocks, 1,817 entrances and 4,007 seats.
 - **Spaces:** parks, plazas, natural areas and other common spaces.
@@ -64,7 +64,7 @@ The network reads the whole graph (register v45). Revision 2's rules reasoned ov
 **The TLP's Function.** The TLP (architecture v21, section 10) turns raw trips into labeled trips that every model in the System trains on. Its six stages are GPS ingestion, route reconstruction and stop extraction, feature augmentation from the GKG, intent classification, MLO label assignment and risk assessment.
 - **Intent.** The Trip Intent Classifier assigns intent over the tko:TripIntent hierarchy. The Platform defines its label space, and each installation trains its weights (v21 section 6.3). Evangelos describes the classifier as proprietary and covered by his patent family.
 - **Label mechanisms.** Labels come from scoring functions over GKG properties, from rule-based functions and from predictive models. A rule-based function returns confidence 1.0 when every input is present and less when inputs are missing.
-- **Label records.** Every label carries a confidence score and the five features that most influenced it, stored as an mlo:LabelAssignment. Labels below confidence 0.5 are flagged and down-weighted in training. A dependency graph orders the labels, and each label is ACTIVE, PASSIVE or INACTIVE for a given application.
+- **Label records.** Every label carries a confidence score and the five features that most influenced it, stored as an mlo:LabelAssignment. Labels below confidence 0.5 are flagged for optional manual review, and each model's configuration may down-weight or exclude them (v21 section 10.6.1). A dependency graph orders the labels, and each label is ACTIVE, PASSIVE or INACTIVE for a given application.
 - **Label families.** Trip, stop, segment, event, vehicle, driver, efficiency, compliance and cargo labels. The segment-level family (segment risk score, congestion profile, compound condition indicators) and the active-mobility labels (pedestrian and cycling infrastructure scores, active mobility route) already label streets by scoring and rules.
 - **Risk.** Stage 6 builds the tko:TripRiskVector (R1-R9 scores with per-dimension confidence) and six outcome labels for fleet trips.
 
@@ -126,13 +126,13 @@ Rules read any entity types and the relations among them. The table gives one ex
 
 | Pattern | Example rule | Graph facts it reads | Fires on Low | Decision class and risk type |
 |---|---|---|---|---|
-| Place, place and event | A {concert_venue} NEAR an {entertainment_district} results in congestion during an {event} at the {concert_venue}, even when the {road_network} has an {arterial_road}. (Evangelos's example.) The GKG has no district class, so a second rule first marks a neighborhood with several venues as an entertainment district (an R2 fact). | uko:EntertainmentVenue, uko:ConcertHall, uko:Stadium, uko:Arena, uko:near, uko:inNeighborhood, road class, event schedules (not in the GKG; N8) | Yes, once schedules exist | Event congestion; risk of delay and of getting stuck |
-| Place and street | A school whose frontage street has no marked crossing within a set distance exposes children to crossing risk at arrival and dismissal times. | school classes, uko:frontageOn, uko:Crosswalk, uko:near | Yes (crossings thinned) | Safety; child-pedestrian crash risk |
-| Population and street | Senior housing or a hospital near an unsignalized crossing of four or more lanes exposes older and less mobile pedestrians to crossing risk. | uko:hasVulnerablePopulationNearby, uko:Hospital, uko:crosses, lane count, control type | Yes (tags thinned) | Safety; vulnerable-road-user crash risk |
+| Place, place and event | A {concert_venue} NEAR an {entertainment_district} results in congestion during an {event} at the {concert_venue}, even when the {road_network} has an {arterial_road}. (Evangelos's example.) The GKG has no district class, so a second rule first marks a cluster of venues within a fixed distance as an entertainment district (an R2 fact; register v63). | uko:EntertainmentVenue, uko:ConcertHall, uko:Stadium, uko:Arena, uko:near, road class, event schedules (not in the GKG; N8) | Yes, once schedules exist | Event congestion; risk of delay and of getting stuck |
+| Place and street | A school whose frontage street has no marked crossing within a set distance exposes children to crossing risk at arrival and dismissal times. | school classes, uko:frontageOn, uko:Crosswalk, uko:near | Marked: it fires on missing data, so its results are reported separately (register v63) | Safety; child-pedestrian crash risk |
+| Population and street | Senior housing or a hospital near an unsignalized crossing of four or more lanes exposes older and less mobile pedestrians to crossing risk. | uko:hasVulnerablePopulationNearby, uko:Hospital, uko:crosses, lane count, control type | No: Low holds no traffic control (docs/rule-inputs-low-2026-12-27.md; decision R1 is open) | Safety; vulnerable-road-user crash risk |
 | Place and transit | A stop near a venue carries crowding and dwell delay during the venue's events. | uko:nearTransitStop, uko:servesStop, event schedules | Yes, once schedules exist | Service reliability; operating risk |
 | Space and network | A path through a park gives walkers an alternative to a high-stress street. | uko:pathThroughCommonSpace, uko:bordersCommonSpace, traffic-stress level | Yes | Accessibility and comfort |
 | Building and place | Places inside a mall with its own parking draw mostly driving access. | uko:insideMall, uko:hasParking, uko:servesAsMainAccess | Yes | Demand and exposure |
-| Street and network | A street that gives the only crossing of a freeway or rail line between two neighborhoods concentrates walking and cycling. | uko:crossesOver, uko:inNeighborhood, the pedestrian network | Yes | Safety and exposure |
+| Street and network | A street that gives the only crossing of a freeway or rail line between two neighborhoods concentrates walking and cycling. | uko:crossesOver, uko:inNeighborhood, the pedestrian network | No: Low holds no neighborhoods (register v63) | Safety and exposure |
 | Place and curb | A place with high pickup demand (hospital, transit hub, venue) whose frontage curb zones forbid stopping forces pickups into travel lanes. | uko:frontageOn, uko:curbZoneOnSegment, uko:hasCurbPolicy, uko:hasCurbRule | No: curb data is city-published | Curb operations; risk of passenger injury at pickup and drop-off, and of tickets |
 
 Level of traffic stress is already a derived fact (v21 stage 5; register C6) and is present in Low, so it serves as an input to rules, not as a new rule.
@@ -146,7 +146,7 @@ Each rule belongs to one of three source classes, and each reasoned fact records
 
 **Validation.** An expert reviews each expert-defined or system-generated rule: its text, its inputs, and a sample of the streets and places where it fires, shown on maps that show no outcomes. The expert accepts, edits or rejects the rule. No client data reaches the expert. The Causal Effect Library's curation and v21's latent link prediction already work this way. Decision N9 names the experts.
 
-**Freezing.** The rule set, with each rule's source class, is frozen and its hash recorded in the test plan's change log before any experiment reads a held-out result.
+**Freezing.** The rule set, with each rule's source class, is frozen and its hash recorded in the test plan's change log before any experiment reads a held-out result. System-generated rules are mined once per outer fold, so each fold has its own set and its own hash.
 
 **Rules that read past crashes.** No rule reads crash records (register, December 9). Several attributes also follow past crashes: countermeasures, speed limits lowered under California AB 43 on high-injury corridors, signals warranted by crash history (MUTCD Warrant 7), and quick-build bike lanes on the High Injury Network. The build chat marks these inputs by installation date and reason where the data allow. Following register v57 D9, every experiment runs with and without them, and the run without them decides (N7).
 
@@ -241,11 +241,11 @@ Step 0 costs a few hours of Mac mini jobs plus expert time:
 | Experiment | Inputs and training | Purpose |
 |---|---|---|
 | E1 | Low graph | Network without reasoning |
-| E2 | Low graph plus all reasoned facts | C1, C2, C5 |
+| E2 | Low graph plus the reasoned facts R1, R2 and R3 (R5 never enters as an input to a crash model) | C1, C2, C5 |
 | E2s | Low graph plus reasoned facts from street-only rules | What places, spaces and their relations add |
 | E2c | E2 with intervals calibrated as one group (no confidence channel) | The confidence channel |
 | E3 | E2 plus the rule-teacher loss | Teacher channel |
-| E4 | Low graph plus data-mined facts: for each rule's input set, a tuned shallow decision tree, fitted once at full labels on the training blocks, gives the same number of binary facts | Harness test: knowledge against data-mined facts |
+| E4 | Low graph plus data-mined facts: for each rule's input set, a tuned shallow decision tree, fitted once per outer fold at full labels on the training blocks and cross-fitted within them, gives the same number of binary facts | Harness test: knowledge against data-mined facts |
 | E5 | Low graph plus the reasoned facts moved to other units of the same road class, keeping their frequency | Harness test: are the facts right for the units they describe? |
 | E6 | Rules alone: R5 | Symbolic baseline |
 | E7 | Teacher (full-detail graph) | Upper reference |
@@ -254,7 +254,7 @@ Step 0 costs a few hours of Mac mini jobs plus expert time:
 
 E1 and E2 also train on 10% and 25% of the training blocks (C3).
 
-**Measures and pass rules.** The v44 rule decides every comparison.
+**Measures and pass rules.** The v44 rule decides every comparison. docs/pass-rule-supplement-2026-12-27.md settles the details of C2 to C5, the interval method and the use of E5 against E1; it waits for Evangelos's approval and is frozen before any run.
 - **C1 (accuracy):** E2 beats E1, E4 and E5 at full labels. The report also gives the share of the E1-to-E7 gap that E2 recovers, and E2's gain over E2s.
 - **C2 (confidence):** Both E1 and E2 get split-conformal intervals calibrated to 90% coverage on validation blocks inside the training area. E2's intervals must be narrower than E1's, measured by the interval score within road class and separately on units with at least one crash. E2's gain over E2c measures the confidence channel.
 - **C3 (expedite):** The gap between E2 and E1 is larger at 10% labels than at 100%. The report gives the share of labels E2 needs to match E1 at 100%.
@@ -346,6 +346,14 @@ Evangelos approved N1 to N7 on December 27, on the condition that his comments r
 | Reviewers: rules could be chosen on test data | Mining inside training folds; validation blocks only; freeze and hash; no outcomes on expert maps |
 | Reviewers: settled decisions reopened without saying so | N10 (Q4 against D1); Q8 named in section 8; the D8 gate adopted explicitly |
 | Reviewers: LTS repeats an existing derived fact | The street example replaced; LTS used as an input |
+
+**Revision 5 (December 27, after the verification chat's Part A report; register v63):**
+- Section 2.1 labels the counts as the geofence's; section 2.2 corrects the 0.5 threshold.
+- Section 3.1 corrects the "Fires on Low" column and redefines the entertainment district.
+- Section 3.2 freezes mined rules per fold. Section 6.2 keeps R5 out of the inputs and cross-fits E4's trees.
+- Section 7 stays a proposal for his review, and so does the paragraph on the kind of answer in section 5.
+
+**Limits stated after the report.** Low's speed tags carry no date, so speed limits lowered on high-injury streets cannot be marked there. Experts who know San Francisco's crash history may accept rules that fire where they remember crashes.
 
 **Revision 4 (December 27, after Evangelos approved revision 3):**
 - Section 1 states his correction: an answer may come from the GKG alone, from a prediction alone, or from both.

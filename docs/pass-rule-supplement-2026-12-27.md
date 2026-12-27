@@ -1,6 +1,6 @@
-# Pass-Rule Supplement to the Neurosymbolic Design (Draft 2, December 27, 2026)
+# Pass-Rule Supplement to the Neurosymbolic Design (Draft 3, December 27, 2026)
 
-INTERNAL. Build chat. DRAFT for Evangelos's approval. The verification chat's Part A report (docs/verification-neurosymbolic-design-2026-12-27.md, sections 2 and 6, question 4) found that claims C2 to C5 need choices that the approved design does not make. This supplement makes those choices before any run. A statistical devil's-advocate review of draft 1 found an invalid interval rule and two loopholes, and draft 2 applies its corrections. After approval the supplement is frozen in the test plan's change log with its hash.
+INTERNAL. Build chat. DRAFT for Evangelos's approval. The verification chat's Part A report (docs/verification-neurosymbolic-design-2026-12-27.md, sections 2 and 6, question 4) found that claims C2 to C5 need choices that the approved design does not make. This supplement makes those choices before any run. A statistical devil's-advocate review of draft 1 found an invalid interval rule and two loopholes, and draft 2 applied its corrections. Draft 3 adds the rules that fire on missing data (register v63, item 5). After approval the supplement is frozen in the test plan's change log with its hash.
 
 **What stays.** The T1 deviance margin (1,460.71) and the 80% share (N6) stay.
 
@@ -14,6 +14,7 @@ INTERNAL. Build chat. DRAFT for Evangelos's approval. The verification chat's Pa
 7. E4 also runs at 10% of the labels.
 8. Every Low experiment runs on both thinned versions of Low.
 9. B0 and M2 are refitted to give C2 a margin.
+10. One more experiment, E2m, reports the rules that fire on missing data (section 4).
 
 ## 1. Common Terms
 
@@ -55,6 +56,7 @@ The gate compares E7 (Teacher) with E1 (Low) under the v44 rule with the T1 devi
 - **R5 stays out of the inputs** of every crash model, as architecture v22 Stage 6A requires. "All reasoned facts" in E2 means R1, R2 and R3.
 - **E4's trees** are cross-fitted: within each outer fold, a training unit's mined fact comes from a tree that did not see that unit's block. At 10% of the labels the trees see only the same 10%. For each rule, the tree reads the numbers the rule itself computes before its thresholds, such as counts, distances and lane numbers.
 - **E5 against E1.** If the 95% interval of E5's gain over E1 lies above zero, the moved facts carry information about context, and E2's gain does not count as reasoning. C1 is then reported as "accuracy gain, not attributed to reasoning".
+- **Rules that fire on missing data.** Each such rule carries a mark. E2, and every claim, uses only rules that fire on present data. E2m is E2 plus the marked rules, and the report gives its gain over E2 separately. Without this split, part of a gain on Low could come from the thinning itself. E2m decides no claim.
 - **E6 against E2.** E6 matches E2 when E2 does not beat E6 under the v44 rule.
 
 ## 5. Stated Limits

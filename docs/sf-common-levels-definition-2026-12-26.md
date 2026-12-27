@@ -1,6 +1,6 @@
 # San Francisco Common Data Models at three data levels: definition and build plan (December 26, 2026)
 
-INTERNAL. Build chat. DRAFT for Evangelos's approval. Nothing in this plan has been built or run.
+INTERNAL. Build chat. **Status, December 27, 2026 (register v63):** Evangelos approved the Low column of section 2 and the thinning procedure for Low as written: two random draws, multiplied road-class and distance effects, capped and rescaled strata, and downtown as the densest 1 km cell of places. Job 620 built both Low draws. The graph stores crossing lines only, so Low's crossing target is the 25th percentile of lines alone, 1.92 per road km. The survey used extracts of December 2026, and the graph uses the extract of October 21, so San Francisco's column below is higher than the graph's own starting values. The Typical and High levels stay drafts, and nothing of them has been built.
 
 ## 1. Basis
 

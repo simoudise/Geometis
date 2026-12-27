@@ -1,6 +1,6 @@
-# Codified Rules and the Inputs Low Holds (Revision 2, December 27, 2026)
+# Codified Rules and the Inputs Low Holds (Revision 3, December 27, 2026)
 
-INTERNAL. Build chat. This note records what the build chat found when it compared the published sources with the Low graph, before writing the rule set. No rule has been written, and no model has run. A devil's-advocate agent reviewed revision 1, and revision 2 applies its findings. Decisions R1 to R3 wait on Evangelos.
+INTERNAL. Build chat. This note records what the build chat found when it compared the published sources with the Low graph, before writing the rule set. No rule has been written, and no model has run. A devil's-advocate agent reviewed revision 1, and revision 2 applies its findings. Evangelos settled R2 on December 27 (register v63). R1 and R3 wait on him.
 
 ## 1. Missing Traffic Control in Low
 
@@ -35,7 +35,7 @@ Design section 3.1 marks the rule on unsignalized crossings of four or more lane
 
 Low keeps about 30% of San Francisco's mapped crossing lines (1.92 of 6.43 per road km). A rule that fires when a street has *no* marked crossing, such as the school-frontage rule of design section 3.1, would therefore fire on many streets that have one. The verification chat found the same problem.
 
-**Decision R2.** Keep every rule that fires on a missing map feature off Low. Recommended. The approved design marks the school-frontage rule as firing on Low, so this narrows it. Step 0 reports how often such rules would have fired wrongly. The verification chat's alternative is to keep these rules and report them separately; that would let the thinning itself create facts.
+**Decision R2, settled (register v63).** Rules that fire on a missing map feature are marked, and their results are reported separately from rules that fire on present data. The build chat had recommended keeping them off Low. Step 0 still reports how often they fire wrongly.
 
 ## 3. Missing Targets for Other Walking Ways
 
@@ -53,9 +53,11 @@ The approved targets cover sidewalks and crossings only. Low therefore keeps San
 
 ## 4. State of the Two Low Draws
 
-Jobs 617 and 618 built two trial draws. An independent agent recomputed them with its own code (status jobs s610 to s616). It confirmed every target, the pattern by road class and distance, the absence of leftovers and city data, 200 of 200 sampled walking distances in each draw, and all 95 file hashes in each draw. The build chat rebuilds both draws after decisions R1 and R3, so nobody should use these two for a result.
+**Current draws.** Job 620 built both draws again with the approved procedure (register v63) and the walking fallback corrected: ~/geometis-data/low/low-draw1-2026-12-27-r2 and low-draw2-2026-12-27-r2. The paragraphs below describe the earlier trial draws.
 
-**A flaw to fix in the rebuild.** After thinning, some places and landmarks attach to isolated footpaths and lose their walking distances (about 162,000 of 24 million pairs in draw 1). The fallback also joins cut-off paths to the street at every point, up to 353 m away, which shortens about 1% of walks by more than 50 m. The rebuild will attach places to the main network only, and will join each cut-off path at its nearest point.
+Jobs 617 and 618 built two trial draws. An independent agent recomputed them with its own code (status jobs s610 to s616). It confirmed every target, the pattern by road class and distance, the absence of leftovers and city data, 200 of 200 sampled walking distances in each draw, and all 95 file hashes in each draw. Nobody should use these two for a result.
+
+**A flaw, now fixed.** After thinning, some places and landmarks attach to isolated footpaths and lose their walking distances (about 162,000 of 24 million pairs in draw 1). The fallback also joins cut-off paths to the street at every point, up to 353 m away, which shortens about 1% of walks by more than 50 m. Job 620 keeps each place on the main network if it was there before thinning, and joins each cut-off path once, at its nearest point. Pairs that lost a walk of under 1,500 m fell from 89,816 to 3,544 in draw 1 and from 111,792 to 745 in draw 2. Only the walkshed, distance, transit-access and recreation files changed.
 
 **An effect of the approved single rank.** Each street has one random rank for all its tags, so its tags disappear together. In draw 1 the share of major-road length with no speed, lanes or surface tag rises from 4% to 38%.
 
