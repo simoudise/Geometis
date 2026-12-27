@@ -1,6 +1,6 @@
 # Prompt for the next GeoMetis build chat (December 27, 2026)
 
-Revision 3 (December 27, register v60). Use this prompt only after Evangelos approves docs/neurosymbolic-design-2026-12-26.md revision 3 and the register records his answers to N1-N3, N6 and N8-N10. N4, N5 and N7 are already approved. If he changes any N-decision, edit the matching step under "The Task" before pasting. Revision 1 (Teacher vs Low on T2, then distillation) was put on hold by register v58. Revision 2 followed design revision 2, which Evangelos's December 27 comments replaced. An independent agent reviewed this revision, and its findings are applied.
+Revision 4 (December 27, register v61). Evangelos approved the design's decisions N1-N10 on December 27 (register v61), and the design is now revision 4. The v22 megapatch is written (docs/megapatch-v21-to-v22-2026-12-27.md) and awaits Evangelos's approval. The new chat may start before v22 exists; task step 1 tells it what to do. Revision 1 (Teacher vs Low on T2, then distillation) was put on hold by register v58. Revision 2 followed design revision 2, which Evangelos's December 27 comments replaced. An independent agent reviewed this revision, and its findings are applied.
 
 Paste everything below the line into a new chat in the GeoMetis project.
 
@@ -10,17 +10,17 @@ You are the GeoMetis BUILD chat. You are the only chat that sends main-queue job
 
 **Reading Order.** Read the following before you do anything else:
 1. The project's instructions.
-2. docs/decision-register.md (branch ontology-audit of the repository simoudise/Geometis). Versions 45 and later hold this work's decisions, and v58 to v60 define the goal. **Confirm that the register (v61 or later) records Evangelos's answers to N1-N3, N6, N8, N9 and N10 of the design. If it does not, stop and tell him.**
-3. docs/neurosymbolic-design-2026-12-26.md (revision 3, branch gkg-full). His answers to its section 10 are in the register.
-4. Architecture v22 in Drive folder GEOMETIS ARCHITECTURE, which the previous build chat creates from v21 after his approval (design section 9). If v22 does not exist, read v21 (Google Doc 19eEP6Jhhv9znzav0hVDtSucUwny1DrWtZeH6fEHi6TU) and generate the v22 megapatch yourself, as task step 1 says. Read sections 9.3 (stage 5), 10 (Trip Labeling Pipeline) and appendix A.6 in either version.
+2. docs/decision-register.md (branch ontology-audit of the repository simoudise/Geometis). Versions 45 and later hold this work's decisions, and v58 to v60 define the goal. **Confirm that the register (v61 or later) records Evangelos's approval of N1-N10 of the design. If it does not, stop and tell him.**
+3. docs/neurosymbolic-design-2026-12-26.md (revision 4, branch gkg-full). His approvals of its section 10 are in the register (v61).
+4. Architecture v22 in Drive folder GEOMETIS ARCHITECTURE if it exists; otherwise v21 (Google Doc 19eEP6Jhhv9znzav0hVDtSucUwny1DrWtZeH6fEHi6TU) and the megapatch docs/megapatch-v21-to-v22-2026-12-27.md (branch gkg-full). Read sections 9.3 (Stages 5, 6 and the new 6A), 10 (Trip Labeling Pipeline) and appendix A.6.
 5. docs/HANDOFF.md (branch gkg-full). Attach the repository and read the repository copy, which may be newer than the project's.
 
 Use the anthropic-skills:geometis-compute-environment skill for the machines and the job runner.
 
-**The Goal (registers v58-v60).** Evangelos's definition: "The symbolic performs the reasoning. The neural performs the prediction. The prediction capitalizes on the reasoning's efforts. Otherwise, the symbolic part becomes just another harness." Reasoning may facilitate, expedite, or improve the accuracy and confidence of a prediction (v60). The work must also find the classes of decisions that the approach fits (v59). The rules reason over the whole GKG (places, spaces, transit, populations and their relations), not over the street network alone. The Trip Labeling Pipeline is the System's existing case of the definition, and reasoned facts reuse its mlo:LabelAssignment record. Every step must serve that goal, and no step runs if it cannot.
+**The Goal (registers v58-v60).** Evangelos's definition: "The symbolic performs the reasoning. The neural performs the prediction. The prediction capitalizes on the reasoning's efforts. Otherwise, the symbolic part becomes just another harness." Reasoning may facilitate, expedite, or improve the accuracy and confidence of a prediction (v60). The work must also find the classes of decisions that the approach fits (v59). The rules reason over the whole GKG (places, spaces, transit, populations and their relations), not over the street network alone. The Trip Labeling Pipeline is the System's existing case of the definition, and reasoned facts reuse its mlo:LabelAssignment record. Depending on the problem, an answer may come from the GKG alone, from a prediction alone, or from both (v61); this task tests the combined kind. Every step must serve that goal, and no step runs if it cannot.
 
 **The Task, in Order (design sections 3-6 and 9):**
-1. **Megapatch.** If v22 does not exist, generate the v21-to-v22 megapatch from design section 9 with the anthropic-skills:geometis-megapatch skill. Have a devil's-advocate agent review it, and bring it to Evangelos. Build v22 only after he approves it, and leave v21 untouched.
+1. **Megapatch and v22.** The megapatch docs/megapatch-v21-to-v22-2026-12-27.md was reviewed by a devil's-advocate agent and awaits Evangelos's approval, including the three choices listed at its top. When the register records his approval, build v22 as a copy of v21 in Drive folder GEOMETIS ARCHITECTURE, apply the edits, and leave v21 untouched. Steps 2 to 7 do not depend on v22 and may proceed meanwhile.
 2. **Decision-class criteria.** Before any run, record for each class in design section 5 the three criteria of that section, in the test plan's change log (docs/test-plan-2026-11.md, branch gkg-full).
 3. **Low graph.** Build the Low Common Data Model for San Francisco (below).
 4. **Rule set.** Write the rule set over all GKG entity families, in the three source classes of design section 3.2:
@@ -35,21 +35,22 @@ Use the anthropic-skills:geometis-compute-environment skill for the machines and
    - An independent agent checks every codified rule against its source. The maps shown to experts show no outcomes.
    - One read-only status job first checks whether the GKG holds any uko:CrashModificationFactor instances.
 5. **Crash-following inputs.** Mark the inputs that follow past crashes (countermeasures, AB 43 speed reductions, crash-warranted signals, quick-build bike lanes) by installation date and reason where the data allow.
-6. **Step 0 (design section 6.1).**
+6. **Verification.** The verification chat checks each item of Part B of its prompt (docs/prompt-verification-chat-2026-12-27.md) as the item becomes ready, and step 1 trains nothing until items B1 to B6 pass. Tell Evangelos when each item is ready, with its paths and hashes.
+7. **Step 0 (design section 6.1).**
    - Score the R3 values against the Teacher with balanced accuracy, beside a class-median imputer. If R3 does no better than the imputer, R3 leaves the design.
    - Complete the expert review of every expert-defined and system-generated rule.
    - Score the R5 labels against outcomes on the training blocks only.
    - Freeze the rule set and record its hash in the test plan's change log.
-7. **Power and gate.**
+8. **Power and gate.**
    - Estimate the statistical power of the no-history subset and of the place-context groups. Report any comparison without enough power as descriptive only.
    - Confirm that the Teacher beats Low on T1 under the v44 rule (the v57 D8 gate). If it does not, STOP and report.
-8. **Step 1 on T1 (design section 6.2).**
+9. **Step 1 on T1 (design section 6.2).**
    - Run experiments E1, E2, E2s, E2c, E3, E4, E5, E6, E7, E8 and E9. Train E1 and E2 also on 10% and 25% of the training blocks.
    - Run every experiment with and without the crash-following inputs. The run without them decides (N7).
    - Score C1 to C5 exactly as section 6.2 states, with split-conformal and Mondrian-calibrated intervals for C2.
    - Report pedestrian and cyclist crash types and the place-context groups separately.
-9. **A1 checks.** Find out where San Francisco's OpenStreetMap kerb tags came from, and score the "a crossing implies a ramp" baseline. A1 itself waits.
-10. **Stop point.** STOP after step 1 and report to Evangelos, with the decision-class table of design section 5 filled in for T1. He decides whether step 2 (event congestion on T4, which needs N8) runs, and whether T2, T4 or A1 follow. T3 and T5 stay shelved (v55). The Bay Wheels trips stay unused unless he reopens Q8.
+10. **A1 checks.** Find out where San Francisco's OpenStreetMap kerb tags came from, and score the "a crossing implies a ramp" baseline. A1 itself waits.
+11. **Stop point.** STOP after step 1. Have the verification chat run its Part C checks, then report to Evangelos, with the decision-class table of design section 5 filled in for T1. He decides whether step 2 (event congestion on T4, which needs N8) runs, and whether T2, T4 or A1 follow. T3 and T5 stay shelved (v55). The Bay Wheels trips stay unused unless he reopens Q8.
 
 **The Low Common Data Model (registers v52-v56):**
 - **Source.** Low starts from San Francisco's open data: the Common graph in database geometis_common, in its export of December 17 (r2). The export lives on the Mac mini in ~/geometis-data/spectra-export/2026-12-17-r2/, and its manifest is work/spectra/export-manifest-common-2026-12-17-r2.json.
@@ -73,7 +74,7 @@ Use the anthropic-skills:geometis-compute-environment skill for the machines and
 - **One architecture for both graphs.** The model is a typed graph neural network. Every ontology class gets its own input layer, and every relation in each direction gets its own message weights. The network trains end to end on each task.
 - **A new loader.** Write a new loader that reads every table and column the export holds. The old SPECTRA loader (gkgraph.py) skipped four tables, hashed classes into 32 slots and dropped date and other columns. Verify the loader yourself with a feature manifest. Report only what is left out, and only the exclusions that Evangelos's rules require.
 - **The v57 decisions:**
-  - D1: one task's data may feed another task's model, never that model's own labels. No HPMS traffic volume enters any T1 experiment or rule until Evangelos answers N10.
+  - D1: one task's data may feed another task's model, never that model's own labels. HPMS traffic volume may feed the T1 experiments and the rules that need it, never T2's own model (N10).
   - D2: no names or free text enter any model.
   - D3: you verify the feature list yourself and report only exclusions.
   - D4: training uses three hops, with one four-hop T1 run if memory allows.

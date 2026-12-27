@@ -1,6 +1,6 @@
-# GeoMetis Neurosymbolic Design: Rules Reason, the Network Predicts (Revision 3, December 27, 2026)
+# GeoMetis Neurosymbolic Design: Rules Reason, the Network Predicts (Revision 4, December 27, 2026)
 
-INTERNAL. Build chat. DRAFT for Evangelos's approval. Nothing in this design has been built or run. The design replaces the plan that register v58 put on hold. Revision 3 answers Evangelos's comments of December 27 (register v60). Two independent agents then reviewed the draft of revision 3: a devil's-advocate reviewer, and a reviewer that checked it against his comments and against architecture v21, the TLP results, the GKG export specification and the vision demo. Section 11 lists the changes.
+INTERNAL. Build chat. APPROVED by Evangelos on December 27, 2026 (register v61): decisions N1 to N10 as recommended in section 10. Revision 4 adds his correction on the three kinds of answer (section 1) and states candidate roles of the city fingerprint in each kind (section 7). Nothing in this design has been built or run. The design replaces the plan that register v58 put on hold. Revision 3 answers Evangelos's comments of December 27 (register v60). Two independent agents then reviewed the draft of revision 3: a devil's-advocate reviewer, and a reviewer that checked it against his comments and against architecture v21, the TLP results, the GKG export specification and the vision demo. Section 11 lists the changes.
 
 ## 1. The Goal of the Work
 
@@ -9,6 +9,8 @@ INTERNAL. Build chat. DRAFT for Evangelos's approval. Nothing in this design has
 **His definition (register v58):** "The symbolic performs the reasoning. The neural performs the prediction. The prediction capitalizes on the reasoning's efforts. Otherwise, the symbolic part becomes just another harness."
 
 **His scope (register v59):** Many urban mobility decisions are not about crashes, and risk comes in several types. The work must also find the classes of decisions that the approach fits.
+
+**The three kinds of answer (Evangelos, December 27; register v61).** Depending on the problem, the System's answer may come from the GKG alone, from a prediction alone (one of GeoMetis's predictive models), or from a combination of the two. This is an architecture decision. Architecture v21 carries it through the Orchestrator: the Orchestrator breaks a question into tasks and assigns each task to the agent that fits, such as the GKG Reasoner Agent for an answer from the graph or a predictor model for a prediction (sections 7.3 and 7.8). v21 does not state the three kinds as a design principle (section 3.5), so the v22 megapatch adds that statement (section 9). This design's experiments test the combined kind, in which reasoning over the GKG feeds a prediction. Answers from the GKG alone, such as the vision demo's program assembly, need no prediction, and the design does not test them.
 
 **The four roles of reasoning (register v60).** Reasoning may facilitate, expedite, or improve the accuracy and the confidence of a prediction. The design measures each role:
 
@@ -148,7 +150,7 @@ Each rule belongs to one of three source classes, and each reasoned fact records
 
 **Rules that read past crashes.** No rule reads crash records (register, December 9). Several attributes also follow past crashes: countermeasures, speed limits lowered under California AB 43 on high-injury corridors, signals warranted by crash history (MUTCD Warrant 7), and quick-build bike lanes on the High Injury Network. The build chat marks these inputs by installation date and reason where the data allow. Following register v57 D9, every experiment runs with and without them, and the run without them decides (N7).
 
-**A rule whose inputs Low lacks** is left out of the Low experiments, not approximated. Zegeer et al. (2005), for example, tie marked-crosswalk risk on multilane roads to traffic volume, and decision N10 settles whether volume may enter.
+**A rule whose inputs Low lacks** is left out of the Low experiments, not approximated. HPMS traffic volume may feed the T1 experiments and rules that need it (N10: v57 D1 governs over Q4), so Zegeer et al. (2005), who tie marked-crosswalk risk on multilane roads to traffic volume, can enter where HPMS covers the street. HPMS never feeds T2's own model.
 
 ### 3.3 The Reasoning Layer's Output
 
@@ -212,6 +214,8 @@ The table groups urban mobility decisions by what they need predicted. The risk 
 2. the Low city lacks inputs that rules can infer from what it has;
 3. fixed structure, more than behavior on a given day, drives the outcome.
 
+**The kind of answer each class needs.** Program assembly needs the GKG alone. Traffic volume, transit delay and neighborhood attributes need a prediction, which reasoning can improve. Safety, latent safety risk, event congestion, curb operations, accessibility, station access and site selection need both: the GKG supplies the conditions and their relations, and a prediction supplies the expected outcome.
+
 The result for C6 is a table with one verdict per tested class (reasoning helped, no gain, or not testable), beside the three criteria. Only two or three classes can be tested in San Francisco, so the table describes the pattern; it cannot show that the criteria predict fit.
 
 ## 6. The Experiments
@@ -273,9 +277,14 @@ The 511 archive covers October 2026, which limits the test to that month's event
 
 After step 1 the build chat reports. Evangelos decides whether step 2 runs, and whether T2, T4 or A1 follow.
 
-## 7. Confidence From Fingerprint Distance (C7)
+## 7. The City Fingerprint (C7)
 
-No experiment here tests C7. The design prepares for it in two ways. R4 records where each rule was calibrated. The share of the gap recovered, computed for each decision class, is the quantity that a many-city test would relate to fingerprint distance. Nippani et al. (2023) publish crash records for 8 states on OpenStreetMap roads. A test that uses them would build graphs outside San Francisco, which needs Evangelos's approval, and it waits for a San Francisco verdict (register v41).
+**Candidate roles in the three kinds of answer.** Evangelos noted on December 27 that the work so far has discussed the fingerprint's role in predictions only. The build chat proposes the following roles for his review. None is tested yet.
+- **Answers from the GKG alone.** The fingerprint could tell the System which of its rules and reasoning apply in a target city. A rule calibrated in one city type (R4) would apply in a city of the same type with more confidence than in a distant one. The fingerprint's data-level measures (the city's survey bucket) would also tell the System which GKG answers the target city's data can support at all.
+- **Answers from a prediction alone.** Fingerprint distance from a data-rich city sets the confidence of a model trained there and applied in the target city. This is C7 as stated in section 1.
+- **Combined answers.** Both roles apply. The fingerprint selects the rules that apply, and fingerprint distance sets the confidence of the prediction that uses them. The share of the Low-to-Teacher gap that reasoning recovers in each decision class, measured in San Francisco, is the quantity a many-city test would relate to fingerprint distance.
+
+**The test of C7.** No experiment here tests C7. The design prepares for it in two ways. R4 records where each rule was calibrated. The share of the gap recovered, computed for each decision class, is the quantity that a many-city test would relate to fingerprint distance. Nippani et al. (2023) publish crash records for 8 states on OpenStreetMap roads. A test that uses them would build graphs outside San Francisco, which needs Evangelos's approval, and it waits for a San Francisco verdict (register v41).
 
 ## 8. Work Deferred
 
@@ -285,10 +294,10 @@ No experiment here tests C7. The design prepares for it in two ways. R4 records 
 ## 9. Architecture Changes for v22
 
 The architecture needs a megapatch on v21 that produces v22. The megapatch would cover:
-1. **Sections 1.1 and 3:** state Evangelos's definition and the four roles of reasoning.
+1. **Sections 1.1 and 3.5:** state Evangelos's definition, the four roles of reasoning, and the three kinds of answer (the GKG alone, a prediction alone, or both). The definition replaces or reconciles v21's "Neurosymbolic integration" principle, which says that the GKG constrains and verifies the models' outputs and that the models enrich the GKG.
 2. **A new platform component, the Reasoning Layer:** a rule store with source classes and validation states, a rule engine that writes reasoned facts into the GKG as mlo:LabelAssignment records, and the expert validation workflow, joined to the Causal Effect Library's curation and to latent link prediction.
 3. **Section 5.4.3:** the Reasoning Layer reads crash modification factors through the Causal Query Agent, which stays the only access path to Subgraph 3.
-4. **Section 9.3 and appendix A.6:** reasoned facts become a new contracted class beside the stage 5 analytics, with rule identifier and version, so the schema contract admits them.
+4. **Section 9.3 and appendix A.6:** a new build stage, Stage 6A (the Reasoning Pass), runs after Stages 5 and 6 so that rules can read the computed analytics and the network measures. Appendix A.6 admits reasoned facts, with rule identifier and version, so the schema contract does not reject them. The megapatch is docs/megapatch-v21-to-v22-2026-12-27.md.
 5. **Section 5.4.1:** the GKG Reasoner Agent reads reasoned facts and their provenance.
 6. **Section 10:** the TLP's label mechanisms extend to streets, places, spaces and stops (reasoned facts and R5 labels), not only trips.
 7. **Section 9.9:** the ontology terms for reasoned facts and rule provenance, and the gap that no ontology holds rules today.
@@ -298,20 +307,20 @@ The build chat generates the megapatch with the house megapatch procedure after 
 
 ## 10. Decisions for Evangelos
 
-Evangelos approved N1 to N7 on December 27, on the condition that his comments required no further changes. Revision 3 changes N1, N2, N3 and N6 and adds N8 to N10:
+Evangelos approved N1 to N7 on December 27, on the condition that his comments required no further changes. Revision 3 changed N1, N2, N3 and N6 and added N8 to N10. He approved all ten as recommended on December 27 (register v61):
 
 | No. | Decision | Status | Recommendation |
 |---|---|---|---|
-| N1 | The definition, the four roles, the five channels and the harness test (sections 1 and 4) | Changed | Approve |
-| N2 | Three source classes of rules (codified, expert-defined, system-generated), expert validation, and a rule set frozen before any held-out result | Changed | Approve |
-| N3 | Step 1 on T1 with rules over all entity types, behind the v57 D8 gate, with experiments E1 to E9 | Changed | Approve |
+| N1 | The definition, the four roles, the five channels and the harness test (sections 1 and 4) | Approved Dec 27 | — |
+| N2 | Three source classes of rules (codified, expert-defined, system-generated), expert validation, and a rule set frozen before any held-out result | Approved Dec 27 | — |
+| N3 | Step 1 on T1 with rules over all entity types, behind the v57 D8 gate, with experiments E1 to E9 | Approved Dec 27 | — |
 | N4 | A1 deferred; its two checks run now | Approved | — |
 | N5 | Rules stored as SPARQL and compiled to SQL; new REO and MLO terms as an ontology release | Approved | — |
-| N6 | C5 share 80%. The revision 2 thresholds for C2 are replaced by calibrated intervals compared under the v44 rule. | Changed | Approve |
+| N6 | C5 share 80%. The revision 2 thresholds for C2 are replaced by calibrated intervals compared under the v44 rule. | Approved Dec 27 | — |
 | N7 | The run without crash-following inputs decides | Approved | — |
-| N8 | Lift the December 24 decision to skip event data (v42), for public schedules of San Francisco's large venues, for step 2 only | New | Approve, for step 2 only |
-| N9 | The experts who validate expert-defined and system-generated rules | New | You name them; until then step 1 runs on codified rules |
-| N10 | Two records disagree. Q4 (December 12) keeps HPMS traffic volume out of every model, while v57 D1 (December 26) lets one task's data feed another task's model. The answer decides whether volume may enter the T1 experiments and rules such as Zegeer's. | New | D1 governs, because it is the later decision and it names this case |
+| N8 | Lift the December 24 decision to skip event data (v42), for public schedules of San Francisco's large venues, for step 2 only | Approved Dec 27 | — |
+| N9 | The experts who validate expert-defined and system-generated rules | Approved Dec 27: Evangelos names them; until he does, step 1 runs on codified rules | — |
+| N10 | Two records disagree. Q4 (December 12) keeps HPMS traffic volume out of every model, while v57 D1 (December 26) lets one task's data feed another task's model. | Approved Dec 27: D1 governs; HPMS volume may feed T1, never T2's own model | — |
 
 **Time.** Step 0 needs the Low graph build (v56), the rule set and a few hours of Mac mini jobs. The build chat has no measured training time on the Low graph yet, so it gives a step 1 estimate after E1's first fold. Step 1 trains eleven experiments plus four label-thinned runs, about five times the training of the v57 plan's T1 comparison.
 
@@ -337,6 +346,14 @@ Evangelos approved N1 to N7 on December 27, on the condition that his comments r
 | Reviewers: rules could be chosen on test data | Mining inside training folds; validation blocks only; freeze and hash; no outcomes on expert maps |
 | Reviewers: settled decisions reopened without saying so | N10 (Q4 against D1); Q8 named in section 8; the D8 gate adopted explicitly |
 | Reviewers: LTS repeats an existing derived fact | The street example replaced; LTS used as an input |
+
+**Revision 4 (December 27, after Evangelos approved revision 3):**
+- Section 1 states his correction: an answer may come from the GKG alone, from a prediction alone, or from both.
+- Section 5 names the kind of answer each decision class needs.
+- Section 7 proposes candidate roles of the city fingerprint in each kind of answer, for his review.
+- Section 3.2 applies N10: HPMS traffic volume may feed the T1 experiments.
+- Section 9 adds the three kinds of answer to the megapatch.
+- Section 10 records his approvals.
 
 Revision 2's changes, made after the first devil's-advocate review, still hold: the data-mined control, the Teacher-beats-Low gate, the corrected facts on calibration and on the crosswalk and speed rules, and the stated limits of C6 and C7.
 

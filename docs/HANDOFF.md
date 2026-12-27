@@ -42,6 +42,14 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 27, 2026, 17:40 UTC (BUILD chat; design approved; megapatch awaiting approval)
+
+- Evangelos approved the neurosymbolic design's decisions N1-N10 as recommended (register v61). N10: v57 D1 governs over Q4, so HPMS volume may feed the T1 experiments and never T2's own model. N8: public venue schedules are allowed for step 2 only. N9: he names the rule experts; until then step 1 runs on codified rules only.
+- His correction: an answer comes from the GKG alone, a prediction alone, or both. v21 carries this through the Orchestrator (sections 7.3 and 7.8) but does not state it as a principle. Design revision 4 records the correction and proposes candidate roles of the fingerprint in each kind of answer (section 7). His question on those roles is open.
+- docs/megapatch-v21-to-v22-2026-12-27.md (F1-F10, 29 FIND blocks, each found once in v21) adds the Reasoning Layer and Knowledge Builder Stage 6A, the Reasoning Pass. A devil's-advocate review found missed propagation sites and unapproved choices, and all its findings were fixed. Three choices await his confirmation: reasoned facts in Subgraph 1, the rule store in object storage, and the Reasoning Layer as a Knowledge Foundation component. Open items R25-R31 go into section 9.9.
+- docs/prompt-build-chat-2026-12-26.md is now revision 4. docs/prompt-verification-chat-2026-12-27.md is new: Part A checks now, Part B checks before step 1 trains, Part C checks before results reach him. Both prompts were reviewed independently.
+- Nothing ran on the Mac mini. Main queue: next 617. Status lane: next s605.
+
 ## State on December 27, 2026, 16:45 UTC (BUILD chat; neurosymbolic design revision 3, waiting on Evangelos)
 
 - Evangelos read revision 2 and found serious omissions (register v60):
