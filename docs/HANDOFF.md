@@ -42,6 +42,21 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 27, 2026, 17:55 UTC (BUILD chat, new; Low trial draws built and checked; four decisions with Evangelos)
+
+- The register (v61, v62) records the approval of N1-N10 and of v22. This chat owns main queue 600-699 and status lane s600-s699. Main queue: last 619 (next 620). Status lane: last s622 (next s623). s609 is unused. Jobs 614-616 finished on December 26.
+- **Low graph.** 07-gkg-builder/spectra/low/thin_low.py thins a copy of the Common export r2 and recomputes speeds, traffic stress, walksheds, walking distances and their relations. Job 617 removed nothing and reproduced the export's own values. Job 618 built two trial draws (~/geometis-data/low/low-draw1-2026-12-27, sha 4a04095037be..., and low-draw2-2026-12-27, sha 0bf8d6919fb3...; manifests in work/spectra/low). An independent agent confirmed them. They are NOT final: both are rebuilt after R1 and R3, with the walking fallback fixed (docs/rule-inputs-low-2026-12-27.md section 4). Item B2 is not ready for the verification chat.
+- **Known and inherited limits of the Common graph:** the eight-city category cut, the C1 source set, the C6 derived values, and no traffic control of any kind.
+- **Decision-class criteria** (item B1) are recorded before any run: docs/decision-class-criteria-2026-12-27.md, hash in the test plan's change log. READY for the verification chat.
+- **Waiting on Evangelos:**
+  - R1: OpenStreetMap signals in Low (job 619 gives the target).
+  - R2: rules that fire on missing map features stay off Low.
+  - R3: targets for other walking ways and for footpath tags.
+  - The pass-rule supplement, docs/pass-rule-supplement-2026-12-27.md, draft 2, with its nine listed changes.
+- **Risk to C1.** With the frozen margin of 1,460.71 and the standard errors of December 25, E2 must gain about 1,900 to 2,100 over E1. The December 25 teacher table gained 1,432 and 1,075.
+- **Next, needing no decision:** the new loader with its feature manifest; the codified rule set and its ontology terms; a search for installation dates of signals and other crash-following inputs; the A1 kerb-tag check; the design fixes of verification report section 7.
+- **Flags against v22 for the next megapatch** (verification report, section 6, question 1): the order of rules and embeddings (F3b against R31), F7's use of reasoned facts in the TLP, the rule-store version in sections 6.5 and 10.9, and the citation of section 10.6.4.
+
 ## State on December 27, 2026, 17:35 UTC (BUILD chat; v22 built)
 
 - Evangelos approved the v22 megapatch with its three choices (register v62). The build chat copied v21 to "GeoMetis Architecture v22" (Google Doc 1CfIZ7tCQfZBCLI6FHqjKXYXr0NaiXj-3PD3MwgzSpwU, folder GEOMETIS ARCHITECTURE) and applied 32 text replacements (the 29 FIND blocks, with three split for styling). It then set the Stage 6A heading, the source-class and fact-kind lists, the bold labels, the section 8.5 heading and the R25-R31 labels. A script compared the texts: v22 equals v21 with exactly these edits. v21 is untouched. The body's version line still reads 19, as it did in v21; Evangelos renames on fold-in.

@@ -51,11 +51,21 @@ The approved targets cover sidewalks and crossings only. Low therefore keeps San
 
 **Decision R3.** Thin these three as well. Recommended: without targets, Low keeps two to twelve times the detail of the 25th-percentile city on them.
 
-## 4. Neighborhood Rules
+## 4. State of the Two Low Draws
+
+Jobs 617 and 618 built two trial draws. An independent agent recomputed them with its own code (status jobs s610 to s616). It confirmed every target, the pattern by road class and distance, the absence of leftovers and city data, 200 of 200 sampled walking distances in each draw, and all 95 file hashes in each draw. The build chat rebuilds both draws after decisions R1 and R3, so nobody should use these two for a result.
+
+**A flaw to fix in the rebuild.** After thinning, some places and landmarks attach to isolated footpaths and lose their walking distances (about 162,000 of 24 million pairs in draw 1). The fallback also joins cut-off paths to the street at every point, up to 353 m away, which shortens about 1% of walks by more than 50 m. The rebuild will attach places to the main network only, and will join each cut-off path at its nearest point.
+
+**An effect of the approved single rank.** Each street has one random rank for all its tags, so its tags disappear together. In draw 1 the share of major-road length with no speed, lanes or surface tag rises from 4% to 38%.
+
+**The effect on speed.** Thinning changes the final speed on only 2,262 of 49,387 core segments, because statutory and class-median values fill the gaps. The Teacher's gain from speed data will therefore be small.
+
+## 5. Neighborhood Rules
 
 Low holds no neighborhoods, because the city publishes them (verification report, section 1.1). Two rules of design section 3.1 read them. The build chat follows the verification chat's recommendation: an entertainment district becomes a cluster of venues within a fixed distance, which needs no neighborhood, and the rule on the only crossing between two neighborhoods stays off Low. Both rules are expert-defined, so neither enters step 1 until an expert accepts it.
 
-## 5. Missing Crash Modification Factors in the GKG
+## 6. Missing Crash Modification Factors in the GKG
 
 Neither database holds an instance of uko:CrashModificationFactor (status job s605). The rules must carry their factors, with sources, from the published texts.
 
