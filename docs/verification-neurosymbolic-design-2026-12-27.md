@@ -8,7 +8,8 @@ INTERNAL. Verification chat, December 27, 2026 (UTC). This report covers Part A 
 - docs/neurosymbolic-design-2026-12-26.md, revision 4 (branch gkg-full, commit 9a17f16).
 - docs/megapatch-v21-to-v22-2026-12-27.md (commit 9a17f16).
 - docs/prompt-build-chat-2026-12-26.md, revision 4 (commit 9a17f16).
-- Architecture v21, read from the live Google Doc 19eEP6Jhhv9znzav0hVDtSucUwny1DrWtZeH6fEHi6TU through the Google Docs connector (the document's JSON structure, not an export).
+- Architecture v21 (Google Doc 19eEP6Jhhv9znzav0hVDtSucUwny1DrWtZeH6fEHi6TU) and architecture v22 (Google Doc 1CfIZ7tCQfZBCLI6FHqjKXYXr0NaiXj-3PD3MwgzSpwU), each read live through the Google Docs connector (the document's JSON structure, not an export).
+- Register version 62 (commit f07ce11, 17:21 UTC) and the updated prompts (commit 50a0a19). Evangelos approved the megapatch while this check ran, and the build chat built v22. Section 3.5 checks v22 against v21 and the edits.
 - docs/spectra-export-spec-2026-12-12.md, 02-tlp/phase2/README.md, docs/sf-common-levels-definition-2026-12-26.md and docs/stage0-t1-frozen-margins-2026-12-23.md (branch gkg-full).
 
 ## Mac Mini Jobs
@@ -186,12 +187,30 @@ If each yes or no carries one cited source or one stated reason, and the table i
 
 ### 3.4 Decisions Beyond the Three Listed Choices
 
+Register v62 records his approval of the patch "in the way you structured it". That approval covers every edit, so the decisions below now stand in v22. They are listed so that he can see them, and items 1 and 2 are candidates for the next megapatch (section 6, question 1).
+
 **DISCREPANCY: the patch makes at least five more decisions.**
 1. **F3b:** Stage 6A runs before embedding generation, so SPECTRA embeddings would include reasoned facts. R31 says this is open.
 2. **F7:** reasoned facts about streets and places enter TLP Stage 3 feature augmentation "like any other GKG property". The design does not say this.
 3. **F3a:** SPARQL CONSTRUCT becomes the rule language for the whole architecture. N5 approved it for the San Francisco build; R29 leaves only the compile target open.
 4. **F3j:** Setup runs codified rules only, and the GKG Updater reruns the Reasoning Pass for each new rule-store version. This follows from N9, but it is a new operational rule.
 5. **F6, rule 6:** the column of a reasoned fact becomes a FORMAL property once the ontology release declares its term.
+
+### 3.5 v22 Against v21 Plus the Edits
+
+**CONFIRMED.**
+- **Text.** I applied the 29 FIND and REPLACE pairs to v21's live text and compared the result with v22's live text. After markup was normalized (bold markers, list numbers, bullets, heading marks), the two texts are identical: 535,688 characters each.
+- **Paragraph by paragraph.** A paragraph-level comparison of the two live documents finds exactly 29 changed blocks, one for each edit, and no other change. The only difference outside the REPLACE text is one trailing space removed from the end of "The Urban Network Analysis pass (Stage 6)." in section 8.2.
+- **Styles.**
+  - The heading "Stage 6A: Reasoning Pass" is HEADING_3, the same as the headings of Stages 5, 6 and 7.
+  - The source-class list is a numbered list (decimal, indent 36/18 pt), and the five fact kinds are a bulleted list with the same indents as the other lists in section 9.3.
+  - The bold labels ("The rule store.", "Source classes and validation.", "Reasoned facts.", "Use by the models.", "Access to causal effects.", "Crash-derived inputs.", "Versioning.") are bold, as the run-in labels of the surrounding sections are.
+  - R25 to R31 carry bold labels in normal text, as R23 and R24 do.
+  - The new section 8.5 heading "Expert-Defined and System-Generated Rules" is HEADING_3, like "Deferred application setup".
+  - The new Phase 2 bullet sits in the same bulleted list as the Stage 6 bullet.
+  - Appendix A.6's new rule 6 sits in the same numbered list as rule 5, with a bold label like rule 4's.
+  - The bold words of F1a ("symbolic reasoning", "neural prediction"), F1c, F4, F5b, F9a and Gate 2 kept their bold.
+- One note on a style that was already there. In appendix A.6, rule 5's label "Single source of truth." is not bold in v21 either, while rules 4 and 6 are. The patch did not cause this.
 
 ## 4. The Build-Chat Prompt
 
@@ -200,6 +219,7 @@ If each yes or no carries one cited source or one stated reason, and the table i
 **CONFIRMED in substance, with three DISCREPANCIES.**
 - The steps follow design sections 3 to 6 and 9 in order: criteria, Low, rules, crash-following inputs, verification, step 0, power and gate, step 1, A1 checks, stop.
 - Each stated v57 decision matches the register.
+- The updated verification prompt (commit 50a0a19) numbers its Part B items 1 to 6, so the build prompt's "B1 to B6" can be matched to them.
 - The prompt keeps the megapatch, N9's experts, step 2 and the fingerprint roles open.
 
 Discrepancies:
@@ -211,15 +231,18 @@ Discrepancies:
    - "downtown is the densest 1 km cell of places".
 
    v52 defines Low in principle, and v56 settles recomputation and the walking fallback. The procedure is the build chat's own.
-2. **Item numbering.** The prompt refers to "items B1 to B6" of the verification prompt's Part B. Part B has six unnumbered groups, so a new chat must guess the numbering.
-3. **Gate training.** Step 6 says step 1 "trains nothing until items B1 to B6 pass". The gate in step 8 trains the Teacher and Low networks, and the last Part B item checks the gate's result. The gate therefore has to train before every Part B item passes. The prompt should say that the gate runs are not step 1 training.
+2. **Gate training.** Step 6 says step 1 "trains nothing until items B1 to B6 pass". The gate in step 8 trains the Teacher and Low networks, and the last Part B item checks the gate's result. The gate therefore has to train before every Part B item passes. The prompt should say that the gate runs are not step 1 training.
 
 ### 4.2 Job Numbers
 
-**CONFIRMED.**
-- When the prompt was written, the last main-queue job was 616 (613 to 616 in the logs) and the last status job was s604.
-- The build chat has since started work: s605-cmf-count ran, and s606-export-schema was queued at 17:16 UTC.
-- The next free numbers are therefore 617 in the main queue and s607 in the build chat's status lane.
+**CONFIRMED when the prompt was written. Both numbers have since been used.**
+- When the prompt was written, the last main-queue job was 616 (613 to 616 in the logs) and the last status job was s604, so 617 and s605 were the next free numbers.
+- A build chat has since started work:
+  - status jobs s605-cmf-count, s606-export-schema, s607-export-start-values and s608-osm-ped-tags ran between 17:15 and 17:20 UTC;
+  - main-queue jobs 617-low-validate and 618-low-draws were running at about 17:40 UTC.
+- The next free numbers are now 619 and s609.
+- docs/HANDOFF.md's entry of 17:35 UTC ("Nothing ran on the Mac mini. Main queue: next 617. Status lane: next s605") is out of date.
+- Job 618 is building the Low draws with the thinning procedure that section 6, question 2 asks about.
 
 ### 4.3 Whether a New Chat Can Follow the Prompt Without Guessing
 
@@ -245,18 +268,18 @@ Otherwise each step names its input files, its paths and its stopping condition.
 |---|---|
 | Design against its sources | Counts, relations, TLP and v21 statements: CONFIRMED. The counts are mislabeled as the Teacher export's. Two "fires on Low" marks are wrong because Low has no neighborhoods. |
 | Tests | C1 computable. C2 to C5 need further choices. C6 needs an evidence standard. Four leakage paths: R5 as an input, uncross-fitted E4 trees, one hash for per-fold mined rules, absence read on thinned data. E4 and E5 need strengthening. The conformal intervals are degenerate as specified. |
-| Megapatch | All 29 FINDs appear once in the live document. All 8 design items have edits. 3 missed passages. 5 decisions beyond the 3 listed choices. |
-| Build-chat prompt | Steps and job numbers CONFIRMED. It states the Low thinning procedure as settled without an approval record. Two numbering and order gaps. |
+| Megapatch | All 29 FINDs appear once in the live document. All 8 design items have edits. 3 missed passages. 5 decisions beyond the 3 listed choices, all now approved with the patch (v62). |
+| v22 | CONFIRMED: v22 equals v21 with exactly the 29 edits, and the new headings, lists and labels match the styles around them. |
+| Build-chat prompt | Steps CONFIRMED. Job numbers were right when written; a build chat has since used them (next free: 619 and s609). It states the Low thinning procedure as settled without an approval record. The gate's training order is unclear. |
 
 ## 6. Questions for Evangelos
 
-1. **The megapatch's choices.**
-   - Recommendation: approve choices 2 and 3.
-   - Approve choice 1, with its citation of section 10.6.4 corrected.
-   - Ask the build chat to remove F3b's "the rules have run before embeddings are generated" until R31 is decided.
-   - Mark F7's sentence on TLP feature augmentation as open, unless he wants reasoned facts in the TLP now.
-   - Add the rule-store version to the Configuration Snapshot dimensions (sections 6.5 and 10.9).
-2. **The Low thinning procedure and targets.** The register does not record his approval of the Low column of the levels definition, the two draws, or the multiply-and-cap rules that the prompt states as settled. Recommendation: approve them as written, with the stated assumption that real gaps also cluster by neighborhood and mapper.
+1. **Corrections to v22 for the next megapatch.** He approved the patch (v62), and v22 is built and matches it exactly. The check still found four points for the next megapatch. Recommendation: the build chat records them now as flags against v22, as its prompt directs, and they go into the next megapatch:
+   - remove or make conditional F3b's "the rules have run before embeddings are generated", which decides the question that R31 leaves open, and add section 8.2 Phase 3's "only after Stages 1–6" to R31;
+   - mark F7's sentence that reasoned facts enter TLP feature augmentation as open, unless he wants that now;
+   - add the rule-store version to the Configuration Snapshot dimensions of sections 6.5 and 10.9, as choice 2 says;
+   - correct the citation of section 10.6.4 behind choice 1.
+2. **The Low thinning procedure and targets (urgent: job 618 is building the Low draws now).** The register does not record his approval of the Low column of the levels definition, the two draws, or the multiply-and-cap rules that the prompt states as settled. Recommendation: approve them as written, with the stated assumption that real gaps also cluster by neighborhood and mapper.
 3. **Rules that read neighborhoods.** Low holds no neighborhoods (city-published). Recommendation: mark both neighborhood rules "No" for Low, and redefine the entertainment district by venue density within a fixed distance, which uses uko:near and needs no neighborhood. The alternative needs his approval because it adds a source: an open boundary source, such as OpenStreetMap neighborhood polygons.
 4. **Pass-rule details for C2 to C5.** These rules need margins or choices that no record fixes. Recommendation: the build chat writes one pass-rule supplement and freezes it in the test plan's change log after he approves it and before any run. The supplement should cover:
    - the interval-score margin and which C2 measures must pass;
@@ -278,4 +301,4 @@ Otherwise each step names its input files, its paths and its stopping condition.
 - Design 6.2: state the limits of the N7 control on Low (speed tags without dates) and the expert-memory limit.
 - Design section 5: add one source or one reason to each C6 criterion, and hash the table.
 - Megapatch: add the Phase 3 sentence of section 8.2 to R31, and note that the table-row edits are applied cell by cell.
-- Prompt: number the Part B items or name them; state that the gate runs before every Part B item passes; say which elements of v44 apply to the gate; say that E7 reads the Teacher export, not the database.
+- Prompt: state that the gate runs before every Part B item passes; say which elements of v44 apply to the gate; say that E7 reads the Teacher export, not the database.
