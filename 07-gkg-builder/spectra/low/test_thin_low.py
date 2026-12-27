@@ -73,6 +73,11 @@ def test_signal_node_needs_three_legs_within_50_m():
     assert row.tolist() == [1, -1, 2] and abs(d[0] - 30) < .01 and core.tolist() == [True, False, False]
 
 
+def test_walks_that_stay_blank():
+    old = np.array([np.nan, np.nan, 5.0, 5.0])
+    assert T.stays_blank(old, np.array([True, False, True, False])).tolist() == [False, True, False, False]
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):

@@ -1,6 +1,6 @@
 """Load one GKG export, whole, for the neurosymbolic experiments (register v45, v57 D1-D10; design section 6).
 
-  python -I gkgload.py EXPORT --manifest OUT.json [--profile]     read everything, write the manifest
+  python -I gkgload.py EXPORT --signal-marks S --manifest OUT.json [--deciding CRASH_MARKS | --profile]
 
 What it does that the SPECTRA loader (train/gkgraph.py) did not:
 - It reads every table: also osm_crosswalk, place_building, stop_road and transit_stop_time.
@@ -16,9 +16,13 @@ What it does that the SPECTRA loader (train/gkgraph.py) did not:
   export computed it before that rule removed changes dated 2024-2025 (independent check, December 27, 2026).
 - Edges carry all their numbers and their provenance code, and run in both directions.
 Entities that leave (all recorded in the manifest):
-- countermeasures not known to be installed before 2024, and work zones not known to have ended before 2024 (register v44);
-- with crash_following=False, the inputs that follow past crashes (N7): countermeasures and, where given, marked signals;
-- signals listed in drop_signals (register v64: signals from 2024 on leave every run), with every field that shows them.
+- countermeasures not known to be installed before 2024 (a placeholder date counts as unknown, register v65), and work
+  zones not known to have ended before 2024 (register v44);
+- signals that started in 2024 or later, or without a recorded year (register v64, v65), with every field that shows them;
+- "pending" and "future" marks on signals and cameras count as missing (register v65).
+The deciding run (crash_marks given, register v61 N7 and v65) also leaves out: every countermeasure; red-light cameras; the
+city's 20 mph limits and OpenStreetMap's 20 mph tags on the same streets; the protected lanes (class IV) installed from
+2019 on and OpenStreetMap's protected-lane tags on the same streets. crash_marks.py names those streets, outside Low.
 Position is kept in G.xy for edge distances and bearings only, never as an input.
 """
 import argparse
@@ -123,15 +127,33 @@ def direction(s):
 
 
 def aps(s):
-    """Accessible pedestrian signal: installed, pending or future, and the number of push buttons. The rest of the text
+    """Accessible pedestrian signal: installed or not, and the number of push buttons. The rest of the text
     names the installing project and the device, and is not read (register v57 D2)."""
     st, n = [], []
     for x in s:
         x = str(x).strip().upper() if pd.notna(x) else ""
-        st.append(None if not x else "pending" if x.startswith("PENDING") else "future" if x.startswith("FUTURE") else "installed" if "APS" in x else "other")
+        x = "" if x.startswith(("PENDING", "FUTURE")) else x                # register v65: ignored
+        st.append(None if not x else "installed" if "APS" in x else "other")
         m = re.search(r"\((\d+)\)\s*$", x)
         n.append(float(m.group(1)) if m else np.nan)
     return {"status": ("cat", st), "buttons": ("num", n)}
+
+
+def not_yet(s):
+    """A signal or camera field without its pending and future marks (register v65)."""
+    return s.map(lambda x: None if pd.isna(x) or str(x).strip().upper().startswith(("PENDING", "FUTURE")) else re.sub(r"(?i);\s*(future|pending).*", "", str(x)))
+
+
+def signals_to_leave(marks, folder):
+    """Nodes whose signal started in 2024 or later or has no recorded year (signal_marks.py; register v64, v65)."""
+    z = pd.read_parquet(marks)
+    full = (Path(folder) / "attributes" / "node_city_attr.parquet").exists()
+    z = z[(z.graph == ("full" if full else "osm")) & (z.node_eid >= 0)]
+    return set(z.node_eid[z.node_mark != "before 2024"].astype(int))
+
+
+def without_iv(x):
+    return [c for c in x if c != "IV"]
 
 
 def policy_enacted(s):
@@ -218,8 +240,12 @@ class Block:
 
 
 class GKG:
-    def __init__(self, folder, crash_following=True, drop_signals=(), profile=False):
+    def __init__(self, folder, drop_signals=None, crash_marks=None, profile=False):
+        if drop_signals is None and not profile:
+            raise ValueError("name the signals that leave (signals_to_leave); register v64 and v65 remove them from every run")
         self.dir, self.profile, self.unlisted = Path(folder), profile, {}
+        crash_following = crash_marks is None
+        self.marked = None if crash_following else pd.read_parquet(crash_marks).set_index("urn")
         self.man = {"export": str(folder), "crash_following": crash_following, "fields": {}, "entities_left_out": {}, "edges": {}, "unlisted": self.unlisted}
         self.props = {k: dict(v) for k, v in F.PROPS.items()}
         t = pq.read_table(self.dir / "nodes.parquet").to_pandas()
@@ -237,7 +263,7 @@ class GKG:
         self.shape = np.zeros((self.N, 8), np.float32)
         self._types(t)
         self.block = {}
-        self.drop = {int(x) for x in drop_signals}
+        self.drop = {int(x) for x in drop_signals or ()}
         self._tables()
         self._aux()
         ind = np.flatnonzero(pd.Series(self.kind).astype(str).str.endswith("_individual").to_numpy())
@@ -259,7 +285,7 @@ class GKG:
         if len(e):
             d = pd.to_datetime(q.get("installDate"), errors="coerce", utc=True, format="ISO8601")
             st = q.get("countermeasureStatus", pd.Series("", index=q.index)).astype("string").str.lower().fillna("")
-            ok = (d < W0) & ~st.str.contains("|".join(NOT_INSTALLED))
+            ok = (d < W0) & (d >= D0) & ~st.str.contains("|".join(NOT_INSTALLED))
             out["countermeasure: not known to be installed before 2024 (register v44)"] = set(e[~ok.to_numpy(bool)].tolist())
             if not crash_following:
                 out["countermeasure: follows past crashes (N7)"] = set(e[ok.to_numpy(bool)].tolist())
@@ -348,8 +374,21 @@ class GKG:
                 d = df.node_eid.isin(self.drop).to_numpy(bool)
                 self.man.setdefault("signal_rows_left_out", {})[name] = int(d.sum())
                 df = df[~d].reset_index(drop=True)
-            if name == "road_segment" and "segment_city_attr" in have and "lts_inputs" in df:
-                df = self._stress(df, pq.read_table(A / "segment_city_attr.parquet").to_pandas())
+            if name == "node_city_attr":
+                for c in {"ped_signal", "rlcam"} & set(df.columns):
+                    df[c] = not_yet(df[c])
+                if self.marked is not None and "rlcam" in df:
+                    self.man.setdefault("deciding_run", {})["red_light_cameras_left_out"] = int(df.rlcam.notna().sum())
+                    df["rlcam"] = None
+            if name == "segment_city_attr" and self.marked is not None:
+                df = self._city_out(df)
+            if name == "road_segment" and "lts_inputs" in df:
+                city = pq.read_table(A / "segment_city_attr.parquet").to_pandas() if "segment_city_attr" in have else None
+                hit = np.zeros(len(df), bool)
+                if self.marked is not None:
+                    df, hit = self._road_out(df)
+                    city = self._city_out(city) if city is not None else None
+                df = self._stress(df, city, hit)
             if F.E in spec.values():
                 by_urn = by_urn if by_urn is not None else pd.Series(np.arange(self.N), index=self.urn.to_numpy(object))
                 self._ends(name, df, by_urn)
@@ -393,13 +432,57 @@ class GKG:
                 self._fill(name, self.at(g.index.to_numpy()), g.reset_index(drop=True), {"points": "num", "node_m": "num"})
                 self.man["fields"]["(link) signal_place"] = note
 
-    def _stress(self, r, city):
-        """Level of traffic stress from the speed and bikeway values that survive the time rule. Rows without a change
-        dated 2024-2025 must keep the export's own value, or the load stops."""
-        c = city.drop_duplicates("seg_eid").set_index("seg_eid").reindex(r.eid)
+    def _marks(self, eid):
+        """(20 mph limit, protected lane from 2019) for each segment, from crash_marks.py."""
+        m = self.marked.reindex(self.urn.to_numpy(object)[self.at(eid)])
+        if m.speed20.isna().any():
+            raise ValueError(f"{int(m.speed20.isna().sum())} segments are not in the crash-following marks")
+        return m.speed20.to_numpy(bool), m.lane2019.to_numpy(bool)
+
+    def _city_out(self, c):
+        """The city's street fields without its 20 mph limits and its protected lanes installed from 2019 on."""
+        slow, lane = self._marks(c.seg_eid)
+        c = c.copy()
+        c.loc[slow, ["city_speed_limit_mph", "speed_limit_mtab_date"]] = None
+        c.loc[lane, "bikeway_classes"] = c.bikeway_classes[lane].map(lambda x: ";".join(without_iv(x.split(";"))) or None)
+        c.loc[lane, "bikeway_install_date"] = None
+        self.man.setdefault("deciding_run", {})["city_segments"] = {"20 mph limits": int(slow.sum()), "protected lanes from 2019": int(lane.sum())}
+        return c
+
+    def _road_out(self, r):
+        """OpenStreetMap's matching tags on the same streets. A removed posted 20 mph falls back to the builder's own rule
+        (stage 5: 15 mph in an alley, 25 on residential streets, else the class median already in the export)."""
+        slow, lane = self._marks(r.eid)
+        r = r.reset_index(drop=True).copy()
+        v = pd.to_numeric(r.speed_limit_value, errors="coerce")
+        mph = np.where(r.speed_limit_unit == "km/h", np.round(v / 1.609344), v)
+        tag = slow & (mph == 20)
+        cls = r.road_classification
+        med = r[r.speed_limit_source == "class_median"].groupby("road_classification").speed_limit_mph.agg(["min", "max"])
+        if (med["min"] != med["max"]).any():
+            raise ValueError("a road class has two median speeds")
+        alley = (r.subclass == "alley").to_numpy(bool) if "subclass" in r else np.zeros(len(r), bool)
+        stat = alley | cls.isin(["residential", "living_street"]).to_numpy(bool)
+        new = np.where(alley, 15.0, np.where(stat, 25.0, cls.map(med["min"]).astype(float)))
+        src = np.where(stat, "statutory", np.where(np.isnan(new), "none", "class_median"))
+        r.loc[tag, ["speed_limit_value", "speed_limit_unit"]] = None
+        r.loc[tag, "speed_limit_mph"], r.loc[tag, "speed_limit_source"] = new[tag], src[tag]
+        cut = np.zeros(len(r), bool)
+        for i in np.flatnonzero(lane):
+            j = json.loads(r.lts_inputs[i]) if isinstance(r.lts_inputs[i], str) and r.lts_inputs[i] else {}
+            if "IV" in (j.get("bikeway") or []):
+                j["bikeway"], cut[i] = without_iv(j["bikeway"]), True
+                r.at[i, "lts_inputs"] = json.dumps(j)
+        self.man.setdefault("deciding_run", {})["road_tags"] = {"20 mph tags": int(tag.sum()), "protected-lane tags": int(cut.sum()), "tagged km": round(float(r.length_m[tag].sum() / 1000), 2) if "length_m" in r else None}
+        return r, slow | lane
+
+    def _stress(self, r, city, changed):
+        """Level of traffic stress from the speed and bikeway values that survive the time rule and, in the deciding run, the
+        crash-following rule. Rows that neither rule touches must keep the export's own value, or the load stops."""
+        c = pd.DataFrame(index=r.eid) if city is None else city.drop_duplicates("seg_eid").set_index("seg_eid").reindex(r.eid)
         col = lambda k: c[k].reset_index(drop=True) if k in c else pd.Series(None, index=r.index, dtype=object)
         y = lambda k: col(k).astype("string").str[:4].isin(["2024", "2025"]).fillna(False).to_numpy(bool)
-        touched = y("speed_limit_mtab_date") | y("bikeway_install_date")
+        touched = y("speed_limit_mtab_date") | y("bikeway_install_date") | changed
         speed = pd.to_numeric(col("city_speed_limit_mph"), errors="coerce").fillna(r.speed_limit_mph.reset_index(drop=True).astype(float))
         bike, out, bad = col("bikeway_classes"), [], 0
         old = [tuple(None if pd.isna(v) else int(v) for v in t) for t in zip(r.level_of_traffic_stress, r.lts_low, r.lts_high)]
@@ -408,14 +491,15 @@ class GKG:
                 out.append((*old[i], None))
                 continue
             j = json.loads(x)
-            j["bikeway"] = bike[i].split(";") if isinstance(bike[i], str) and bike[i] else []
+            if city is not None:
+                j["bikeway"] = bike[i].split(";") if isinstance(bike[i], str) and bike[i] else []
             j["lanes_source"] = j.get("lanes_source")
             v = lts_row(j, j.get("road_class"), speed[i], True, True, True)
             bad += (not touched[i]) and tuple(v[:3]) != old[i]
             out.append(v)
         if bad:
-            raise ValueError(f"traffic stress: {bad} segments without a 2024-2025 change do not reproduce the export's value")
-        self.man["traffic_stress"] = {"segments_with_a_change_dated_2024_2025": int(touched.sum()), "stress_changed": int(sum(tuple(v[:3]) != o for v, o in zip(out, old)))}
+            raise ValueError(f"traffic stress: {bad} segments that no rule touches do not reproduce the export's value")
+        self.man["traffic_stress"] = {"segments_touched": int(touched.sum()), "stress_changed": int(sum(tuple(v[:3]) != o for v, o in zip(out, old)))}
         r = r.copy()
         for k, n in enumerate(("level_of_traffic_stress", "lts_low", "lts_high")):
             r[n] = pd.array([v[k] for v in out], dtype="Int16")
@@ -506,6 +590,13 @@ class GKG:
                 d = np.isin(t["subj"].to_numpy(), list(drop_signals))
                 ok &= ~d
                 rec["signals_left_out"] = int(d.sum())
+            if "bikewayClass" in name and self.marked is not None:
+                sub = t["subj"].to_numpy()
+                lane = np.zeros(len(sub), bool)
+                lane[s >= 0] = self._marks(sub[s >= 0])[1]
+                d = lane & (self.urn.reindex(np.where(o >= 0, o, 0)).astype(str).str.endswith("BIKEWAY_CLASS_IV").to_numpy() & (o >= 0))
+                ok &= ~d
+                rec["protected_lanes_left_out"] = int(d.sum())
             val, flag = {}, {}
             for c in cols:
                 act = F.EDGES[c]
@@ -552,10 +643,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("export")
     ap.add_argument("--manifest", required=True)
+    ap.add_argument("--signal-marks", help="signal_marks.py output; the signals to leave are read from it")
+    ap.add_argument("--deciding", help="crash_marks.py output: load the graph of the deciding run")
     ap.add_argument("--profile", action="store_true", help="list fields without an entry instead of stopping")
     a = ap.parse_args()
     t0 = time.time()
-    g = GKG(a.export, profile=a.profile)
+    g = GKG(a.export, signals_to_leave(a.signal_marks, a.export) if a.signal_marks else None, a.deciding, profile=a.profile)
     m = g.manifest()
     m["seconds"] = round(time.time() - t0, 1)
     Path(a.manifest).write_text(json.dumps(m, indent=1, default=str))

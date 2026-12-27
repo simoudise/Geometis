@@ -1,10 +1,10 @@
-# Pass-Rule Supplement to the Neurosymbolic Design (Draft 3, December 27, 2026)
+# Pass-Rule Supplement to the Neurosymbolic Design (Frozen, December 27, 2026)
 
-INTERNAL. Build chat. DRAFT for Evangelos's approval. The verification chat's Part A report (docs/verification-neurosymbolic-design-2026-12-27.md, sections 2 and 6, question 4) found that claims C2 to C5 need choices that the approved design does not make. This supplement makes those choices before any run. A statistical devil's-advocate review of draft 1 found an invalid interval rule and two loopholes, and draft 2 applied its corrections. Draft 3 adds the rules that fire on missing data (register v63, item 5). After approval the supplement is frozen in the test plan's change log with its hash.
+INTERNAL. Build chat. APPROVED by Evangelos on December 27, 2026 (register v66) and frozen before any run. The verification chat's Part A report (docs/verification-neurosymbolic-design-2026-12-27.md, sections 2 and 6, question 4) found that claims C2 to C5 need choices that the approved design does not make. This supplement makes those choices before any run. A statistical devil's-advocate review of draft 1 found an invalid interval rule and two loopholes, and draft 2 applied its corrections. Draft 3 adds the rules that fire on missing data (register v63, item 5). The approved text is draft 3 with one correction, in section 5: speed limits lowered to 20 mph now leave the deciding run in both graphs (register v65). The test plan's change log holds the hash of this file.
 
 **What stays.** The T1 deviance margin (1,460.71) and the 80% share (N6) stay.
 
-**What changes and needs Evangelos's approval:**
+**What changes (approved):**
 1. The gate drops the December 25 condition on the second Common model (register v44, answer 4).
 2. The build chat stops after the gate if E2 would have to recover more than half of the gap (section 2).
 3. C2 gains a coverage floor, and units with at least one crash move from a test to a report.
@@ -61,7 +61,7 @@ The gate compares E7 (Teacher) with E1 (Low) under the v44 rule with the T1 devi
 
 ## 5. Stated Limits
 
-- OpenStreetMap speed tags carry no date and no reason. Speed limits lowered on high-injury streets under AB 43 (the 2021 California law that lets cities lower some limits) therefore cannot be marked on Low, and they stay in the deciding run.
+- OpenStreetMap speed tags carry no date and no reason. The deciding run removes the city's 20 mph limits from the full graph, and it removes the 20 mph tags on those same streets from both graphs (register v65). The build chat cannot mark a limit lowered under AB 43 (the 2021 California law that lets cities lower some limits) where the city's file does not show 20 mph, so such a tag stays unless Evangelos rules otherwise.
 - Experts who know San Francisco's crash history may accept rules that fire where they remember crashes. This limit begins when expert-defined rules join.
 
 ---

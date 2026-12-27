@@ -29,7 +29,7 @@ def export(extra_prop=False, extra_col=False):
     lts = json.dumps({"speed_mph": 40, "lanes_total": 4, "lanes_source": "OSM lanes tag", "oneway": True, "bikeway": ["IV"], "road_class": "primary", "note": "x"})
     acc = json.dumps([{"access_type": "denied", "when": {"mode": None, "heading": "backward"}, "between": None}])
     A("rail_segment", eid=[16, 17], rail_class=["light_rail", "light_rail"], from_connector=["c1", "c2"], to_connector=["c2", "c3"], geom_wkb_hex=[pt(), pt()])
-    A("road_segment", eid=[1, 2], from_node=["n1", "zz"], to_node=["n1", None], level_of_traffic_stress=[1, None], lts_low=[1, None], lts_high=[1, None], road_classification=["primary", None], speed_limit_mph=[25.0, None], is_bridge=[True, False], lts_inputs=[lts, None], access_restrictions=[acc, None],
+    A("road_segment", eid=[1, 2], from_node=["n1", "zz"], to_node=["n1", None], level_of_traffic_stress=[1, None], lts_low=[1, None], lts_high=[1, None], road_classification=["primary", None], speed_limit_mph=[25.0, None], speed_limit_value=[25.0, None], speed_limit_unit=["mph", None], speed_limit_source=["posted", "none"], is_bridge=[True, False], lts_inputs=[lts, None], access_restrictions=[acc, None],
       name=["Secret St", None], in_core=[True, True], geom_wkb_hex=[pt(), pt(.01)], **({"new_column": [1, 2]} if extra_col else {}))
     A("intersection_node", eid=[3], degree=[4], geom_wkb_hex=[pt()])
     A("place", eid=[4, 5], brand=["Brand%d" % i for i in range(2)], basic_category=["bar", "school"], confidence=[.9, .5], name=["A", "B"], geom_wkb_hex=[pt(), pt(.02)])
@@ -56,6 +56,16 @@ def export(extra_prop=False, extra_col=False):
     return d
 
 
+def G(d, drop_signals=(), **k):
+    return L.GKG(d, drop_signals, **k)
+
+
+def marks(speed=False, lane=False):
+    p = Path(tempfile.mkdtemp()) / "m.parquet"
+    pd.DataFrame({"urn": ["r1", "r2"], "speed20": [speed, False], "lane2019": [lane, False]}).to_parquet(p)
+    return p
+
+
 def block(g, cls):
     n = [t for t in g.type_names if t.startswith(cls + " @")]
     assert len(n) == 1, n
@@ -72,20 +82,20 @@ def raises(fn, text):
 
 
 def test_a_field_without_an_entry_stops_the_load():
-    raises(lambda: L.GKG(export(extra_prop=True)), "surprise")
-    raises(lambda: L.GKG(export(extra_col=True)), "new_column")
+    raises(lambda: G(export(extra_prop=True)), "surprise")
+    raises(lambda: G(export(extra_col=True)), "new_column")
     assert L.GKG(export(extra_prop=True), profile=True).unlisted == {"aux:work_zone": ["surprise"]}
 
 
 def test_classes_and_categories_are_not_hashed():
-    g = L.GKG(export())
+    g = G(export())
     a, _ = block(g, "uko:Bar")
     b, _ = block(g, "uko:School")
     assert a.vocab["brand"] == [None, "Brand0"] and b.vocab["brand"] == [None, "Brand1"] and a.cat["brand"].tolist() == [1]
 
 
 def test_road_inputs():
-    b, f = block(L.GKG(export()), "uko:Road")
+    b, f = block(G(export()), "uko:Road")
     x = lambda n: b.num[:, b.names.index(n)].astype(float).round(4).tolist()
     assert x("speed_limit_mph") == [3.2581, 0.0] and x("speed_limit_mph?") == [0, 1] and x("is_bridge") == [1, 0]
     assert x("lts_inputs.bikeway=II") == [1, 0] and x("lts_inputs.oneway") == [1, 0] and "access_restrictions.rules=denied|backward|any|whole|always" in b.names
@@ -94,7 +104,7 @@ def test_road_inputs():
 
 
 def test_dates():
-    b, f = block(L.GKG(export()), "uko:Road")
+    b, f = block(G(export()), "uko:Road")
     x = lambda n: b.num[:, b.names.index(n)].tolist()
     assert x("pci_date") == [0, 0] and x("pci_date?") == [1, 1] and f["pci_date"]["removed_inside_2024_2025"] == 1
     assert abs(x("bikeway_install_date")[0] - .5) < .01
@@ -104,16 +114,16 @@ def test_dates():
 
 
 def test_entities_that_leave():
-    g = L.GKG(export())
+    g = G(export())
     assert g.lookup[6] >= 0 and g.lookup[[7, 8, 13]].tolist() == [-1, -1, -1] and g.lookup[12] >= 0
     e = g.man["edges"]["rel_118_uko_countermeasureOn"]
     assert (e["in_export"], e["read"]) == (3, 1)
-    g = L.GKG(export(), crash_following=False)
+    g = G(export(), crash_marks=marks())
     assert g.lookup[6] == -1 and "rel_118_uko_countermeasureOn:fwd" not in g.rel
 
 
 def test_signals_leave_by_node():
-    assert "rel_119_uko_hasControlType:fwd" in L.GKG(export()).rel
+    assert "rel_119_uko_hasControlType:fwd" in G(export()).rel
     g = L.GKG(export(), drop_signals=[3])
     assert "rel_119_uko_hasControlType:fwd" not in g.rel and g.lookup[3] >= 0
     b, _ = block(g, "uko:Intersection")
@@ -121,7 +131,7 @@ def test_signals_leave_by_node():
 
 
 def test_edges_both_ways_with_all_numbers():
-    g = L.GKG(export())
+    g = G(export())
     f, r = g.rel["rel_008_uko_near:fwd"], g.rel["rel_008_uko_near:rev"]
     i = lambda e: int(g.lookup[e])
     assert dict(zip(f["dst"].tolist(), np.diff(f["indptr"]).tolist())) == {i(3): 2, i(5): 1} and len(r["src"]) == 3
@@ -134,7 +144,7 @@ def test_edges_both_ways_with_all_numbers():
 
 
 def test_timetable_and_values():
-    g = L.GKG(export())
+    g = G(export())
     b, _ = block(g, "uko:StopTime")
     assert abs(b.num[0, b.names.index("arrival_time")] - 25.51 / 24) < 1e-5 and g.man["stop_times"] == {"rows": 2, "matched_to_an_entity": 1}
     b, _ = block(g, "uko:ComfortObservation")
@@ -142,7 +152,7 @@ def test_timetable_and_values():
 
 
 def test_every_field_is_in_the_manifest():
-    g = L.GKG(export())
+    g = G(export())
     m = g.manifest()
     assert "text" in m["left_out_by_rule"] and "road_segment.name" in m["left_out_by_rule"]["text"]
     for f in (g.dir / "attributes").glob("*.parquet"):
@@ -152,7 +162,7 @@ def test_every_field_is_in_the_manifest():
 
 def test_stress_drops_changes_dated_2024_2025():
     """The stored inputs hold 40 mph and a class IV lane, both hidden by the time rule; the visible ones are 25 mph and II;III."""
-    g = L.GKG(export())
+    g = G(export())
     b, f = block(g, "uko:Road")
     x = lambda n: b.num[:, b.names.index(n)].tolist()
     assert "lts_inputs.bikeway=IV" not in b.names and np.isclose(x("lts_low")[0], np.log1p(3)) and g.man["traffic_stress"]["stress_changed"] == 1
@@ -160,20 +170,20 @@ def test_stress_drops_changes_dated_2024_2025():
 
 
 def test_both_ends_of_a_segment():
-    g = L.GKG(export())
+    g = G(export())
     i = lambda e: int(g.lookup[e])
     assert g.rel["table:road_segment.from_node:fwd"]["dst"].tolist() == [i(3)] and g.man["ends"]["road_segment.from_node"] == {"filled": 2, "matched": 1}
     assert g.rel["table:rail_segment.shared_connector:fwd"]["src"].tolist() == [i(16)]
 
 
 def test_individuals_have_their_own_code():
-    b, _ = block(L.GKG(export()), "uko:IntersectionControlType")
+    b, _ = block(G(export()), "uko:IntersectionControlType")
     assert b.vocab["individual"] == [None, "sig"] and b.cat["individual"].tolist() == [1]
 
 
 def test_mixed_fields():
     a = L.aps(pd.Series(["PENDING", "APS ENAV 2WIRE WALKFIRST PCS (8)", None, "FUTURE"]))
-    assert a["status"][1] == ["pending", "installed", None, "future"] and a["buttons"][1][1] == 8 and np.isnan(a["buttons"][1][0])
+    assert a["status"][1] == [None, "installed", None, None] and a["buttons"][1][1] == 8 and np.isnan(a["buttons"][1][0])
     d = L.direction(pd.Series(["n", "90", "23-101", "SW", None]))
     assert np.allclose(d["sin"][1][[0, 1, 3]], [0, 1, -2 ** -.5]) and np.isnan(d["cos"][1][[2, 4]]).all()
     p = L.policy_enacted(pd.Series(["MTA Board, 2017-06-06", "enacted 4/5/2016", None]))
@@ -184,6 +194,67 @@ def test_mixed_fields():
     assert L.access_restrictions(pd.Series([r]))["rules"][1] == ["denied|both|hgv|whole|during=Mo-Fr 07:00-09:00  16:00-18:00+vehicle=greater_than weight st 3"]
     u = L.not_in_uko(pd.Series([json.dumps({"rate": "0.0", "purpose": "NONE"}), json.dumps({"purpose": "loading"})]))
     assert u["rate"] == ("num", ["0.0", None]) and u["purpose"] == ("cat", [None, "loading"])
+
+
+def deciding(city):
+    """Full graph: a city limit of 20 mph and a protected lane of 2020; Low: the same streets with OpenStreetMap tags only."""
+    d = export()
+    r = pd.read_parquet(d / "attributes" / "road_segment.parquet")
+    r["subclass"], r["speed_limit_value"], r["speed_limit_unit"], r["speed_limit_source"], r["length_m"] = None, [20.0, None], ["mph", None], ["posted", "class_median"], 100.0
+    r["speed_limit_mph"], r["road_classification"], r["level_of_traffic_stress"], r["lts_low"], r["lts_high"] = [20.0, 30.0], "primary", [1, None], [1, None], [1, None]
+    r.to_parquet(d / "attributes" / "road_segment.parquet")
+    p = d / "attributes" / "segment_city_attr.parquet"
+    if city:
+        pd.DataFrame({"seg_eid": [1], "bikeway_install_date": ["2020"], "bikeway_classes": ["II;IV"], "speed_limit_mtab_date": ["2022-01-01"], "city_speed_limit_mph": [20.0]}).to_parquet(p)
+        n = pd.read_parquet(d / "nodes.parquet")
+        n = pd.concat([n, pd.DataFrame({"eid": [18, 19], "uko_class": "uko:BikewayClass", "src": "uko_individual", "urn": [U + "BIKEWAY_CLASS_IV", U + "BIKEWAY_CLASS_II"]})])
+        n.to_parquet(d / "nodes.parquet")
+        pd.DataFrame({"subj": [1, 1], "obj": [18, 19], "pid": [255, 255], "value_m": [np.nan, np.nan]}).to_parquet(d / "edges" / "rel_120_uko_bikewayClass.parquet")
+        pd.DataFrame({"node_eid": [3], "signal_type": ["SIGNAL"], "rlcam": ["YES; FUTURE EXPANSION"], "ped_signal": ["PENDING"]}).to_parquet(d / "attributes" / "node_city_attr.parquet")
+    else:
+        p.unlink()
+        (d / "attributes" / "node_city_attr.parquet").unlink()
+    return d
+
+
+def test_deciding_run_full_graph():
+    x = lambda b, n: b.num[:, b.names.index(n)].tolist()
+    g = G(deciding(True))
+    b, _ = block(g, "uko:Road")
+    n, _ = block(g, "uko:Intersection")
+    assert np.isclose(x(b, "city_speed_limit_mph")[0], np.log1p(20)) and x(b, "bikeway_classes=IV")[0] == 1 and n.vocab["rlcam"] == [None, "YES"] and "ped_signal" not in n.cat
+    g = G(deciding(True), crash_marks=marks(True, True))
+    b, f = block(g, "uko:Road")
+    n, _ = block(g, "uko:Intersection")
+    assert "city_speed_limit_mph" not in b.names and "speed_limit_mtab_date" not in b.names and "bikeway_classes=IV" not in b.names and x(b, "bikeway_classes=II")[0] == 1
+    assert "speed_limit_value" not in b.names and np.isclose(x(b, "speed_limit_mph")[0], np.log1p(30)) and b.vocab["speed_limit_source"] == [None, "class_median"]
+    assert "rlcam" not in n.cat and "lts_inputs.bikeway=IV" not in b.names and np.isclose(x(b, "lts_low")[0], np.log1p(3))
+    assert g.man["edges"]["rel_120_uko_bikewayClass"]["protected_lanes_left_out"] == 1 and len(g.rel["rel_120_uko_bikewayClass:fwd"]["src"]) == 1
+
+
+def test_deciding_run_low():
+    x = lambda b, n: b.num[:, b.names.index(n)].tolist()
+    b, _ = block(G(deciding(False)), "uko:Road")
+    assert x(b, "lts_inputs.bikeway=IV")[0] == 1 and np.isclose(x(b, "lts_low")[0], np.log1p(1)) and np.isclose(x(b, "speed_limit_mph")[0], np.log1p(20))
+    b, _ = block(G(deciding(False), crash_marks=marks(True, True)), "uko:Road")
+    assert "lts_inputs.bikeway=IV" not in b.names and np.isclose(x(b, "speed_limit_mph")[0], np.log1p(30)) and x(b, "lts_low")[0] > np.log1p(1)
+    b, _ = block(G(deciding(False), crash_marks=marks(False, False)), "uko:Road")
+    assert x(b, "lts_inputs.bikeway=IV")[0] == 1 and np.isclose(x(b, "speed_limit_mph")[0], np.log1p(20))          # unmarked streets keep their tags
+
+
+def test_signals_must_be_named_and_are_read_from_the_marks():
+    raises(lambda: L.GKG(export()), "signals")
+    p = Path(tempfile.mkdtemp()) / "s.parquet"
+    pd.DataFrame({"graph": ["full"] * 3 + ["osm"], "node_eid": pd.array([3, 4, 5, 6], dtype="Int64"), "node_mark": ["before 2024", "no year", "2024 on", "no year"]}).to_parquet(p)
+    assert L.signals_to_leave(p, export()) == {4, 5}
+
+
+def test_placeholder_countermeasure_date_counts_as_unknown():
+    d = export()
+    a = pd.read_parquet(d / "aux_entities.parquet")
+    a.loc[a.eid == 6, "props"] = json.dumps({"installDate": "1899-12-29"})
+    a.to_parquet(d / "aux_entities.parquet")
+    assert G(d).lookup[6] == -1
 
 
 if __name__ == "__main__":

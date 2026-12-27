@@ -36,7 +36,8 @@ Rules
   (register v9, v10). Level of traffic stress follows from the thinned speed, lanes, one-way and cycleway values (v56).
 - Walking routes: a pedestrian fragment that thinning cuts off the walking network joins the street centerlines at the
   nearest street node, once, from its nearest point (v56). A place that attached to the main network before thinning
-  attaches to it afterward. The network rule itself is the builder's (relations/build.py, gkg/stage3_transit.py).
+  attaches to it afterward. A walk that the Common export lacks stays blank if its place or landmark was off the main
+  network before thinning (register v65). The network rule itself is the builder's (relations/build.py, gkg/stage3_transit.py).
 """
 import argparse
 import hashlib
@@ -563,8 +564,9 @@ class Low:
                 i[sel] = c[k]
         every = np.ones(len(pts), bool)
         near(every, (self.deg0 > 0) if linked else np.ones(len(xy), bool))
+        self.was_main = every if self.main0 is None else self.main0[i]
         if self.main0 is not None:
-            was = self.main0[i]
+            was = self.was_main
             near(was, self.main1)
             near(~was, self.net_keep & ((self.net_deg > 0) if linked else True))
         return d, i
@@ -692,8 +694,12 @@ class Low:
             v = D[inv[sel] - k * 128, node[sp[sel]]] + off[sp[sel]] + off[tp[sel]]
             walk[sel] = np.where(np.isfinite(v), v, np.nan)
         old = t["walk_m"].to_numpy(zero_copy_only=False).astype(float)
-        a, b = np.isfinite(old), np.isfinite(walk)
-        rec = {"rows": len(old), "with_walk_before": int(a.sum()), "with_walk_after": int(b.sum()), "median_ratio_after_to_before": float(np.median(walk[a & b] / np.maximum(old[a & b], 1)))}
+        a = np.isfinite(old)
+        blank = stays_blank(old, self.was_main[sp] & self.was_main[tp]) & np.isfinite(walk)
+        walk[blank] = np.nan
+        b = np.isfinite(walk)
+        rec = {"rows": len(old), "with_walk_before": int(a.sum()), "with_walk_after": int(b.sum()), "kept_blank": int(blank.sum()), "gained": int((b & ~a).sum()),
+               "median_ratio_after_to_before": float(np.median(walk[a & b] / np.maximum(old[a & b], 1)))}
         if self.a.validate:
             rec["within_1m"] = int((np.abs(old - walk) <= 1)[a & b].sum())
             rec["present_in_one_only"] = int((a != b).sum())
@@ -750,6 +756,11 @@ class Low:
 
 
 # ------------------------------------------------------------------------------------------------ small rules, testable
+
+def stays_blank(old, both_on_main):
+    """Walks that Low must not gain: blank in the Common export, with an end off the main network before thinning."""
+    return ~np.isfinite(old) & ~both_on_main
+
 
 def rules(s):
     return json.loads(s) if isinstance(s, str) and s else []
