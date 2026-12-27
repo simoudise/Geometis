@@ -4,7 +4,7 @@ INTERNAL. Build chat. This note records what the build chat found when it compar
 
 ## 1. Missing Traffic Control in Low
 
-**The gap.** Neither Low nor the Common graph it comes from holds a traffic signal, a stop sign or any control type (status job s620). The full graph takes its signals from the city's inventory. The Common build of December 16 never loaded OpenStreetMap's signals.
+**The gap, before R1.** Neither the first Low draws nor the Common graph they come from held a traffic signal, a stop sign or any control type (status job s620). The full graph takes its signals from the city's inventory. The Common build of December 16 never loaded OpenStreetMap's signals.
 
 **The rules that need it.**
 
@@ -14,7 +14,7 @@ INTERNAL. Build chat. This note records what the build chat found when it compar
 | Zegeer et al. 2005 | A marked crosswalk alone is not enough on four or more lanes at 12,000 vehicles a day without a raised median, at 15,000 with one, or above 40 mph. The study excludes school crossings. | No signal or stop sign on the approach |
 | FHWA STEP guide, Table 1 | Countermeasures by lanes, speed and volume | No signal or stop sign |
 
-**Consequences.** The build chat found no codified rule that ties *places* to crashes and can fire on Low as it stands. The codified rules that can fire on Low without signals are these:
+**Consequences.** The build chat found no codified rule that ties *places* to crashes and could fire on Low without signals. The codified rules that can fire on Low without signals are these:
 - the Highway Safety Manual's pedestrian and bicycle factors for arterial segments, by speed and road type;
 - the Vehicle Code's speed limits for alleys, residence and business districts, schools and senior centers (inferred values);
 - the Highway Safety Manual's lighting factor, on the 2% of roads with a lighting tag.
@@ -61,7 +61,7 @@ Low keeps about 30% of San Francisco's mapped crossing lines (1.92 of 6.43 per r
 
 ## 3. Missing Targets for Other Walking Ways
 
-The approved targets cover sidewalks and crossings only. Low therefore keeps San Francisco's own level of plain footways, paths and steps, and of the surface and lighting tags on all walking ways. Job 619 measured them in the 46 cities:
+The approved targets cover sidewalks and crossings only. Before R3, Low therefore kept San Francisco's own level of plain footways, paths and steps, and of the surface and lighting tags on all walking ways. Job 619 measured them in the 46 cities:
 
 | Measure | Low target (25th percentile) | San Francisco |
 |---|---|---|
