@@ -56,8 +56,10 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - **The same traffic-stress leak sits in earlier work.** features_m2.py uses lts_low and lts_high from the full graph's December 17 export, so the hand-chosen set M2 behind the frozen T1 margins read changes dated 2024-2025 on up to 718 segments. The build chat has not recomputed the margins (they are frozen) and has not measured the effect. Evangelos decides.
 - **Codified rules, draft 1, being checked:** docs/rule-set-codified-2026-12-27.md; six SPARQL rules with tests and draft terms in 07-gkg-builder/spectra/nesy/rules. An independent agent is checking the sources and the argument (s670 to s679).
 - **Finding:** the codified standards reach about 2% of Low's intersections and 3% to 6% of its street length (s666), too little to test the reasoning. Published research needs no new decision and comes next. Expert-defined rules need Evangelos to name an expert (N9).
-- **Next, needing no decision:** apply the two checks; research-based rules; dates for the other crash-following inputs; the A1 kerb-tag check.
-- Main queue: last 625 (next 626). Status lane: last s666 (next s680); s609, s642 to s645, s656 to s665 and s667 to s679 are unused or belong to the checks.
+- **Crash-following inputs and kerb tags:** docs/crash-following-inputs-and-kerbs-2026-12-27.md (draft 1, not checked). The graph holds dates but no reasons; the note proposes which inputs leave the deciding run, for Evangelos. The kerb tags come from many mappers, with no sign of one bulk import.
+- **Research-based rules: leads found, nothing read in full yet.** A Seattle study of intersections and mid-blocks (PMC4598311), Schneider et al. 2010 (Alameda County), Wier et al. 2009 (San Francisco tracts), NCHRP 893 (Seattle models). The web tools reached the account's usage limit at 20:03 UTC; it resets at 21:20 UTC.
+- **Next, needing no decision:** read those sources; apply the rule check once its agent has web permission; an independent check of the crash-following note; the "crossing implies a ramp" baseline.
+- Main queue: last 625 (next 626). Status lane: last s681 (next s682); s609, s642 to s645, s662 to s665 and s667 to s679 are unused or belong to the checks.
 
 ## State on December 27, 2026, 17:55 UTC (BUILD chat; five recommendations approved; Low draws rebuilt)
 
