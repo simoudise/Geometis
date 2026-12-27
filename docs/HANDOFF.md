@@ -51,11 +51,12 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
   - walks that thinning created: keep them blank in Low (recommended) or repair every graph;
   - signals without a year: leave every run (recommended) or stay;
   - the text of the pass-rule supplement (draft 3).
-- **New loader (item B3), being checked, NOT READY.** 07-gkg-builder/spectra/nesy (fields.py, gkgload.py). Job 623 read the full graph and both Low draws with no field left without an entry. Feature manifests: work/spectra/nesy-r623/features-low1.json, features-low2.json and features-full.json. An independent agent is checking them (s651 to s665).
+- **New loader (item B3), NOT READY: the fixes are being confirmed.** 07-gkg-builder/spectra/nesy (fields.py, gkgload.py), deployed in work/spectra/nesy-r624. An independent agent checked the first version (s651 to s658): the values and edges were right, and four faults had to go. The full graph's traffic-stress fields carried speed limits and bikeways dated 2024-2025; both ends of streets and walkways were not read; a dropped signal still showed in other fields; one field had no record. Job 624 runs the corrected loader on all three graphs (features-low1.json, features-low2.json, features-full.json). The same agent is confirming the fixes (s659 to s665).
+- **The same traffic-stress leak sits in earlier work.** features_m2.py uses lts_low and lts_high from the full graph's December 17 export, so the hand-chosen set M2 behind the frozen T1 margins read changes dated 2024-2025 on up to 718 segments. The build chat has not recomputed the margins (they are frozen) and has not measured the effect. Evangelos decides.
 - **Codified rules, draft 1, being checked:** docs/rule-set-codified-2026-12-27.md; six SPARQL rules with tests and draft terms in 07-gkg-builder/spectra/nesy/rules. An independent agent is checking the sources and the argument (s670 to s679).
 - **Finding:** the codified standards reach about 2% of Low's intersections and 3% to 6% of its street length (s666), too little to test the reasoning. Published research needs no new decision and comes next. Expert-defined rules need Evangelos to name an expert (N9).
 - **Next, needing no decision:** apply the two checks; research-based rules; dates for the other crash-following inputs; the A1 kerb-tag check.
-- Main queue: last 623 (next 624). Status lane: last s666 (next s680); s609, s642 to s645, s656 to s665 and s667 to s679 are unused or belong to the checks.
+- Main queue: last 624 (next 625). Status lane: last s666 (next s680); s609, s642 to s645, s656 to s665 and s667 to s679 are unused or belong to the checks.
 
 ## State on December 27, 2026, 17:55 UTC (BUILD chat; five recommendations approved; Low draws rebuilt)
 
