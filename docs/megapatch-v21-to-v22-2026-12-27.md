@@ -4,6 +4,7 @@ Base document: GeoMetis Architecture v21 (Google Doc 19eEP6Jhhv9znzav0hVDtSucUwn
 Scope: the architecture changes that the approved neurosymbolic design requires (docs/neurosymbolic-design-2026-12-26.md, revision 4, section 9; register v58 to v61).
 Produces: v22 once folded in. No version string inside the body changes.
 Review: a devil's-advocate agent reviewed the first draft, and its findings are applied.
+Status: APPROVED by Evangelos on December 27, 2026 (register v62), with its three choices, and APPLIED the same day. Architecture v22 is the Google Doc 1CfIZ7tCQfZBCLI6FHqjKXYXr0NaiXj-3PD3MwgzSpwU, a copy of v21 with these edits. A script confirmed that v22's text equals v21's text with exactly these edits. The body's version line was not changed, as the conventions require.
 
 ## Choices This Patch Makes That the Design Does Not
 

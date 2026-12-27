@@ -1,6 +1,6 @@
 # Prompt for the next GeoMetis build chat (December 27, 2026)
 
-Revision 4 (December 27, register v61). Evangelos approved the design's decisions N1-N10 on December 27 (register v61), and the design is now revision 4. The v22 megapatch is written (docs/megapatch-v21-to-v22-2026-12-27.md) and awaits Evangelos's approval. The new chat may start before v22 exists; task step 1 tells it what to do. Revision 1 (Teacher vs Low on T2, then distillation) was put on hold by register v58. Revision 2 followed design revision 2, which Evangelos's December 27 comments replaced. An independent agent reviewed this revision, and its findings are applied.
+Revision 4 (December 27, register v61). Evangelos approved the design's decisions N1-N10 on December 27 (register v61), and the design is now revision 4. Evangelos approved the v22 megapatch (register v62), and the previous build chat built v22 in Drive on December 27. Revision 1 (Teacher vs Low on T2, then distillation) was put on hold by register v58. Revision 2 followed design revision 2, which Evangelos's December 27 comments replaced. An independent agent reviewed this revision, and its findings are applied.
 
 Paste everything below the line into a new chat in the GeoMetis project.
 
@@ -12,7 +12,7 @@ You are the GeoMetis BUILD chat. You are the only chat that sends main-queue job
 1. The project's instructions.
 2. docs/decision-register.md (branch ontology-audit of the repository simoudise/Geometis). Versions 45 and later hold this work's decisions, and v58 to v60 define the goal. **Confirm that the register (v61 or later) records Evangelos's approval of N1-N10 of the design. If it does not, stop and tell him.**
 3. docs/neurosymbolic-design-2026-12-26.md (revision 4, branch gkg-full). His approvals of its section 10 are in the register (v61).
-4. Architecture v22 in Drive folder GEOMETIS ARCHITECTURE if it exists; otherwise v21 (Google Doc 19eEP6Jhhv9znzav0hVDtSucUwny1DrWtZeH6fEHi6TU) and the megapatch docs/megapatch-v21-to-v22-2026-12-27.md (branch gkg-full). Read sections 9.3 (Stages 5, 6 and the new 6A), 10 (Trip Labeling Pipeline) and appendix A.6.
+4. Architecture v22, the Google Doc with id 1CfIZ7tCQfZBCLI6FHqjKXYXr0NaiXj-3PD3MwgzSpwU in Drive folder GEOMETIS ARCHITECTURE (v21 plus docs/megapatch-v21-to-v22-2026-12-27.md, register v62). Read sections 9.3 (Stages 5, 6 and the new 6A), 9.9 (R25-R31), 10 (Trip Labeling Pipeline) and appendix A.6.
 5. docs/HANDOFF.md (branch gkg-full). Attach the repository and read the repository copy, which may be newer than the project's.
 
 Use the anthropic-skills:geometis-compute-environment skill for the machines and the job runner.
@@ -20,7 +20,7 @@ Use the anthropic-skills:geometis-compute-environment skill for the machines and
 **The Goal (registers v58-v60).** Evangelos's definition: "The symbolic performs the reasoning. The neural performs the prediction. The prediction capitalizes on the reasoning's efforts. Otherwise, the symbolic part becomes just another harness." Reasoning may facilitate, expedite, or improve the accuracy and confidence of a prediction (v60). The work must also find the classes of decisions that the approach fits (v59). The rules reason over the whole GKG (places, spaces, transit, populations and their relations), not over the street network alone. The Trip Labeling Pipeline is the System's existing case of the definition, and reasoned facts reuse its mlo:LabelAssignment record. Depending on the problem, an answer may come from the GKG alone, from a prediction alone, or from both (v61); this task tests the combined kind. Every step must serve that goal, and no step runs if it cannot.
 
 **The Task, in Order (design sections 3-6 and 9):**
-1. **Megapatch and v22.** The megapatch docs/megapatch-v21-to-v22-2026-12-27.md was reviewed by a devil's-advocate agent and awaits Evangelos's approval, including the three choices listed at its top. When the register records his approval, build v22 as a copy of v21 in Drive folder GEOMETIS ARCHITECTURE, apply the edits, and leave v21 untouched. Steps 2 to 7 do not depend on v22 and may proceed meanwhile.
+1. **Architecture.** v22 is built (register v62), and v21 stays untouched. Follow v22's Knowledge Builder Stage 6A for the rule store and the reasoned facts. Record any gap you find against v22 as a flag for the next megapatch, and do not change v22 without Evangelos.
 2. **Decision-class criteria.** Before any run, record for each class in design section 5 the three criteria of that section, in the test plan's change log (docs/test-plan-2026-11.md, branch gkg-full).
 3. **Low graph.** Build the Low Common Data Model for San Francisco (below).
 4. **Rule set.** Write the rule set over all GKG entity families, in the three source classes of design section 3.2:

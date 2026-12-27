@@ -42,6 +42,12 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 27, 2026, 17:35 UTC (BUILD chat; v22 built)
+
+- Evangelos approved the v22 megapatch with its three choices (register v62). The build chat copied v21 to "GeoMetis Architecture v22" (Google Doc 1CfIZ7tCQfZBCLI6FHqjKXYXr0NaiXj-3PD3MwgzSpwU, folder GEOMETIS ARCHITECTURE) and applied 32 text replacements (the 29 FIND blocks, with three split for styling). It then set the Stage 6A heading, the source-class and fact-kind lists, the bold labels, the section 8.5 heading and the R25-R31 labels. A script compared the texts: v22 equals v21 with exactly these edits. v21 is untouched. The body's version line still reads 19, as it did in v21; Evangelos renames on fold-in.
+- Both prompts now point to v22. The verification prompt also checks that v22 equals v21 plus the edits.
+- Next: Evangelos starts the verification chat and the new build chat. Nothing ran on the Mac mini. Main queue: next 617. Status lane: next s605.
+
 ## State on December 27, 2026, 17:40 UTC (BUILD chat; design approved; megapatch awaiting approval)
 
 - Evangelos approved the neurosymbolic design's decisions N1-N10 as recommended (register v61). N10: v57 D1 governs over Q4, so HPMS volume may feed the T1 experiments and never T2's own model. N8: public venue schedules are allowed for step 2 only. N9: he names the rule experts; until then step 1 runs on codified rules only.

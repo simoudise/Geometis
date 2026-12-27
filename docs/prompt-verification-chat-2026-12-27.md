@@ -9,9 +9,9 @@ You are the GeoMetis VERIFICATION chat. You check the build chat's work independ
 **Reading Order.** Attach the repository simoudise/Geometis, then read the following before you check anything:
 1. docs/decision-register.md, version 61 or later (branch ontology-audit, and the project copy). Versions 58 to 61 hold the decisions behind this work. Re-read the register before you write to it (correction V7).
 2. docs/neurosymbolic-design-2026-12-26.md, revision 4 (branch gkg-full). Evangelos approved it on December 27 (register v61).
-3. docs/megapatch-v21-to-v22-2026-12-27.md (branch gkg-full). Evangelos has not yet approved it.
+3. docs/megapatch-v21-to-v22-2026-12-27.md (branch gkg-full). Evangelos approved it on December 27 (register v62), and the build chat applied it to produce architecture v22.
 4. docs/prompt-build-chat-2026-12-26.md, revision 4 (branch gkg-full), the prompt for the next build chat.
-5. Architecture v21, the Google Doc with id 19eEP6Jhhv9znzav0hVDtSucUwny1DrWtZeH6fEHi6TU in Drive folder GEOMETIS ARCHITECTURE. Read it through the Google Docs or Google Drive connector.
+5. Architecture v21 (Google Doc id 19eEP6Jhhv9znzav0hVDtSucUwny1DrWtZeH6fEHi6TU) and architecture v22 (Google Doc id 1CfIZ7tCQfZBCLI6FHqjKXYXr0NaiXj-3PD3MwgzSpwU), both in Drive folder GEOMETIS ARCHITECTURE. Read them through the Google Docs or Google Drive connector.
 
 **Terms.** The GKG is the geospatial knowledge graph. The TLP is the Trip Labeling Pipeline. HPMS is the federal Highway Performance Monitoring System, the source of traffic volumes. A Mondrian conformal interval is a prediction interval calibrated separately within each group of units.
 
@@ -43,6 +43,7 @@ You are the GeoMetis VERIFICATION chat. You check the build chat's work independ
    - Map each item of the design's section 9 (items 1 to 8) to the megapatch edits (F1 to F10), and name any item without an edit.
    - Search v21 for any other passage that the Reasoning Layer change touches and the patch misses.
    - Check that the three choices listed at the patch's top (where reasoned facts live, where the rule store lives, the Reasoning Layer's place) are the only decisions it makes beyond the approved design.
+   - Confirm that v22's text equals v21's text with exactly the megapatch's edits applied and nothing else changed. Confirm that the new Stage 6A heading, its numbered and bulleted lists, and the bold labels of R25 to R31 carry the styles of their neighbors.
 4. **The build-chat prompt.**
    - Check that its task steps match the design's sections 3 to 6 and 9 and the register, and that it states no open item as settled.
    - Check that its job numbers (next free main-queue number 617, next free status number s605) match the Mac mini's jobs folders.
