@@ -179,6 +179,9 @@ def test_mixed_fields():
     p = L.policy_enacted(pd.Series(["MTA Board, 2017-06-06", "enacted 4/5/2016", None]))
     assert p["by"][1] == ["MTA Board", "enacted", None] and p["date"][1] == ["2017-06-06", "2016-04-05", None]
     assert L.not_in_uko(pd.Series([json.dumps({"vehicle_type": "residential permit s"})]))["vehicle_type"][1] == ["residential permit"]
+    assert L.policy_sub_category(pd.Series(["Residential Permit Presidio", "Residential Permit S", "Street Cleaning", None]))["name"][1] == ["Residential Permit"] * 2 + ["Street Cleaning", None]
+    r = json.dumps([{"access_type": "denied", "when": {"mode": ["hgv"], "vehicle": [{"dimension": "weight", "comparison": "greater_than", "value": 3, "unit": "st"}], "during": "Mo-Fr 07:00-09:00, 16:00-18:00"}}])
+    assert L.access_restrictions(pd.Series([r]))["rules"][1] == ["denied|both|hgv|whole|during=Mo-Fr 07:00-09:00  16:00-18:00+vehicle=greater_than weight st 3"]
     u = L.not_in_uko(pd.Series([json.dumps({"rate": "0.0", "purpose": "NONE"}), json.dumps({"purpose": "loading"})]))
     assert u["rate"] == ("num", ["0.0", None]) and u["purpose"] == ("cat", [None, "loading"])
 

@@ -92,14 +92,19 @@ def lts_inputs(s):
 
 
 def access_restrictions(s):
-    """Overture access rules as a set of codes: access type, heading and modes of each rule."""
+    """Overture access rules as a set of codes: access type, heading, modes and every other condition with its value (for
+    example a weight limit or hours). The conditions are short fixed terms, not text."""
+    def term(v):
+        v = " ".join(term(x) for x in v) if isinstance(v, list) else " ".join(str(v[k]) for k in sorted(v) if v[k] is not None) if isinstance(v, dict) else str(v)
+        return re.sub(r"[;,|]", " ", v)
+
     def code(x):
         out = set()
         for r in json.loads(x) if isinstance(x, str) and x else []:
             w = r.get("when") or {}
             for mode in w.get("mode") or ["any"]:
                 out.add("|".join([str(r.get("access_type")), str(w.get("heading") or "both"), str(mode), "part" if r.get("between") else "whole",
-                                  "+".join(sorted(k for k, v in w.items() if v and k not in ("mode", "heading"))) or "always"]))
+                                  "+".join(f"{k}={term(v)}" for k, v in sorted(w.items()) if v and k not in ("mode", "heading")) or "always"]))
         return ";".join(sorted(out)) or None
     return {"rules": ("multi", [code(x) for x in s])}
 
@@ -140,14 +145,22 @@ def policy_enacted(s):
     return {"by": ("cat", who), "date": ("date", day)}
 
 
+def no_area(x):
+    """A residential permit category without the permit area's letter or name, which is a location code."""
+    return re.sub(r"(?i)^(residential permit)\b.*", r"\1", x) if isinstance(x, str) else x
+
+
+def policy_sub_category(s):
+    return {"name": ("cat", [no_area(x) if pd.notna(x) else None for x in s])}
+
+
 def not_in_uko(s):
     """Fields of the SFMTA Digital Curb that have no UKO property (relations/digitalcurb.py)."""
     j = [json.loads(x) if isinstance(x, str) and x else {} for x in s]
     out = {}
     for k in sorted({k for d in j for k in d}):
         v = [None if d.get(k) in (None, "", "NONE") else d[k] for d in j]
-        if k == "vehicle_type":                              # the permit area's letter is a location code
-            v = [re.sub(r"^(residential permit)\b.*", r"\1", x) if isinstance(x, str) else x for x in v]
+        v = [no_area(x) for x in v]
         out[k] = ("num" if k in ("rate", "no_return") else "multi" if k == "weeks_of_month" else "cat", v)
     return out
 
@@ -155,7 +168,7 @@ def not_in_uko(s):
 # Parts of a mixed field that are not read, for the manifest.
 NOT_READ = {"lts_inputs": {"speed_mph": "repeats speed_limit_mph or city_speed_limit_mph; carried limits dated 2024-2025", "road_class": "repeats road_classification", "note": "text"},
             "access_restrictions": {"between": "only whether a rule covers part of the segment, not where"}, "aps": {"(rest)": "names the project and the device: text"}}
-SPLIT = {"lts_inputs": lts_inputs, "access_restrictions": access_restrictions, "direction": direction, "aps": aps, "policyEnactedBy": policy_enacted, "not_in_uko": not_in_uko}
+SPLIT = {"lts_inputs": lts_inputs, "access_restrictions": access_restrictions, "direction": direction, "aps": aps, "policyEnactedBy": policy_enacted, "policy_sub_category": policy_sub_category, "not_in_uko": not_in_uko}
 
 
 class Block:
@@ -352,6 +365,9 @@ class GKG:
             u = lambda c: by_urn.reindex(df[c]).to_numpy()
             self.rule(name, df.columns, spec)
             note = {c: {"from": name, "action": spec[c]} for c in df.columns if c in spec}
+            if name == "osm_crosswalk":
+                for c in ("seg_from_frac", "seg_to_frac"):
+                    note[c]["enters_as"] = "per segment: number of OpenStreetMap ways, summed length share and longest share"
             if name == "transit_stop_time":
                 urn = [f"urn:urban-kg:StopTime:gtfs:{uuid.uuid5(URN_NS, '|'.join(['StopTime', str(a), str(b), str(int(c)), str(d)]))}"
                        for a, b, c, d in zip(df.feed_id, df.trip_id, df.stop_sequence, df.stop_urn)]
@@ -506,7 +522,7 @@ class GKG:
 
     def _relation(self, name, s, o, val, flag, rec):
         """x holds the numbers of each edge, f its yes/no marks (one byte each)."""
-        rec["read"], rec["edge_inputs"] = len(s), [*val, *flag]
+        rec["read"], rec["edge_inputs"], rec["numbers"] = len(s), [*val, *flag], len(val)      # the first `numbers` names are x, the rest f
         self.man["edges"][name] = rec
         if not len(s):
             return

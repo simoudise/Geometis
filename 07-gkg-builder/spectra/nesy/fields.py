@@ -77,7 +77,7 @@ PROPS = {
     "curb_policy": f(cat="meter_cap_class", each="policyEnactedBy", date="policyValidFrom policyValidTo", num="unmapped_schedule_rows", key="rules", meta="source"),
     "curb_rule": RULE, "dc_curb_rule": {**RULE, "not_in_uko": J},
     "curb_zone": f(cat="curbSide locationPrecision length_from", num="curbZoneLengthM mapped_rows regulation_rows snap_distance_m", key="segment", meta="source"),
-    "dc_curb_policy": f(cat="policy_category policy_sub_category policy_super_category", date="policyValidFrom policyValidTo", key="rules sfmta_curb_policy_id", meta="source"),
+    "dc_curb_policy": f(cat="policy_category policy_super_category", each="policy_sub_category", date="policyValidFrom policyValidTo", key="rules sfmta_curb_policy_id", meta="source"),
     "dc_curb_zone": f(cat="curbSide locationPrecision primary_policy_category side_of_street", num="curbZoneLengthM num_spaces snap_distance_m",
                       key="segment sfmta_curb_zone_id", place="blockface_id street_cnn", meta="source"),
     "data_source": DATA_SOURCE,
