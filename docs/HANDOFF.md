@@ -42,10 +42,17 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 27, 2026, 18:05 UTC (BUILD chat; R1 and R3 approved; Low draws rebuilt, NOT yet checked)
+
+- **Register v64** (branch ontology-audit, commit fbf40de; project; Drive addition file): Evangelos approved R1 (OpenStreetMap signals in Low) and R3 (targets for other walking ways and for walking-way tags).
+- **Item B2 is NOT READY.** Job 621 rebuilt both draws: ~/geometis-data/low/low-draw1-2026-12-27-r3 (b2842aa98f1e...) and low-draw2-2026-12-27-r3 (03e92b05de82...). An independent agent is checking them (status jobs s630 to s645). Nobody uses the r2 draws.
+- **Signal dates exist.** The city's file (DataSF ybh5-27n2) has a field startyear, the year each signal began operating. It covers 1,207 of 1,224 signalized core intersections of the full graph, and none started in 2024 or later. The file's data date is May 28, 2024. It gives no reason for any signal, so nobody can mark a signal as crash-warranted. Marks: ~/geometis-data/low/signal-marks-2026-12-27.parquet, kept outside Low.
+- Main queue: last 621 (next 622). Status lane: last s629; s630 to s645 belong to the check (next s646).
+
 ## State on December 27, 2026, 17:55 UTC (BUILD chat; five recommendations approved; Low draws rebuilt)
 
 - **Register v63** (branch ontology-audit, commit 223d04f): Evangelos approved the five recommendations of the Part A verification report, section 6, among them the Low thinning procedure as written. Drive folder SPECTRA holds only the addition to v62, because the connector refuses files over 64 KB.
-- **Low draws, READY for the verification chat (item B2).** Job 620 built ~/geometis-data/low/low-draw1-2026-12-27-r2 (83b1c763ac31...) and low-draw2-2026-12-27-r2 (8668d99d2e9f...). Job 618's draws are superseded.
+- **Low draws (item B2): replaced by the r3 draws above; NOT READY.** Job 620 built ~/geometis-data/low/low-draw1-2026-12-27-r2 (83b1c763ac31...) and low-draw2-2026-12-27-r2 (8668d99d2e9f...). Job 618's draws are superseded.
 - **Decision-class criteria, READY (item B1):** docs/decision-class-criteria-2026-12-27.md.
 - **Design revision 5** applies the report's fixes. R2 is settled: rules that fire on missing data are marked and reported separately.
 - **Open with Evangelos:** R1 (OpenStreetMap signals in Low), R3 (targets for other walking ways and footpath tags), and the text of the pass-rule supplement (draft 3, ten listed changes).

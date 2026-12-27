@@ -55,6 +55,24 @@ def test_lts():
     assert T.lts_row({**inp, "bikeway": ["IV"]}, "primary", float("nan"), True, True, True)[:3] == (1, 1, 1)
 
 
+def test_signal_places_join_in_chains():
+    xy = np.array([[0, 0], [25, 0], [50, 0], [200, 0], [231, 0]], float)
+    a = T.signal_places(xy)
+    assert a[0] == a[1] == a[2] and len({a[0], a[3], a[4]}) == 3
+    assert len(set(T.signal_places(np.array([[0, 0], [100, 0]], float)))) == 2
+
+
+def test_signal_node_needs_three_legs_within_50_m():
+    import pandas as pd
+    import shapely
+    c = T.T5070.transform(-122.4194, 37.7749)
+    at = lambda dx: shapely.to_wkb(shapely.Point(T.T5070I.transform(c[0] + dx, c[1])), hex=True)
+    n = pd.DataFrame({"geom_wkb_hex": [at(0), at(30), at(500)], "degree": [2, 4, 3], "in_core": [True, True, False]})
+    s = pd.DataFrame({"x": [c[0], c[0] + 440, c[0] + 480], "y": [c[1]] * 3})
+    row, d, core = T.signal_nodes(s, n)
+    assert row.tolist() == [1, -1, 2] and abs(d[0] - 30) < .01 and core.tolist() == [True, False, False]
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):

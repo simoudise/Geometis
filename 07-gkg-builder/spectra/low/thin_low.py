@@ -4,6 +4,7 @@ Decisions: register v52-v56; targets: docs/sf-common-levels-definition-2026-12-2
 25th-percentile city of the 46-city survey). Neither database is read or written: input is the Common export r2 of
 December 17, output is a new folder with the same layout and a manifest with the SHA-256 of every file.
 
+  (all runs also take --survey-overture V and --survey-paths P, the 46-city measures of job 619)
   python -I thin_low.py --export E --osm O --survey S --centers C --out OUT --draw N     build one draw
   python -I thin_low.py --export E --osm O --survey S --centers C --out OUT --validate   remove nothing, recompute
                                     every derived value and compare it with the export (test of this program)
@@ -22,6 +23,15 @@ Rules
   by the graph's subclass, because the graph stores part of them without a subclass.
 - Targets and starting values are measured on the city core; each stratum's cut-off then applies to the buffer too.
 - Where San Francisco is already below a target nothing is removed.
+- Other walking ways (register v64, R3): footways not tagged sidewalk or crossing, paths, pedestrian streets and steps are
+  thinned like sidewalks. Then the surface and lighting tags of all walking ways that remain are thinned to the target
+  share of walking km. Cycleways and bridleways keep their edges and tags (no target).
+- Traffic signals (register v64, R1): the Common export holds none, so this program loads OpenStreetMap's signals from the
+  same extract. Signal points within 30 m of each other are one signalized place, as in the survey; whole places leave,
+  never single points. Each place that remains marks one intersection: the nearest graph node with three or more legs
+  within 50 m. The mark has the full graph's form, uko:hasControlType to CONTROL_SIGNAL. attributes/signal_place.parquet
+  lists the places that remain, including those with no such node. A node without the mark is unknown, not unsignalized.
+  No city data enters: installation years are in a separate file (signal_marks.py).
 - Speed: the class-median fallback is recomputed from the posted speeds that remain; the statutory rule is unchanged
   (register v9, v10). Level of traffic stress follows from the thinned speed, lanes, one-way and cycleway values (v56).
 - Walking routes: a pedestrian fragment that thinning cuts off the walking network joins the street centerlines at the
@@ -56,6 +66,7 @@ TAGS = {"speed": "share_maxspeed", "lanes": "share_lanes", "surface": "share_sur
         "oneway": "share_oneway", "cycleway": "share_cycleway_tag"}
 LANDMARK = ["Museum", "Theater", "ConcertHall", "OperaHouse", "CityHall", "Courthouse", "Library",
             "GovernmentBuilding", "Stadium", "Arena"]
+SIGNAL_JOIN_M, SIGNAL_NODE_M, SIGNAL_PID = 30.0, 50.0, 9001     # provenance code 9001: OpenStreetMap signals, this program
 SHED_M, SHED_BETA, SHED_SNAP = 800.0, 0.002, 150.0
 MIN_POSTED = 30
 KMH = 1.609344
@@ -126,6 +137,8 @@ class Survey:
         return float(np.percentile([f(d["all"]) for d in self.o.values()], 25))
 
     def ratio(self, f, stratum):
+        if stratum == "all":
+            return 1.0
         x = [f(d[stratum]) / f(d["all"]) for d in self.o.values() if stratum in d and d[stratum].get("road_km") and f(d["all"])]
         x = [v for v in x if v == v]
         return float(np.median(x))
@@ -147,6 +160,41 @@ def geoms(col, tf=None):
 
 # ------------------------------------------------------------------------------------------------------- the build
 
+def signal_places(xy):
+    """Place number of each signal point: points within SIGNAL_JOIN_M of one another, directly or in a chain, are one place."""
+    q = cKDTree(xy).query_pairs(SIGNAL_JOIN_M, output_type="ndarray").reshape(-1, 2)
+    return connected_components(coo_matrix((np.ones(len(q)), (q[:, 0], q[:, 1])), shape=(len(xy),) * 2), directed=False)[1]
+
+
+def read_signals(path):
+    """One row per signalized place of the extract: id (smallest OpenStreetMap point id), points, x, y (EPSG:5070)."""
+    pts = {}
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if '"traffic_signals"' not in line:
+                continue
+            f = json.loads(line.lstrip("\x1e"))
+            p, g = f["properties"], f.get("geometry") or {}
+            if p.get("highway") == "traffic_signals" and p.get("@type") == "node" and g.get("type") == "Point":
+                pts[p["@id"]] = g["coordinates"][:2]
+    ids = np.array(sorted(pts))
+    ll = np.array([pts[i] for i in ids])
+    d = pd.DataFrame(np.c_[T5070.transform(ll[:, 0], ll[:, 1])], columns=["x", "y"]).assign(id=ids)
+    d["place"] = signal_places(d[["x", "y"]].to_numpy())
+    return d.groupby("place").agg(id=("id", "min"), points=("id", "size"), x=("x", "mean"), y=("y", "mean")).reset_index(drop=True)
+
+
+def signal_nodes(sites, n):
+    """Row of the nearest graph node with three or more legs within SIGNAL_NODE_M (-1: none), its distance, and
+    whether the nearest node of any kind lies in the city core."""
+    g = shapely.from_wkb(n.geom_wkb_hex.to_numpy(object))
+    xy = np.c_[T5070.transform(shapely.get_x(g), shapely.get_y(g))]
+    c = sites[["x", "y"]].to_numpy()
+    legs = np.flatnonzero(n.degree.to_numpy() >= 3)
+    d, i = cKDTree(xy[legs]).query(c)
+    return np.where(d <= SIGNAL_NODE_M, legs[i], -1), d, n.in_core.to_numpy()[cKDTree(xy).query(c)[1]]
+
+
 class Low:
     def __init__(self, a):
         self.a, self.E, self.O = a, Path(a.export), Path(a.out)
@@ -158,10 +206,13 @@ class Low:
             (self.O / d).mkdir()
         self.man = {"program": "thin_low.py", "code_sha256": sha(__file__), "seed": SEED, "draw": self.draw,
                     "validate": bool(a.validate), "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                    "input_manifest_sha256": sha(self.E / "manifest.json"), "survey_sha256": sha(a.survey), "thinning": {}, "files": {}}
-        self.S = Survey(a.survey)
+                    "input_manifest_sha256": sha(self.E / "manifest.json"), "survey_sha256": sha(a.survey), "survey_paths_sha256": sha(a.survey_paths), "osm_sha256": sha(a.osm), "thinning": {}, "files": {}}
+        self.S, self.P = Survey(a.survey), Survey(a.survey_paths)
         self.nodes = pq.read_table(self.E / "nodes.parquet")
-        self.n = int(self.nodes["eid"].to_numpy().max()) + 1
+        self.signal_eid = int(self.nodes["eid"].to_numpy().max()) + 1
+        self.nodes = pa.concat_tables([self.nodes, pa.table({"eid": [self.signal_eid], "uko_class": ["uko:IntersectionControlType"], "src": ["uko_individual"],
+                                                             "urn": ["urn:urban-kg:CONTROL_SIGNAL"]}).select(self.nodes.column_names).cast(self.nodes.schema)])
+        self.n = self.signal_eid + 1
         self.gone = np.zeros(self.n, bool)
         self.t = {k: self.read(k) for k in ("road_segment", "intersection_node", "pedestrian_edge", "pedestrian_node", "access_point",
                                             "osm_crosswalk", "building", "place", "transit_stop", "walkshed_area", "census_tract")}
@@ -198,13 +249,18 @@ class Low:
             d["way"] = d.urn.map(main.osm_way_id)
             d["feature"] = np.where(d.way.notna(), "w" + d.way.fillna(0).astype("int64").astype(str), "g" + d.gers_id)
             d["footway"] = d.urn.map(main.footway)
+        p = self.t["pedestrian_edge"]
+        for k in ("surface", "lit"):
+            p["tag_" + k] = (p.urn.map(share[k]).fillna(0) >= 0.5)
         r = self.t["road_segment"]
         for k in TAGS:
             r["tag_" + k] = (r.urn.map(share[k]).fillna(0) >= 0.5)
         li = r.lts_inputs.map(lambda s: json.loads(s) if isinstance(s, str) else {})
         self.lts_in = li
-        lit = pq.read_table(self.E / "values" / "comfort.parquet", columns=["feature_eid", "variable"]).to_pandas()
-        lit = set(lit.feature_eid[lit.variable == "uko:VAR_LIT"])
+        c = pq.read_table(self.E / "values" / "comfort.parquet", columns=["feature_eid", "variable"]).to_pandas()
+        lit = set(c.feature_eid[c.variable == "uko:VAR_LIT"])
+        p["tag_surface"] |= p.surface_type.notna() | p.eid.isin(set(c.feature_eid[c.variable == "uko:VAR_SURFACE"]))
+        p["tag_lit"] |= p.eid.isin(lit)
         r["tag_speed"] |= r.speed_limit_value.notna()
         r["tag_surface"] |= r.surface_type.notna()
         r["tag_lit"] |= r.eid.isin(lit)
@@ -270,13 +326,13 @@ class Low:
                       strata=[{"cls": ["major", "local"][s // 4], "band": BAND[s % 4], "wanted": want[s], "san_francisco": have[s], "level": lev[s],
                                "after": float(km[ok & keep & (cell == s)].sum() / max(w[s] * self.road_km, 1e-9))} for s in range(8)])
 
-    def thin_by_band(self, name, key, ids, band, core, size, T, f, denom, unit):
+    def thin_by_band(self, name, key, ids, band, core, size, T, f, denom, unit, survey=None):
         """Remove whole features until each band holds its target amount; returns the keep mask."""
         u = ranks(key, ids, self.draw)
         w = self.band_km / self.road_km
         have = np.array([size[core & (band == b)].sum() for b in range(4)]) / np.maximum(self.band_km, 1e-9)
         Tkm = T * denom / self.road_km                                # target per road km, whatever the survey's denominator
-        want = np.array([Tkm * self.S.ratio(f, b) for b in BAND])
+        want = np.array([Tkm * (survey or self.S).ratio(f, b) for b in BAND])
         lev = have if self.a.validate else capped_targets(want, have, w, Tkm)
         keep = np.zeros(len(u), bool)
         for b in range(4):
@@ -308,7 +364,14 @@ class Low:
         k = self.thin_by_band("crossings", "crossing", s.feature.to_numpy(), s.band.to_numpy(), s.in_core.to_numpy(), size,
                               self.S.p25(fway), fway, self.road_km, "crossing lines per road km")
         out[np.flatnonzero(cross)[~k]] = True
+        other = ((foot.to_numpy() & ~walk & ~cross) | p.edge_class.isin(["path", "pedestrian", "steps"]).to_numpy())
+        s = p[other]
+        foth = lambda d: d.get("other_walk_km", 0) / d["road_km"]
+        k = self.thin_by_band("other walking ways", "other_walk", s.feature.to_numpy(), s.band.to_numpy(), s.in_core.to_numpy(), s.length_m.to_numpy() / 1000,
+                              self.P.p25(foth), foth, self.road_km, "km per road km", survey=self.P)
+        out[np.flatnonzero(other)[~k]] = True
         self.gone[p.eid.to_numpy()[out]] = True
+        self.thin_walk_tags((walk | cross | other) & ~out)
         km2 = self.S.o["san-francisco-ca"]["all"]["aland_km2"]
         for kind, m in (("comfort_seating", "benches"), ("comfort_entrance", "entrances")):
             s = self.pts[self.pts.kind == kind]
@@ -324,6 +387,58 @@ class Low:
         keep = has & (u <= cut)
         self.note("building heights", target=T, before=float(has[core].mean()), after=float(keep[core].mean()), buildings=len(b))
         b.loc[~keep, "height"] = np.nan
+
+    def thin_walk_tags(self, live):
+        """Surface and lighting tags of the walking ways that remain, to the target share of walking km. Each way has one
+        rank for both tags, drawn apart from the rank that decided whether the way itself stayed."""
+        p = self.t["pedestrian_edge"]
+        u, km, band = ranks("walk_tag", p.feature, self.draw), p.length_m.to_numpy() / 1000, p.band.to_numpy()
+        ok = live & p.in_core.to_numpy()
+        tot = np.array([km[ok & (band == b)].sum() for b in range(4)])
+        for tag, m in (("surface", "walk_surface_km"), ("lit", "walk_lit_km")):
+            has = p["tag_" + tag].to_numpy()
+            f = lambda d, m=m: d.get(m, 0) / d["walk_km"] if d.get("walk_km") else float("nan")
+            T = self.P.p25(f)
+            have = np.array([km[ok & has & (band == b)].sum() for b in range(4)]) / np.maximum(tot, 1e-9)
+            want = np.array([T * self.P.ratio(f, b) for b in BAND])
+            lev = have if self.a.validate else capped_targets(want, have, tot / tot.sum(), T)
+            keep = has & ~live                                  # cycleways and bridleways: no target, unchanged
+            for b in range(4):
+                i = ok & has & (band == b)
+                cut = 1.0 if self.a.validate else cutoff(u[i], km[i], lev[b] * tot[b])
+                keep |= live & has & (band == b) & (u <= cut)
+            p["keep_" + tag] = keep
+            self.note("walking " + tag, survey_measure=m, target=T, walking_km=float(tot.sum()), before=float(km[ok & has].sum() / tot.sum()), after=float(km[ok & keep].sum() / tot.sum()),
+                      strata=[{"band": BAND[b], "wanted": want[b], "san_francisco": have[b], "level": lev[b],
+                               "after": float(km[ok & keep & (band == b)].sum() / max(tot[b], 1e-9))} for b in range(4)])
+        p.loc[~p.keep_surface, "surface_type"] = None
+
+    def signals(self):
+        n = self.t["intersection_node"]
+        s = read_signals(self.a.osm)
+        c = self.man["downtown_epsg5070"]
+        s["band"] = np.searchsorted(SBANDS, np.hypot(s.x - c[0], s.y - c[1]) / 1000 / self.man["radius_km"], side="right")
+        row, d, core = signal_nodes(s, n)
+        f = lambda d: d.get("signal_sites", 0) / d["road_km"]
+        keep = self.thin_by_band("signalized places", "signal", s.id.to_numpy(), s.band.to_numpy(), core, np.ones(len(s)), self.P.p25(f), f, self.road_km,
+                                 "per road km", survey=self.P)
+        eid = n.eid.to_numpy()
+        s["node_eid"] = pd.array(np.where(row >= 0, eid[row], -1), dtype="Int64")
+        s.loc[row < 0, "node_eid"] = pd.NA
+        s["node_m"], s["in_core"] = np.where(row >= 0, d, np.nan), core
+        s = s[keep]
+        pq.write_table(pa.Table.from_pandas(s[["id", "points", "node_eid", "node_m", "in_core", "band"]].rename(columns={"id": "osm_place_id"}), preserve_index=False),
+                       self.O / "attributes" / "signal_place.parquet", compression="zstd")
+        e = np.unique(s.node_eid.dropna().to_numpy(np.int64))
+        sch = pq.read_schema(self.rel("uko:touches"))
+        if "hasControlType" in " ".join(f.name for f in (self.E / "edges").glob("*")):
+            raise SystemExit("the export already holds traffic control; the Common graph should hold none")
+        t = pa.table({"subj": e, "obj": np.full(len(e), self.signal_eid), "pid": np.full(len(e), SIGNAL_PID), "value_m": pa.nulls(len(e), pa.float64())})
+        pq.write_table(t.select(sch.names).cast(sch), self.O / "edges" / "rel_119_uko_hasControlType.parquet", compression="zstd")
+        self.man["signals"] = {"provenance_code": SIGNAL_PID, "provenance": "OpenStreetMap highway=traffic_signals points, same extract as every other Low tag (register v64, R1)",
+                               "places_before": len(keep), "places_after": len(s), "core_places_after": int(s.in_core.sum()), "places_without_node": int(s.node_eid.isna().sum()),
+                               "nodes_marked": len(e), "core_nodes_marked": int(n.in_core[n.eid.isin(e)].sum())}
+        log(step="signals", **self.man["signals"])
 
     # ------------------------------------------------------------------ road attributes
     def road_attributes(self):
@@ -380,7 +495,7 @@ class Low:
         dead = set(pn.urn[orphan])
         self.gone[ap.eid[ap.pedestrian_node.isin(dead)]] = True
         r = self.t["road_segment"]
-        nolit, nosurf = set(r.eid[~r.keep_lit]), set(r.eid[~r.keep_surface])
+        nolit, nosurf = (set(r.eid[~r[k]]) | set(p.eid[~p[k]]) for k in ("keep_lit", "keep_surface"))
         c = pq.read_table(self.E / "values" / "comfort.parquet", columns=["eid", "feature_eid", "variable"]).to_pandas()
         out = self.gone[c.feature_eid] | ((c.variable == "uko:VAR_LIT") & c.feature_eid.isin(nolit)) | ((c.variable == "uko:VAR_SURFACE") & c.feature_eid.isin(nosurf))
         self.gone[c.eid[out]] = True
@@ -603,12 +718,15 @@ class Low:
         self.save(keep(self.auxt, "eid"), "aux_entities.parquet")
         for f in sorted((self.E / "values").glob("*.parquet")):
             pq.write_table(keep(pq.read_table(f), "eid"), self.O / "values" / f.name, compression="zstd")
-        changed = ("road_segment", "building", "pedestrian_node", "walkshed_area")
+        changed = ("road_segment", "building", "pedestrian_node", "walkshed_area", "pedestrian_edge")
         dead = set(self.t["pedestrian_edge"].urn[self.gone[self.t["pedestrian_edge"].eid]])
         for f in sorted((self.E / "attributes").glob("*.parquet")):
             t = pq.read_table(f)
             if f.stem in changed:
                 t = pa.Table.from_pandas(self.t[f.stem][t.column_names], preserve_index=False).select(t.column_names).cast(t.schema)
+                if self.a.validate and f.stem == "pedestrian_edge":
+                    self.man["check_pedestrian_edge_identical"] = t.equals(pq.read_table(f))
+                    log(step="check_pedestrian_edge", identical=self.man["check_pedestrian_edge_identical"])
             if f.stem == "osm_crosswalk":
                 t = t.filter(pa.array(~t.to_pandas().segment_urn.isin(dead).to_numpy()))
             if "eid" in t.column_names:
@@ -626,7 +744,7 @@ class Low:
         log(step="done", draw_sha256=self.man["draw_sha256"], **self.man["entities"])
 
     def run(self):
-        for f in (self.osm, self.strata, self.thin_road_tags, self.thin_points_and_paths, self.road_attributes, self.cascade, self.network,
+        for f in (self.osm, self.strata, self.thin_road_tags, self.thin_points_and_paths, self.signals, self.road_attributes, self.cascade, self.network,
                   self.walksheds, self.sidewalk_access, self.recreation, self.distances, self.finish):
             f()
 
@@ -681,7 +799,7 @@ def lts_row(inp, sub, mph, keep_lanes, keep_oneway, keep_cycleway):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    for k in ("export", "osm", "survey", "survey-overture", "centers", "out"):
+    for k in ("export", "osm", "survey", "survey-overture", "survey-paths", "centers", "out"):
         ap.add_argument("--" + k, required=True)
     ap.add_argument("--draw", type=int, choices=(1, 2))
     ap.add_argument("--validate", action="store_true")
