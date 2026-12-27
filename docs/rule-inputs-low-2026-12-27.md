@@ -1,6 +1,6 @@
-# Codified Rules and the Inputs Low Holds (Revision 3, December 27, 2026)
+# Codified Rules and the Inputs Low Holds (Revision 4, December 27, 2026)
 
-INTERNAL. Build chat. This note records what the build chat found when it compared the published sources with the Low graph, before writing the rule set. No rule has been written, and no model has run. A devil's-advocate agent reviewed revision 1, and revision 2 applies its findings. Evangelos settled R2 on December 27 (register v63). R1 and R3 wait on him.
+INTERNAL. Build chat. This note records what the build chat found when it compared the published sources with the Low graph, before writing the rule set. No rule has been written, and no model has run. A devil's-advocate agent reviewed revision 1, and revision 2 applies its findings. Evangelos settled R2 (register v63) and approved R1 and R3 as recommended (register v64) on December 27. Section 1.1 reports the signal dates.
 
 ## 1. Missing Traffic Control in Low
 
@@ -26,10 +26,32 @@ Design section 3.1 marks the rule on unsignalized crossings of four or more lane
 - 77% have a school.
 - With bars, wineries and breweries only, 19% have no outlet, 49% have one to eight and 33% have nine or more. Only the alcohol factor varies enough to be useful.
 
-**Decision R1.** Load OpenStreetMap signals into Low and thin them to the 25th-percentile city. Recommended, for one reason: a real 25th-percentile city has this data, and leaving it out gives Low less data than the city it stands for. E1 reads the signals too, so the change does not favor the reasoning.
+**Decision R1, approved (register v64).** Load OpenStreetMap signals into Low and thin them to the 25th-percentile city. The build chat recommended it for one reason: a real 25th-percentile city has this data, and leaving it out gives Low less data than the city it stands for. E1 reads the signals too, so the change does not favor the reasoning.
 - *Target.* 0.18 signalized places per road km against San Francisco's 0.73 (job 619, 46 cities). A place is every signal point within 30 m of another, and whole places are removed, never single points.
 - *Limits.* A missing signal on Low is unknown, not absent, so R1 enables only rules that need a signal to be present. Rules for uncontrolled crossings stay off Low.
-- *Crash-warranted signals.* Some signals are installed because of past crashes (MUTCD Warrant 7), and neither source in the graph gives an installation date or reason. If the build chat finds dates in the city's records, it uses them only to mark signals: signals installed from 2024 on leave every run, and signals known to be crash-warranted leave the deciding run (N7). If it finds none, signals stay out of the deciding run for both graphs.
+- *Crash-warranted signals.* Some signals are installed because of past crashes (MUTCD Warrant 7), and the graph itself holds no installation date or reason. If the build chat finds dates in the city's records, it uses them only to mark signals: signals installed from 2024 on leave every run, and signals known to be crash-warranted leave the deciding run (N7). If it finds none, signals stay out of the deciding run for both graphs.
+
+### 1.1 Signal Installation Dates
+
+**The dates exist.** The city's signal file (DataSF Traffic Signals, ybh5-27n2) has a field, startyear, that the city defines as "Year equipment (traffic signal) began operation if known". The full graph's loader never read it. The build chat downloaded the file again with every field and matched the years. It added the start dates that the city's own web pages give for signals the file still lists as pending (status jobs s624 to s626 and s646 to s649):
+
+| Core of San Francisco | Began before 2024 | Began in 2024 or later | No year |
+|---|---|---|---|
+| Full graph: 1,224 signalized intersections | 1,208 | 0 | 16 |
+| OpenStreetMap, before thinning: 1,383 signalized places | 1,300 | 5 | 78 |
+| Low draw 1: 350 marked intersections | 330 | 3 | 17 |
+| Low draw 2: 350 marked intersections | 327 | 3 | 20 |
+
+The five OpenStreetMap places stand at four intersections: Alemany and Theresa (February 23, 2024), 41st Avenue and Lincoln (February 19, 2025), Skyline and Sloat (February 28, 2025; two places) and Skyline and Great Highway Extension (January 2025). Sources: SFMTA, Contract 65 project page and post of February 21, 2025; Caltrans project page for Skyline and Great Highway.
+
+**Effect under the approved rule.** The city's records hold dates, so signals enter the deciding run for both graphs. The signals that began in 2024 or later leave every run: none in the full graph, and three intersections in each Low draw.
+
+**Three limits.**
+- *The file is old.* Its data date is May 28, 2024, so it cannot date a signal that started after that. It also lagged: it lists as pending two signals that were on by November 2023 and February 2024.
+- *The rule does not cover signals without a year.* Ten of the 78 OpenStreetMap places stand near a signal the city listed as pending or future. Five of these are on Taraval Street, where a project ended in 2024. **Question for Evangelos:** the build chat recommends that signals without a year leave every run in both graphs, because nobody can show that they began before 2024. This costs 16 intersections in the full graph and 17 or 20 in Low.
+- *No reason is recorded.* The file has no field for crash history or a warrant, and the project pages checked (Contracts 65 and 66) give none. The build chat therefore cannot identify a crash-warranted signal, and the deciding run keeps any that exist.
+
+**Where the marks are.** The marks are in ~/geometis-data/low/signal-marks-2026-12-27-r3.parquet (SHA-256 add755af67da703a0ad7b122b69d0d4b60e3688dd4f015606f9c9baf73e54a61), outside the Low graph, because the years come from the city. An independent agent reproduced the marks and found one date on the wrong signal, now corrected.
 
 ## 2. Unmapped Crossings in Low
 
@@ -49,11 +71,28 @@ The approved targets cover sidewalks and crossings only. Low therefore keeps San
 
 "Other walking ways" are footways not tagged as sidewalk or crossing, plus paths, pedestrian streets and steps. Cycleways are left out.
 
-**Decision R3.** Thin these three as well. Recommended: without targets, Low keeps two to twelve times the detail of the 25th-percentile city on them.
+**Decision R3, approved (register v64).** Thin these three as well. Without targets, Low keeps two to twelve times the detail of the 25th-percentile city on them.
 
 ## 4. State of the Two Low Draws
 
-**Current draws.** Job 620 built both draws again with the approved procedure (register v63) and the walking fallback corrected: ~/geometis-data/low/low-draw1-2026-12-27-r2 and low-draw2-2026-12-27-r2. The paragraphs below describe the earlier trial draws.
+**Current draws.** Job 621 built both draws again with R1 and R3: ~/geometis-data/low/low-draw1-2026-12-27-r3 and low-draw2-2026-12-27-r3. An independent agent recomputed them with its own code (status jobs s630 to s641). It confirmed the file hashes, every new target, the signals, the absence of leftovers and city data, and that everything approved earlier is unchanged. It matched 1,000 of 1,000 sampled place pairs in each draw. **Item B2 stays not ready**, because the check raised one question that needs Evangelos's decision.
+
+**Question for Evangelos: walks that thinning created.** Low should never hold data that the Common graph lacks, and here it does. In the Common graph, 72 of the 883 landmarks attach to a short isolated path, so walks to them are missing. The full graph carries the same kind of gap. When R3 removes such a path, the landmark attaches to the main network and gains walks to places nearby:
+
+| | Draw 1 | Draw 2 |
+|---|---|---|
+| Pairs that gained a walk | 1,224,291 | 785,989 |
+| Share of all pairs with a walk | 7.2% | 4.8% |
+| Gained pairs with an end that moved onto the main network | 97% | 96% |
+
+- *Option (a), recommended:* a walk stays blank in Low if its place or landmark was off the main network before thinning. Low then stays within the Common graph on these pairs, and no frozen export changes. The cost is that Low keeps a gap that comes from the map, not from the city.
+- *Option (b):* repair the gap in every graph. This gives better distances everywhere, but it changes the frozen exports, so both need a new export and a new check.
+
+The other 3% to 4% of gained pairs mostly had both ends on the main network already. The likely cause is that a changed attachment or a join brought them under the 2,000 m limit.
+
+**A limit for the loader and the rules.** Low and the full graph often mark different nodes of the same wide junction: only 64% and 61% of Low's marked nodes are also marked in the full graph. Comparisons of signals between the graphs must match by distance, not by node.
+
+Low now holds 350 core intersections marked with a signal in each draw, against 1,351 before thinning. Cycleways keep their edges and tags, because R3 leaves them out. The paragraphs below describe the earlier trial draws.
 
 Jobs 617 and 618 built two trial draws. An independent agent recomputed them with its own code (status jobs s610 to s616). It confirmed every target, the pattern by road class and distance, the absence of leftovers and city data, 200 of 200 sampled walking distances in each draw, and all 95 file hashes in each draw. Nobody should use these two for a result.
 
@@ -77,7 +116,8 @@ Neither database holds an instance of uko:CrashModificationFactor (status job s6
 - Zegeer, C. V., et al. (2005). Safety Effects of Marked versus Unmarked Crosswalks at Uncontrolled Locations. FHWA-HRT-04-100, chapter 4.
 - FHWA (2018). Guide for Improving Pedestrian Safety at Uncontrolled Crossing Locations. FHWA-SA-17-072.
 - California Vehicle Code section 22352. MUTCD (2009), section 4C.
-- Status jobs s605 to s608 and s620 to s622; main jobs 617 to 619.
+- Status jobs s605 to s608, s620 to s622 and s624 to s649; main jobs 617 to 621.
+- SFMTA: DataSF Traffic Signals (ybh5-27n2, data of May 28, 2024); https://www.sfmta.com/projects/contract-65-new-traffic-signals; https://www.sfmta.com/projects/contract-66-new-traffic-signals; https://www.sfmta.com/blog/preparing-great-highway-changes-new-traffic-signals-and-safety-improvements-place. Caltrans: https://dot.ca.gov/caltrans-near-me/district-4/d4-projects/d4-san-francisco-skyline-great-highway-intersection.
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*

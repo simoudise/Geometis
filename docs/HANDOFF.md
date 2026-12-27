@@ -42,12 +42,17 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 27, 2026, 18:05 UTC (BUILD chat; R1 and R3 approved; Low draws rebuilt, NOT yet checked)
+## State on December 27, 2026, 18:20 UTC (BUILD chat; R1 and R3 approved; Low draws rebuilt and checked; one decision holds B2)
 
 - **Register v64** (branch ontology-audit, commit fbf40de; project; Drive addition file): Evangelos approved R1 (OpenStreetMap signals in Low) and R3 (targets for other walking ways and for walking-way tags).
-- **Item B2 is NOT READY.** Job 621 rebuilt both draws: ~/geometis-data/low/low-draw1-2026-12-27-r3 (b2842aa98f1e...) and low-draw2-2026-12-27-r3 (03e92b05de82...). An independent agent is checking them (status jobs s630 to s645). Nobody uses the r2 draws.
-- **Signal dates exist.** The city's file (DataSF ybh5-27n2) has a field startyear, the year each signal began operating. It covers 1,207 of 1,224 signalized core intersections of the full graph, and none started in 2024 or later. The file's data date is May 28, 2024. It gives no reason for any signal, so nobody can mark a signal as crash-warranted. Marks: ~/geometis-data/low/signal-marks-2026-12-27.parquet, kept outside Low.
-- Main queue: last 621 (next 622). Status lane: last s629; s630 to s645 belong to the check (next s646).
+- **Item B2 is NOT READY.** Job 621 rebuilt both draws: ~/geometis-data/low/low-draw1-2026-12-27-r3 (b2842aa98f1e...) and low-draw2-2026-12-27-r3 (03e92b05de82...). An independent agent confirmed the build (s630 to s641). It also found that thinning creates walking distances that the Common graph lacks. Both draws may be rebuilt after Evangelos decides. Nobody uses the r2 or r3 draws for a result.
+- **Signal dates exist**, so signals enter the deciding run under the approved rule. Signals from 2024 on leave every run: none in the full graph, three intersections in each Low draw. No source gives a reason, so nobody can mark a signal as crash-warranted. Marks: ~/geometis-data/low/signal-marks-2026-12-27-r3.parquet (add755af67da...).
+- **Open with Evangelos** (docs/rule-inputs-low-2026-12-27.md, sections 1.1 and 4; docs/pass-rule-supplement-2026-12-27.md):
+  - walks that thinning created: keep them blank in Low (recommended) or repair every graph;
+  - signals without a year: leave every run (recommended) or stay;
+  - the text of the pass-rule supplement (draft 3).
+- **Next, needing no decision:** the new loader with its feature manifest; the codified rules and their ontology terms; dates for the other crash-following inputs; the A1 kerb-tag check.
+- Main queue: last 621 (next 622). Status lane: last s649 (next s650); s609 and s642 to s645 are unused.
 
 ## State on December 27, 2026, 17:55 UTC (BUILD chat; five recommendations approved; Low draws rebuilt)
 
