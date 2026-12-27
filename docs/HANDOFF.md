@@ -46,7 +46,9 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 
 - Evangelos approved the v22 megapatch with its three choices (register v62). The build chat copied v21 to "GeoMetis Architecture v22" (Google Doc 1CfIZ7tCQfZBCLI6FHqjKXYXr0NaiXj-3PD3MwgzSpwU, folder GEOMETIS ARCHITECTURE) and applied 32 text replacements (the 29 FIND blocks, with three split for styling). It then set the Stage 6A heading, the source-class and fact-kind lists, the bold labels, the section 8.5 heading and the R25-R31 labels. A script compared the texts: v22 equals v21 with exactly these edits. v21 is untouched. The body's version line still reads 19, as it did in v21; Evangelos renames on fold-in.
 - Both prompts now point to v22. The verification prompt also checks that v22 equals v21 plus the edits.
-- Next: Evangelos starts the verification chat and the new build chat. Nothing ran on the Mac mini. Main queue: next 617. Status lane: next s605.
+- Next: Evangelos starts the verification chat and the new build chat. This chat ran nothing on the Mac mini.
+- Correction (verification report, docs/verification-neurosymbolic-design-2026-12-27.md section 4.2): the new build chat had already run status jobs s605-s608 and started main-queue jobs 617 (Low validation) and 618 (Low draws) by 17:29 UTC. The next free numbers were 619 and s609 at that time. From now on the new build chat owns the main queue and the 600-699 status lane; the old build chat sends no more jobs.
+- The verification report (Part A) confirms that v22 equals v21 plus the megapatch's edits. It also finds that the megapatch made five decisions beyond the three it listed (section 3.4), missed three passages (section 3.3: the rule-store version in sections 6.5 and 10.9, the Stage 1-6 order sentences, and a wrong citation of section 10.6.4), and lists five decisions for Evangelos (section 6), one of them on the Low thinning procedure that job 618 uses.
 
 ## State on December 27, 2026, 17:40 UTC (BUILD chat; design approved; megapatch awaiting approval)
 
