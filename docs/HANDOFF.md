@@ -51,8 +51,9 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
   - walks that thinning created: keep them blank in Low (recommended) or repair every graph;
   - signals without a year: leave every run (recommended) or stay;
   - the text of the pass-rule supplement (draft 3).
-- **Next, needing no decision:** the new loader with its feature manifest; the codified rules and their ontology terms; dates for the other crash-following inputs; the A1 kerb-tag check.
-- Main queue: last 621 (next 622). Status lane: last s649 (next s650); s609 and s642 to s645 are unused.
+- **New loader, written and tested on made-up data only** (07-gkg-builder/spectra/nesy: fields.py, gkgload.py, test_gkgload.py; nine tests pass). It gives every column an explicit entry, reads the four tables the old loader skipped, hashes nothing, and stops on a field without an entry. Job 622 runs it on Low draw 1 and the full graph in listing mode. The MacBook link dropped while the job was being sent, so check first whether 622 ran (jobs/logs/622-loader-profile.log; manifests in work/spectra/nesy-r650). Then add entries for the fields it lists (three OpenStreetMap and curb-ramp kinds that appendix C shows only in part) in fields_open.json.
+- **Next, needing no decision:** finish the loader's feature manifest; the codified rules and their ontology terms; dates for the other crash-following inputs; the A1 kerb-tag check.
+- Main queue: last 622 (next 623). Status lane: last s649 (next s650); s609 and s642 to s645 are unused.
 
 ## State on December 27, 2026, 17:55 UTC (BUILD chat; five recommendations approved; Low draws rebuilt)
 

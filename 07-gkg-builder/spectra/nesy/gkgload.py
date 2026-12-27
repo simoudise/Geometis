@@ -1,0 +1,427 @@
+"""Load one GKG export, whole, for the neurosymbolic experiments (register v45, v57 D1-D10; design section 6).
+
+  python -I gkgload.py EXPORT --manifest OUT.json [--open fields_open.json] [--profile]     read everything, write the manifest
+
+What it does that the SPECTRA loader (train/gkgraph.py) did not:
+- It reads every table: also osm_crosswalk, place_building, stop_road and transit_stop_time.
+- It reads every column and property key, or names the rule that keeps it out (fields.py). A field with no entry stops the load.
+- Every ontology class is its own node type, with its own input layer. If a class comes from two kinds of source, each is a type.
+- Categories keep every value as its own code; nothing is hashed.
+- Dates become ages on 2024-01-01. A date inside 2024-2025 is removed by field, never by matching words in a name.
+- Edges carry all their numbers and their provenance code, and run in both directions.
+Entities that leave (all recorded in the manifest):
+- countermeasures not known to be installed before 2024, and work zones not known to have ended before 2024 (register v44);
+- with crash_following=False, the inputs that follow past crashes (N7): countermeasures and, where given, marked signals;
+- signals listed in drop_signals (register v64: signals from 2024 on leave every run).
+Position is kept in G.xy for edge distances and bearings only, never as an input.
+"""
+import argparse
+import json
+import re
+import sys
+import time
+import uuid
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fields as F  # noqa: E402
+
+T0, W0, W1 = pd.Timestamp("2024-01-01", tz="UTC"), pd.Timestamp("2024-01-01", tz="UTC"), pd.Timestamp("2026-01-01", tz="UTC")
+URN_NS = uuid.UUID("6f1c2a5e-3b7d-4e8a-9c41-0d2b7e5f9a10")
+CLOCK = re.compile(r"^\s*(\d{1,2}):(\d{2})(?::\d{2})?\s*$")
+NOT_INSTALLED = ("planned", "pending", "proposed", "future", "design", "obsolete", "removed", "cancel")
+
+
+def slog(v):
+    v = np.asarray(v, np.float64)
+    return np.where(np.isnan(v), 0.0, np.sign(v) * np.log1p(np.abs(np.nan_to_num(v)))).astype(np.float32)
+
+
+def numbers(s, name):
+    v = pd.to_numeric(s, errors="coerce")
+    bad = int((v.isna() & s.notna() & (s.astype(str).str.strip() != "")).sum())
+    if bad:
+        raise ValueError(f"{name}: {bad} values are not numbers; its entry in fields.py is wrong")
+    return v.to_numpy(np.float64, na_value=np.nan)
+
+
+def hours(s, name):
+    m = s.astype("string").str.extract(CLOCK.pattern)
+    bad = int((m[0].isna() & s.notna()).sum())
+    if bad:
+        raise ValueError(f"{name}: {bad} values are not times of day")
+    return m[0].astype("Float64").to_numpy(np.float64, na_value=np.nan) + m[1].astype("Float64").to_numpy(np.float64, na_value=np.nan) / 60
+
+
+def ages(s, name):
+    """(age in years on 2024-01-01, number removed because they fall inside 2024-2025)."""
+    st = s.astype("string").str.strip()
+    st = st.mask(st == "")
+    d = pd.to_datetime(st, errors="coerce", utc=True, format="ISO8601")
+    y = d.isna() & st.str.fullmatch(r"(?:19|20)\d\d").fillna(False).astype(bool)
+    d = d.mask(y, pd.to_datetime(st.where(y), errors="coerce", utc=True, format="%Y"))
+    bad = int((d.isna() & st.notna()).sum())
+    if bad:
+        raise ValueError(f"{name}: {bad} values are not dates, for example {st[d.isna() & st.notna()].iloc[0]!r}")
+    inside = ((d >= W0) & (d < W1)).to_numpy(bool)
+    a = ((T0 - d).dt.total_seconds() / (365.25 * 86400)).to_numpy(np.float64, na_value=np.nan).copy()
+    a[inside] = np.nan
+    return a, int(inside.sum())
+
+
+def lts_inputs(s):
+    """Fields of relations/comfort.py step_lts; its note is free text and its road class repeats a column."""
+    j = [json.loads(x) if isinstance(x, str) and x else {} for x in s]
+    return {"lanes_total": ("num", [d.get("lanes_total") for d in j]), "lanes_source": ("cat", [d.get("lanes_source") for d in j]),
+            "oneway": ("bool", [d.get("oneway") for d in j]), "bikeway": ("multi", [";".join(d.get("bikeway") or []) or None for d in j])}
+
+
+def access_restrictions(s):
+    """Overture access rules as a set of codes: access type, heading and modes of each rule."""
+    def code(x):
+        out = set()
+        for r in json.loads(x) if isinstance(x, str) and x else []:
+            w = r.get("when") or {}
+            for mode in w.get("mode") or ["any"]:
+                out.add("|".join([str(r.get("access_type")), str(w.get("heading") or "both"), str(mode), "part" if r.get("between") else "whole",
+                                  "+".join(sorted(k for k, v in w.items() if v and k not in ("mode", "heading"))) or "always"]))
+        return ";".join(sorted(out)) or None
+    return {"rules": ("multi", [code(x) for x in s])}
+
+
+JSON = {"lts_inputs": lts_inputs, "access_restrictions": access_restrictions}
+
+
+class Block:
+    """Inputs of one node type: a float matrix, category codes (0 = missing) with their value lists, and list members."""
+    def __init__(self, rows):
+        self.rows, self.num, self.names, self.cat, self.vocab, self.multi = rows, [], [], {}, {}, {}
+
+    def add(self, name, act, s, rec):
+        s = pd.Series(s).reset_index(drop=True)
+        assert len(s) == self.rows, name
+        rec["missing"] = round(float(s.isna().mean()), 4) if len(s) else None
+        if act in ("num", "clock", "date"):
+            if act == "date":
+                v, rec["removed_inside_2024_2025"] = ages(s, name)
+            else:
+                v = numbers(s, name) if act == "num" else hours(s, name)
+            self.num += [v.astype(np.float32) if act != "num" else slog(v), np.isnan(v).astype(np.float32)]
+            self.num[-2] = np.nan_to_num(self.num[-2])
+            self.names += [name, name + "?"]
+        elif act == "bool":
+            m = {True: 1.0, False: 0.0, "true": 1.0, "false": 0.0, "t": 1.0, "f": 0.0, 1: 1.0, 0: 0.0}
+            v = np.array([np.nan if pd.isna(x) else m[x.lower() if isinstance(x, str) else x] for x in s], np.float64)
+            self.num += [np.nan_to_num(v).astype(np.float32), np.isnan(v).astype(np.float32)]
+            self.names += [name, name + "?"]
+        elif act == "cat":
+            c = pd.Categorical(s.astype("string"))
+            self.cat[name], self.vocab[name] = (c.codes + 1).astype(np.int32), [None, *c.categories.tolist()]
+            rec["values"] = len(c.categories)
+        elif act == "multi":
+            parts = [[] if pd.isna(x) else [y.strip() for y in str(x).strip("[]").replace('"', "").replace(",", ";").split(";") if y.strip()] for x in s]
+            voc = sorted({y for p in parts for y in p})
+            ix = {y: i for i, y in enumerate(voc)}
+            m = np.zeros((self.rows, len(voc)), np.float32)
+            for i, p in enumerate(parts):
+                m[i, [ix[y] for y in p]] = 1
+            self.multi[name], self.vocab[name] = m, voc
+            rec["values"] = len(voc)
+        else:
+            raise ValueError(f"{name}: unknown action {act}")
+
+    def done(self):
+        x = np.stack(self.num, 1) if self.num else np.zeros((self.rows, 0), np.float32)
+        self.num = np.concatenate([x, *self.multi.values()], 1)
+        self.names += [f"{k}={v}" for k in self.multi for v in self.vocab[k]]
+        return self
+
+
+class GKG:
+    def __init__(self, folder, crash_following=True, drop_signals=(), open_fields=None, profile=False):
+        self.dir, self.profile, self.unlisted = Path(folder), profile, {}
+        self.man = {"export": str(folder), "crash_following": crash_following, "fields": {}, "entities_left_out": {}, "edges": {}, "unlisted": self.unlisted}
+        self.props = {k: dict(v) for k, v in F.PROPS.items()}
+        for k, v in (open_fields or {}).items():
+            clash = [n for n in v if self.props[k].get(n, v[n]) != v[n]]
+            if clash:
+                raise ValueError(f"{k}: fields_open.json contradicts fields.py on {clash}")
+            self.props[k].update(v)
+        t = pq.read_table(self.dir / "nodes.parquet").to_pandas()
+        self.aux = pq.read_table(self.dir / "aux_entities.parquet").to_pandas()
+        gone = self._leave(crash_following)
+        t = t[~t.eid.isin(gone)].reset_index(drop=True)
+        self.aux = self.aux[~self.aux.eid.isin(gone)].reset_index(drop=True)
+        self.eid, self.urn, self.N = t.eid.to_numpy(np.int64), t.urn, len(t)
+        self.gone = gone
+        self.lookup = np.full(int(max(self.eid.max(), max(gone, default=0))) + 1, -1, np.int32)
+        self.lookup[self.eid] = np.arange(self.N, dtype=np.int32)
+        if len(np.unique(self.eid)) != self.N:
+            raise ValueError("nodes.parquet repeats an entity")
+        self.xy = np.full((self.N, 2), np.nan)
+        self.shape = np.zeros((self.N, 8), np.float32)
+        self._types(t)
+        self.block = {}
+        self._tables()
+        self._aux()
+        self._values()
+        for i, name in enumerate(self.type_names):
+            if name not in self.block:
+                self.block[name] = Block(int((self.ntype == i).sum())).done()
+                self.man["fields"].setdefault(name, {})["(none)"] = {"action": "class only"}
+        self._edges({int(x) for x in drop_signals})
+        if self.unlisted and not profile:
+            raise ValueError("fields without an entry in fields.py: " + json.dumps(self.unlisted)[:3000])
+
+    # ---------------------------------------------------------------- entities that leave
+    def _leave(self, crash_following):
+        a, out = self.aux, {}
+        p = lambda kind: (lambda d: (d.eid.to_numpy(), pd.DataFrame([json.loads(x) if isinstance(x, str) else {} for x in d.props])))(a[a.kind == kind])
+        e, q = p("countermeasure")
+        if len(e):
+            d = pd.to_datetime(q.get("installDate"), errors="coerce", utc=True, format="ISO8601")
+            st = q.get("countermeasureStatus", pd.Series("", index=q.index)).astype("string").str.lower().fillna("")
+            ok = (d < W0) & ~st.str.contains("|".join(NOT_INSTALLED))
+            out["countermeasure: not known to be installed before 2024 (register v44)"] = set(e[~ok.to_numpy(bool)].tolist())
+            if not crash_following:
+                out["countermeasure: follows past crashes (N7)"] = set(e[ok.to_numpy(bool)].tolist())
+        e, q = p("work_zone")
+        if len(e):
+            d = pd.to_datetime(q.get("workZoneEnd"), errors="coerce", utc=True, format="ISO8601")
+            out["work zone: not known to have ended before 2024 (register v44)"] = set(e[~(d < W0).to_numpy(bool)].tolist())
+        self.man["entities_left_out"] = {k: len(v) for k, v in out.items()}
+        return set().union(*out.values()) if out else set()
+
+    # ---------------------------------------------------------------- types
+    def _types(self, t):
+        kind = t.src.astype(object).to_numpy().copy()
+        self.table_of = {}
+        for f in sorted((self.dir / "attributes").glob("*.parquet")):
+            if "eid" in pq.read_schema(f).names:
+                kind[self.at(pq.read_table(f, columns=["eid"])["eid"].to_numpy())] = f.stem
+        kind[self.at(self.aux.eid.to_numpy())] = "aux:" + self.aux.kind.to_numpy(object)
+        for f in sorted((self.dir / "values").glob("*.parquet")):
+            i = self.at(pq.read_table(f, columns=["eid"])["eid"].to_numpy())
+            kind[i[i >= 0]] = "value:" + f.stem
+        self.kind = kind
+        c = pd.Categorical(t.uko_class.astype(str).to_numpy(object) + " @ " + kind.astype(str))
+        self.ntype, self.type_names = c.codes.astype(np.int16), c.categories.tolist()
+        self.row = np.zeros(self.N, np.int32)                            # position of each entity inside its type
+        for i in range(len(self.type_names)):
+            m = np.flatnonzero(self.ntype == i)
+            self.row[m] = np.arange(len(m), dtype=np.int32)
+
+    def at(self, eid):
+        eid = np.asarray(eid, np.int64)
+        ok = (eid >= 0) & (eid < len(self.lookup))
+        i = np.where(ok, self.lookup[np.where(ok, eid, 0)], -1)
+        lost = [int(e) for e in eid[i < 0] if int(e) not in self.gone]
+        if lost:
+            raise ValueError(f"{len(lost)} rows name an entity that nodes.parquet does not hold, for example {lost[0]}")
+        return i
+
+    # ---------------------------------------------------------------- inputs
+    def rule(self, where, columns, listed):
+        for c in columns:
+            if c not in listed:
+                self.unlisted.setdefault(where, []).append(c)
+        return [c for c in columns if c in listed]
+
+    def _fill(self, where, idx, df, spec):
+        """Split rows by node type and add each field to its type's inputs."""
+        cols = self.rule(where, df.columns, spec)
+        for ti in np.unique(self.ntype[idx]):
+            name, sel = self.type_names[ti], np.flatnonzero(self.ntype[idx] == ti)
+            n = int((self.ntype == ti).sum())
+            r = self.row[idx[sel]]
+            if len(np.unique(r)) != len(r):
+                raise ValueError(f"{where}: two rows for one entity")
+            b = self.block.setdefault(name, Block(n))
+            rec = self.man["fields"].setdefault(name, {})
+            for c in cols:
+                act, key = spec[c], c if c not in rec else f"{where}.{c}"
+                rec[key] = {"from": where, "action": act}
+                if act in F.LEFT_OUT:
+                    continue
+                full = pd.Series(df[c].iloc[sel].array, index=r).reindex(np.arange(n))
+                if act == "geom":
+                    self._geom(idx[sel], df[c].to_numpy(object)[sel])
+                elif act == "json":
+                    for k, (a, v) in JSON[c](full).items():
+                        rec[f"{key}.{k}"] = {"from": where, "action": a}
+                        b.add(f"{key}.{k}", a, v, rec[f"{key}.{k}"])
+                else:
+                    b.add(key, act, full, rec[key])
+
+    def _tables(self):
+        A = self.dir / "attributes"
+        have = {f.stem for f in A.glob("*.parquet")}
+        if have - set(F.TABLES):
+            self.unlisted["(tables)"] = sorted(have - set(F.TABLES))
+        self.links = []
+        by_urn = None
+        for name in sorted(have & set(F.TABLES)):
+            df, spec = pq.read_table(A / f"{name}.parquet").to_pandas(), F.TABLES[name]
+            if "eid" in df.columns:
+                i = self.at(df.eid.to_numpy())
+                self._fill(name, i[i >= 0], df[i >= 0], spec)
+                continue
+            if name in F.CITY_JOIN:
+                i = self.at(df[F.CITY_JOIN[name][0]].to_numpy())
+                self._fill(name, i[i >= 0], df[i >= 0], spec)
+                continue
+            by_urn = by_urn if by_urn is not None else pd.Series(np.arange(self.N), index=self.urn.to_numpy(object))
+            u = lambda c: by_urn.reindex(df[c]).to_numpy()
+            self.rule(name, df.columns, spec)
+            note = {c: {"from": name, "action": spec[c]} for c in df.columns if c in spec}
+            if name == "transit_stop_time":
+                urn = [f"urn:urban-kg:StopTime:gtfs:{uuid.uuid5(URN_NS, '|'.join(['StopTime', str(a), str(b), str(int(c)), str(d)]))}"
+                       for a, b, c, d in zip(df.feed_id, df.trip_id, df.stop_sequence, df.stop_urn)]
+                i = by_urn.reindex(urn).to_numpy()
+                self.man["stop_times"] = {"rows": len(df), "matched_to_an_entity": int((~np.isnan(i)).sum())}
+                ok = ~np.isnan(i) & ~pd.Series(urn).duplicated().to_numpy()
+                self._fill(name, i[ok].astype(np.int64), df[ok], spec)
+            elif name == "osm_crosswalk":
+                w = (df.seg_to_frac - df.seg_from_frac).clip(lower=0)
+                g = pd.DataFrame({"i": u("segment_urn"), "w": w}).dropna().groupby("i").w.agg(["size", "sum", "max"])
+                self._fill(name, g.index.to_numpy(np.int64), pd.DataFrame({"osm_ways": g["size"].to_numpy(), "osm_covered": g["sum"].to_numpy(), "osm_longest": g["max"].to_numpy()}),
+                           {"osm_ways": "num", "osm_covered": "num", "osm_longest": "num"})
+                self.man["fields"]["(link) osm_crosswalk"] = note
+            elif name in ("place_building", "stop_road"):
+                a, b = ("place_urn", "building_urn") if name == "place_building" else ("segment_urn", "stop_urn")
+                s, o = u(a), u(b)
+                ok = ~np.isnan(s) & ~np.isnan(o)
+                self.links.append((f"table:{name}", s[ok].astype(np.int64), o[ok].astype(np.int64), {} if name == "place_building" else {"distance_m": df.distance_m.to_numpy(float)[ok]}))
+                self.man["fields"][f"(link) {name}"] = {**note, "(rows)": {"rows": len(df), "matched": int(ok.sum())}}
+            elif name == "signal_place":
+                d = df[df.node_eid.notna()]
+                g = d.groupby(d.node_eid.astype("int64")).agg(points=("points", "sum"), node_m=("node_m", "min"))
+                self._fill(name, self.at(g.index.to_numpy()), g.reset_index(drop=True), {"points": "num", "node_m": "num"})
+                self.man["fields"]["(link) signal_place"] = note
+
+    def _aux(self):
+        for kind, d in self.aux.groupby("kind", sort=True):
+            i = self.at(d.eid.to_numpy())
+            self._geom(i, d.geom_wkb_hex.to_numpy(object))
+            if kind not in self.props:
+                self.unlisted.setdefault("(aux kinds)", []).append(kind)
+                continue
+            p = pd.DataFrame([json.loads(x) if isinstance(x, str) else {} for x in d.props])
+            for c in p.columns:                                           # lists arrive as JSON arrays
+                p[c] = [";".join(map(str, x)) if isinstance(x, list) else json.dumps(x) if isinstance(x, dict) else x for x in p[c]]
+            if self.profile:
+                for c in [c for c in p.columns if c not in self.props[kind]]:
+                    s = p[c].dropna().astype(str)
+                    self.man.setdefault("profile", {}).setdefault(kind, {})[c] = {"filled": len(s), "distinct": int(s.nunique()), "mean_length": round(float(s.str.len().mean()), 1),
+                                                                                 "numbers": round(float(pd.to_numeric(s, errors="coerce").notna().mean()), 3)}
+            if len(p.columns):
+                self._fill("aux:" + kind, i, p, self.props[kind])
+        self.man["aux_columns_left_out"] = {"name": "text", "props": "read key by key", "kind, uko_class": "the node type"}
+
+    def _values(self):
+        for f in sorted((self.dir / "values").glob("*.parquet")):
+            d = pq.read_table(f).to_pandas()
+            i = self.at(d.eid.to_numpy())
+            d, i = d[i >= 0].reset_index(drop=True), i[i >= 0]
+            if d.get("crash_derived", pd.Series(False, index=d.index)).fillna(False).astype(str).str.lower().isin(["true", "t", "1"]).any():
+                raise ValueError(f"{f.name} holds a crash-derived value; the export should hold none")
+            fe = d.feature_eid.fillna(-1).to_numpy(np.int64)
+            j = np.where((fe >= 0) & (fe < len(self.lookup)), self.lookup[np.clip(fe, 0, len(self.lookup) - 1)], -1)
+            self.xy[i[j >= 0]] = self.xy[j[j >= 0]]
+            d = d[[c for c in d.columns if c not in F.VALUES or F.VALUES[c] in F.LEFT_OUT or d[c].notna().any()]]
+            self._fill("value:" + f.stem, i, d, F.VALUES)
+        for b in self.block.values():
+            b.done()
+
+    def _geom(self, idx, hexes):
+        import shapely
+        from pyproj import Transformer
+        ok = pd.notna(hexes)
+        idx, g = idx[ok], shapely.from_wkb(np.asarray(hexes[ok], object))
+        if not len(g):
+            return
+        tr = Transformer.from_crs(4326, 3310, always_xy=True)
+        g = shapely.transform(g, lambda a: np.c_[tr.transform(a[:, 0], a[:, 1])])
+        c, b, k = shapely.centroid(g), shapely.bounds(g), shapely.get_type_id(g)
+        self.xy[idx] = np.c_[shapely.get_x(c), shapely.get_y(c)]
+        w, h = b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]
+        th = np.arctan2(h, w)
+        self.shape[idx] = np.c_[slog(shapely.length(g)) / 8, slog(shapely.area(g)) / 10, np.sin(2 * th), np.cos(2 * th), slog(shapely.get_num_coordinates(g)) / 5,
+                                k == 0, np.isin(k, [1, 5]), np.isin(k, [3, 6])]
+
+    # ---------------------------------------------------------------- edges
+    def _edges(self, drop_signals):
+        self.rel = {}
+        files = [(f, f.stem) for f in sorted((self.dir / "edges").glob("*.parquet"))]
+        if (self.dir / "distances.parquet").exists():
+            files.append((self.dir / "distances.parquet", "rel_074_uko_hasDistanceMeasurement"))
+        for f, name in files:
+            t = pq.read_table(f)
+            cols = self.rule(f.name, t.column_names, F.EDGES)
+            s, o = self.at(t["subj"].to_numpy()), self.at(t["obj" if "obj" in t.column_names else "target"].to_numpy())
+            ok = (s >= 0) & (o >= 0)
+            rec = {"in_export": t.num_rows}
+            if "hasControlType" in name and drop_signals:
+                d = np.isin(t["subj"].to_numpy(), list(drop_signals))
+                ok &= ~d
+                rec["signals_left_out"] = int(d.sum())
+            val = {}
+            for c in cols:
+                act = F.EDGES[c]
+                x = t[c].to_pandas()[ok].reset_index(drop=True)
+                if act == "num" and x.notna().any():
+                    v = x.to_numpy(np.float64, na_value=np.nan)
+                    val[c], val[c + "?"] = slog(v), np.isnan(v).astype(np.float32)
+                elif act in ("cat", "bool") and x.nunique() > 1:
+                    for z in sorted(x.dropna().unique()):
+                        val[f"{c}={z}"] = (x == z).to_numpy(np.float32)
+            self._relation(name, s[ok], o[ok], val, rec)
+        for name, s, o, val in self.links:
+            v = {}
+            for c, x in val.items():
+                v[c], v[c + "?"] = slog(x), np.isnan(x).astype(np.float32)
+            self._relation(name, s, o, v, {"in_export": len(s)})
+
+    def _relation(self, name, s, o, val, rec):
+        rec["read"], rec["edge_inputs"] = len(s), list(val)
+        self.man["edges"][name] = rec
+        if not len(s):
+            return
+        x = np.stack(list(val.values()), 1).astype(np.float32) if val else np.zeros((len(s), 0), np.float32)
+        for way, a, b in (("fwd", s, o), ("rev", o, s)):                 # messages run from a to b
+            k = np.argsort(b, kind="stable")
+            dst, start = np.unique(b[k], return_index=True)
+            self.rel[f"{name}:{way}"] = {"dst": dst.astype(np.int32), "indptr": np.r_[start, len(b)].astype(np.int64), "src": a[k].astype(np.int32), "x": x[k]}
+
+    def manifest(self):
+        m = self.man
+        m["entities"], m["types"] = self.N, {n: {"entities": int(c), "numbers": int(self.block[n].num.shape[1]), "categories": {k: len(v) - 1 for k, v in self.block[n].vocab.items() if k in self.block[n].cat}}
+                                             for n, c in zip(self.type_names, np.bincount(self.ntype, minlength=len(self.type_names)))}
+        by = {}
+        for t, d in m["fields"].items():
+            for c, r in d.items():
+                if r.get("action") in F.LEFT_OUT:
+                    by.setdefault(r["action"], set()).add(f"{r['from']}.{c.split('.')[-1]}")
+        m["left_out_by_rule"] = {k: sorted(v) for k, v in sorted(by.items())}
+        m["with_position"] = int(np.isfinite(self.xy[:, 0]).sum())
+        return m
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("export")
+    ap.add_argument("--manifest", required=True)
+    ap.add_argument("--open", help="fields_open.json: entries for the kinds that appendix C lists in part")
+    ap.add_argument("--profile", action="store_true", help="list fields without an entry instead of stopping")
+    a = ap.parse_args()
+    t0 = time.time()
+    g = GKG(a.export, open_fields=json.loads(Path(a.open).read_text()) if a.open else None, profile=a.profile)
+    m = g.manifest()
+    m["seconds"] = round(time.time() - t0, 1)
+    Path(a.manifest).write_text(json.dumps(m, indent=1, default=str))
+    print(json.dumps({"entities": g.N, "types": len(g.type_names), "relations": len(g.rel) // 2, "edges": int(sum(len(r["src"]) for r in g.rel.values()) // 2),
+                      "unlisted": g.unlisted, "left_out": m["entities_left_out"], "seconds": m["seconds"]}))
