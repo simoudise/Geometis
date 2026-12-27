@@ -11,11 +11,13 @@ Actions
 Left out, always with the rule that requires it
   key    identifier used to join tables and edges                   text   name or free text (register v57 D2)
   place  coordinate or location code (v20 M3, register v19)         label  held-back task variable (task rule, Dec 12)
-  meta   bookkeeping of the file, the same for every row or about the download, not about the city
+  meta   bookkeeping: the build, the download or the source of a row, not the city
+  link   entity at the other end of a relation that no edge file holds; read as an edge (gkgload.LINKS)
 """
 N, B, C, M, D, T, J, G = "num", "bool", "cat", "multi", "date", "clock", "each", "geom"
 K, X, P, L, Z = "key", "text", "place", "label", "meta"
 LEFT_OUT = {K, X, P, L, Z}
+E = "link"
 
 
 def f(**kw):
@@ -32,21 +34,21 @@ TABLES = {
     "road_segment": f(cat="road_classification subclass speed_limit_unit surface_type speed_limit_source",
                       num="speed_limit_value length_m elev_from_m elev_to_m grade max_abs_grade speed_limit_mph level_of_traffic_stress lts_low lts_high",
                       bool="is_bridge is_tunnel", each="access_restrictions lts_inputs", geom="geom_wkb_hex", text="name", place="in_core",
-                      key=f"eid {KEYS} from_node to_node", meta="build_id"),
+                      key=f"eid {KEYS}", link="from_node to_node", meta="build_id"),
     "intersection_node": f(num="degree elevation_m", cat="node_kind", geom="geom_wkb_hex", place="in_core", key="eid geofence_id urn connector_id", meta="build_id"),
     "pedestrian_edge": f(cat="edge_class subclass surface_type", num="length_m elev_from_m elev_to_m grade max_abs_grade", bool="is_bridge is_tunnel",
-                         geom="geom_wkb_hex", place="in_core", key=f"eid {KEYS} from_node to_node", meta="build_id"),
+                         geom="geom_wkb_hex", place="in_core", key=f"eid {KEYS}", link="from_node to_node", meta="build_id"),
     "pedestrian_node": f(num="degree elevation_m", geom="geom_wkb_hex", place="in_core", key="eid geofence_id urn connector_id", meta="build_id"),
-    "rail_segment": f(cat="rail_class", num="length_m", geom="geom_wkb_hex", place="in_core", text="name", key=f"eid {KEYS} from_connector to_connector", meta="build_id"),
+    "rail_segment": f(cat="rail_class", num="length_m", geom="geom_wkb_hex", place="in_core", text="name", key=f"eid {KEYS}", link="from_connector to_connector", meta="build_id"),
     "access_point": f(geom="geom_wkb_hex", key="eid geofence_id urn intersection_node pedestrian_node", meta="build_id"),
     "building": f(cat="subtype class", num="height num_floors area_m2", geom="geom_wkb_hex", place="in_core", key=f"eid {KEYS}", meta="build_id"),
     "place": f(cat="basic_category taxonomy_primary operating_status brand uko_class uko_class_via classified_by", num="confidence", geom="geom_wkb_hex",
                place="in_core", text="name taxonomy_hierarchy", key=f"eid {KEYS}", meta="build_id"),
     "transit_stop": f(cat="uko_class location_type wheelchair_boarding", num="departures_on_service_day", geom="geom_wkb_hex", place="in_core", text="name",
                       key="eid geofence_id urn feed_id stop_id parent_urn route_urns", meta="build_id"),
-    "transit_route": f(cat="route_type uko_class", num="trips_on_service_day", text="short_name long_name", key="eid geofence_id urn feed_id route_id agency_urn", meta="build_id service_day"),
+    "transit_route": f(cat="route_type uko_class", num="trips_on_service_day", date="service_day", text="short_name long_name", key="eid geofence_id urn feed_id route_id agency_urn", meta="build_id"),
     "transit_agency": f(text="name url", key="eid geofence_id urn feed_id agency_id", meta="build_id"),
-    "service_calendar": f(key="eid geofence_id urn feed_id service_id", meta="build_id service_day"),
+    "service_calendar": f(date="service_day", key="eid geofence_id urn feed_id service_id", meta="build_id"),
     "walkshed_area": f(cat="decay_method", num="distance_threshold_m beta snap_m nodes_reached decay_weighted_nodes area_m2", geom="geom_wkb_hex",
                        key="eid geofence_id urn origin_urn", meta="build_id"),
     "census_tract": f(num="population households", geom="geom_wkb_hex", place="share_in_core geoid",
@@ -57,7 +59,7 @@ TABLES = {
     # Low only (thin_low.py): the OpenStreetMap signal places; the mark itself is the edge uko:hasControlType.
     "signal_place": f(num="points node_m", key="osm_place_id node_eid", place="in_core band"),
     # Tables without an entity of their own: joined to one, or read as edges (see LINKS in gkgload.py).
-    "transit_stop_time": f(clock="arrival_time departure_time", num="stop_sequence", key="geofence_id stop_urn route_urn feed_id trip_id", meta="build_id service_day"),
+    "transit_stop_time": f(clock="arrival_time departure_time", num="stop_sequence", date="service_day", key="geofence_id stop_urn route_urn feed_id trip_id", meta="build_id"),
     "osm_crosswalk": f(num="seg_from_frac seg_to_frac", key="geofence_id segment_urn osm_way_id", meta="layer osm_version build_id"),
     "place_building": f(key="geofence_id place_urn building_urn", meta="build_id"),
     "stop_road": f(num="distance_m", key="geofence_id segment_urn stop_urn", meta="build_id"),
@@ -74,14 +76,14 @@ PROPS = {
     "countermeasure": f(cat="city_measure countermeasureStatus countermeasureType installDatePrecision dataset", num="units", date="installDate", place="cnn", meta="source"),
     "curb_policy": f(cat="meter_cap_class", each="policyEnactedBy", date="policyValidFrom policyValidTo", num="unmapped_schedule_rows", key="rules", meta="source"),
     "curb_rule": RULE, "dc_curb_rule": {**RULE, "not_in_uko": J},
-    "curb_zone": f(cat="curbSide locationPrecision", num="curbZoneLengthM mapped_rows regulation_rows snap_distance_m", key="segment", meta="source length_from"),
+    "curb_zone": f(cat="curbSide locationPrecision length_from", num="curbZoneLengthM mapped_rows regulation_rows snap_distance_m", key="segment", meta="source"),
     "dc_curb_policy": f(cat="policy_category policy_sub_category policy_super_category", date="policyValidFrom policyValidTo", key="rules sfmta_curb_policy_id", meta="source"),
     "dc_curb_zone": f(cat="curbSide locationPrecision primary_policy_category side_of_street", num="curbZoneLengthM num_spaces snap_distance_m",
                       key="segment sfmta_curb_zone_id", place="blockface_id street_cnn", meta="source"),
     "data_source": DATA_SOURCE,
     "fare_product": f(num="price", cat="currency", key="agency", meta="gtfs_fares_version"), "gbfs_station": f(num="capacity", key="station_id"),
     "gbfs_system": {}, "grid_cell": f(place="gridIndex", meta="gridResolution gridSystem"),
-    "parking_meter": f(cat="meterCapColor meterStatus", key="meterPostId parkingSpaceId", place="zone"),
+    "parking_meter": f(cat="meterCapColor meterStatus", key="meterPostId parkingSpaceId zone"),
     "service_area": f(num="buffer_m", key="route"), "service_exception": f(cat="exception_type", key="calendar"),
     "stop_time": f(key="stop trip"), "trip": f(key="calendar route"), "truck_constraint": f(cat="rule", key="segment"),
     "weather_station": f(num="elevation_m", key="ghcnh_id isd_id"), "parking": {},

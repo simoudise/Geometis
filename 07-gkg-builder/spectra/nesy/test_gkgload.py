@@ -22,19 +22,22 @@ def export(extra_prop=False, extra_col=False):
     n = [(1, "uko:Road", "road", "r1"), (2, "uko:Road", "road", "r2"), (3, "uko:Intersection", "node", "n1"), (4, "uko:Bar", "place", "p1"), (5, "uko:School", "place", "p2"),
          (6, "uko:Countermeasure", "aux:countermeasure", "c1"), (7, "uko:Countermeasure", "aux:countermeasure", "c2"), (8, "uko:Countermeasure", "aux:countermeasure", "c3"),
          (9, "uko:StopTime", "aux:stop_time", st), (10, "uko:ComfortObservation", "comfort", "o1"), (11, "uko:IntersectionControlType", "uko_individual", "sig"),
-         (12, "uko:WorkZone", "aux:work_zone", "w1"), (13, "uko:WorkZone", "aux:work_zone", "w2"), (14, "uko:TransitStop", "stop", "s1"), (15, "uko:Building", "building", "b1")]
+         (12, "uko:WorkZone", "aux:work_zone", "w1"), (13, "uko:WorkZone", "aux:work_zone", "w2"), (14, "uko:TransitStop", "stop", "s1"), (15, "uko:Building", "building", "b1"), (16, "uko:RailSegment", "rail", "q1"),
+         (17, "uko:RailSegment", "rail", "q2")]
     pd.DataFrame(n, columns=["eid", "uko_class", "src", "urn"]).to_parquet(d / "nodes.parquet")
     A = lambda table, /, **c: pd.DataFrame(c).to_parquet(d / "attributes" / f"{table}.parquet")
-    lts = json.dumps({"speed_mph": 25, "lanes_total": 4, "lanes_source": "OSM lanes tag", "oneway": True, "bikeway": ["II", "III"], "road_class": "primary", "note": "x"})
+    lts = json.dumps({"speed_mph": 40, "lanes_total": 4, "lanes_source": "OSM lanes tag", "oneway": True, "bikeway": ["IV"], "road_class": "primary", "note": "x"})
     acc = json.dumps([{"access_type": "denied", "when": {"mode": None, "heading": "backward"}, "between": None}])
-    A("road_segment", eid=[1, 2], road_classification=["primary", None], speed_limit_mph=[25.0, None], is_bridge=[True, False], lts_inputs=[lts, None], access_restrictions=[acc, None],
+    A("rail_segment", eid=[16, 17], rail_class=["light_rail", "light_rail"], from_connector=["c1", "c2"], to_connector=["c2", "c3"], geom_wkb_hex=[pt(), pt()])
+    A("road_segment", eid=[1, 2], from_node=["n1", "zz"], to_node=["n1", None], level_of_traffic_stress=[1, None], lts_low=[1, None], lts_high=[1, None], road_classification=["primary", None], speed_limit_mph=[25.0, None], is_bridge=[True, False], lts_inputs=[lts, None], access_restrictions=[acc, None],
       name=["Secret St", None], in_core=[True, True], geom_wkb_hex=[pt(), pt(.01)], **({"new_column": [1, 2]} if extra_col else {}))
     A("intersection_node", eid=[3], degree=[4], geom_wkb_hex=[pt()])
     A("place", eid=[4, 5], brand=["Brand%d" % i for i in range(2)], basic_category=["bar", "school"], confidence=[.9, .5], name=["A", "B"], geom_wkb_hex=[pt(), pt(.02)])
     A("transit_stop", eid=[14], uko_class=["uko:TransitStop"], geom_wkb_hex=[pt()])
     A("building", eid=[15], height=[10.0], geom_wkb_hex=[pt()])
-    A("segment_city_attr", seg_eid=[1], pci=[80], pci_date=["2024-06-01"], bikeway_install_date=["2019"], bikeway_classes=["II;III"], cnn=["123"])
-    A("transit_stop_time", feed_id=["f", "f"], trip_id=["t1", "t9"], stop_urn=["s1", "s1"], stop_sequence=[3, 1], arrival_time=["25:30:00", "08:00:00"], route_urn=["x", "x"])
+    A("segment_city_attr", seg_eid=[1], pci=[80], pci_date=["2024-06-01"], bikeway_install_date=["2019"], bikeway_classes=["II;III"], cnn=["123"], speed_limit_mtab_date=["2025-01-01"], city_speed_limit_mph=[None])
+    A("node_city_attr", node_eid=[3], signal_type=["SIGNAL"])
+    A("transit_stop_time", feed_id=["f", "f"], trip_id=["t1", "t9"], stop_urn=["s1", "s1"], stop_sequence=[3, 1], arrival_time=["25:30:36", "08:00:00"], route_urn=["x", "x"])
     A("osm_crosswalk", segment_urn=["r1", "r1", "zz"], seg_from_frac=[0, .4, 0], seg_to_frac=[.4, 1, 1], osm_way_id=[5, 6, 7], layer=["vehicular"] * 3)
     A("place_building", place_urn=["p1"], building_urn=["b1"])
     A("stop_road", segment_urn=["r2"], stop_urn=["s1"], distance_m=[12.0])
@@ -94,9 +97,9 @@ def test_dates():
     b, f = block(L.GKG(export()), "uko:Road")
     x = lambda n: b.num[:, b.names.index(n)].tolist()
     assert x("pci_date") == [0, 0] and x("pci_date?") == [1, 1] and f["pci_date"]["removed_inside_2024_2025"] == 1
-    assert abs(x("bikeway_install_date")[0] - 5) < .01
-    v, n = L.ages(pd.Series(["2023-12-31", "2024-01-01", "2025-12-31T23:59:59", "2026-01-01", "", None]), "d")
-    assert n == 2 and v[0] > 0 and np.isnan(v[1:3]).all() and v[3] < 0 and np.isnan(v[4:]).all()
+    assert abs(x("bikeway_install_date")[0] - .5) < .01
+    v, n, odd = L.ages(pd.Series(["2023-12-31", "2024-01-01", "2025-12-31T23:59:59", "2026-01-01", "", None, "1899-12-29", "2200-01-01"]), "d")
+    assert n == 2 and odd == 2 and v[0] > 0 and np.isnan(v[1:3]).all() and v[3] < 0 and np.isnan(v[4:]).all()
     raises(lambda: L.ages(pd.Series(["soon"]), "d"), "not dates")
 
 
@@ -113,6 +116,8 @@ def test_signals_leave_by_node():
     assert "rel_119_uko_hasControlType:fwd" in L.GKG(export()).rel
     g = L.GKG(export(), drop_signals=[3])
     assert "rel_119_uko_hasControlType:fwd" not in g.rel and g.lookup[3] >= 0
+    b, _ = block(g, "uko:Intersection")
+    assert "signal_type" not in b.cat or b.cat["signal_type"].tolist() == [0]          # no field shows the signal either
 
 
 def test_edges_both_ways_with_all_numbers():
@@ -121,7 +126,7 @@ def test_edges_both_ways_with_all_numbers():
     i = lambda e: int(g.lookup[e])
     assert dict(zip(f["dst"].tolist(), np.diff(f["indptr"]).tolist())) == {i(3): 2, i(5): 1} and len(r["src"]) == 3
     k = f["dst"].tolist().index(i(5))
-    assert f["x"][f["indptr"][k]].tolist() == [0, 1]                       # missing length: zero with its mark
+    assert f["x"][f["indptr"][k]].tolist() == [0] and f["f"][f["indptr"][k]].tolist() == [1]      # missing length: zero with its mark
     assert g.man["edges"]["rel_005_uko_within"]["edge_inputs"] == ["pid=12", "pid=13"]
     d = g.man["edges"]["rel_074_uko_hasDistanceMeasurement"]["edge_inputs"]
     assert d == ["straight_m", "straight_m?"]                              # walk_m holds no value in this made-up file
@@ -131,7 +136,7 @@ def test_edges_both_ways_with_all_numbers():
 def test_timetable_and_values():
     g = L.GKG(export())
     b, _ = block(g, "uko:StopTime")
-    assert abs(b.num[0, b.names.index("arrival_time")] - 25.5) < 1e-5 and g.man["stop_times"] == {"rows": 2, "matched_to_an_entity": 1}
+    assert abs(b.num[0, b.names.index("arrival_time")] - 25.51 / 24) < 1e-5 and g.man["stop_times"] == {"rows": 2, "matched_to_an_entity": 1}
     b, _ = block(g, "uko:ComfortObservation")
     assert b.vocab["variable"] == [None, "uko:VAR_LIT"] and np.isfinite(g.xy[g.lookup[10]]).all()
 
@@ -143,6 +148,22 @@ def test_every_field_is_in_the_manifest():
     for f in (g.dir / "attributes").glob("*.parquet"):
         seen = {k.split(".")[-1] for d in m["fields"].values() for k, r in d.items() if r.get("from") == f.stem}
         assert set(pd.read_parquet(f).columns) <= seen, (f.stem, set(pd.read_parquet(f).columns) - seen)
+
+
+def test_stress_drops_changes_dated_2024_2025():
+    """The stored inputs hold 40 mph and a class IV lane, both hidden by the time rule; the visible ones are 25 mph and II;III."""
+    g = L.GKG(export())
+    b, f = block(g, "uko:Road")
+    x = lambda n: b.num[:, b.names.index(n)].tolist()
+    assert "lts_inputs.bikeway=IV" not in b.names and np.isclose(x("lts_low")[0], np.log1p(3)) and g.man["traffic_stress"]["stress_changed"] == 1
+    assert "speed_mph" in f["lts_inputs"]["parts_not_read"]
+
+
+def test_both_ends_of_a_segment():
+    g = L.GKG(export())
+    i = lambda e: int(g.lookup[e])
+    assert g.rel["table:road_segment.from_node:fwd"]["dst"].tolist() == [i(3)] and g.man["ends"]["road_segment.from_node"] == {"filled": 2, "matched": 1}
+    assert g.rel["table:rail_segment.shared_connector:fwd"]["src"].tolist() == [i(16)]
 
 
 def test_individuals_have_their_own_code():
@@ -157,6 +178,7 @@ def test_mixed_fields():
     assert np.allclose(d["sin"][1][[0, 1, 3]], [0, 1, -2 ** -.5]) and np.isnan(d["cos"][1][[2, 4]]).all()
     p = L.policy_enacted(pd.Series(["MTA Board, 2017-06-06", "enacted 4/5/2016", None]))
     assert p["by"][1] == ["MTA Board", "enacted", None] and p["date"][1] == ["2017-06-06", "2016-04-05", None]
+    assert L.not_in_uko(pd.Series([json.dumps({"vehicle_type": "residential permit s"})]))["vehicle_type"][1] == ["residential permit"]
     u = L.not_in_uko(pd.Series([json.dumps({"rate": "0.0", "purpose": "NONE"}), json.dumps({"purpose": "loading"})]))
     assert u["rate"] == ("num", ["0.0", None]) and u["purpose"] == ("cat", [None, "loading"])
 

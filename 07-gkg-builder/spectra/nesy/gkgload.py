@@ -10,11 +10,15 @@ What it does that the SPECTRA loader (train/gkgraph.py) did not:
 - Dates become ages on 2024-01-01. A date inside 2024-2025 is removed by field, never by matching words in a name.
 - An ontology individual (loading, Tuesday, painted safety zone) has its own code, so the network can tell it from the
   others of its class.
+- Both ends of every street and walkway are read as edges of their own (from and to), so the direction of a slope or a
+  one-way rule keeps its meaning. Rail segments that share a connector are joined.
+- The level of traffic stress is recomputed from the speed and bikeway values that survive the time rule, because the
+  export computed it before that rule removed changes dated 2024-2025 (independent check, December 27, 2026).
 - Edges carry all their numbers and their provenance code, and run in both directions.
 Entities that leave (all recorded in the manifest):
 - countermeasures not known to be installed before 2024, and work zones not known to have ended before 2024 (register v44);
 - with crash_following=False, the inputs that follow past crashes (N7): countermeasures and, where given, marked signals;
-- signals listed in drop_signals (register v64: signals from 2024 on leave every run).
+- signals listed in drop_signals (register v64: signals from 2024 on leave every run), with every field that shows them.
 Position is kept in G.xy for edge distances and bearings only, never as an input.
 """
 import argparse
@@ -29,12 +33,15 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+for p in (Path(__file__).resolve().parent.parent / "low", Path(__file__).resolve().parent):
+    sys.path.insert(0, str(p))
 import fields as F  # noqa: E402
+from thin_low import lts_row  # noqa: E402
 
 T0, W0, W1 = pd.Timestamp("2024-01-01", tz="UTC"), pd.Timestamp("2024-01-01", tz="UTC"), pd.Timestamp("2026-01-01", tz="UTC")
 URN_NS = uuid.UUID("6f1c2a5e-3b7d-4e8a-9c41-0d2b7e5f9a10")
-CLOCK = re.compile(r"^\s*(\d{1,2}):(\d{2})(?::\d{2})?\s*$")
+D0, D1 = pd.Timestamp("1901-01-01", tz="UTC"), pd.Timestamp("2028-01-01", tz="UTC")     # outside: a placeholder, not a date
+CLOCK = re.compile(r"^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*$")
 NOT_INSTALLED = ("planned", "pending", "proposed", "future", "design", "obsolete", "removed", "cancel")
 
 
@@ -56,11 +63,12 @@ def hours(s, name):
     bad = int((m[0].isna() & s.notna()).sum())
     if bad:
         raise ValueError(f"{name}: {bad} values are not times of day")
-    return m[0].astype("Float64").to_numpy(np.float64, na_value=np.nan) + m[1].astype("Float64").to_numpy(np.float64, na_value=np.nan) / 60
+    h, mi, se = (m[k].astype("Float64").to_numpy(np.float64, na_value=np.nan) for k in (0, 1, 2))
+    return h + mi / 60 + np.nan_to_num(se) / 3600
 
 
 def ages(s, name):
-    """(age in years on 2024-01-01, number removed because they fall inside 2024-2025)."""
+    """(age in years on 2024-01-01, number removed because they fall inside 2024-2025, number of placeholder dates)."""
     st = s.astype("string").str.strip()
     st = st.mask(st == "")
     d = pd.to_datetime(st, errors="coerce", utc=True, format="ISO8601")
@@ -71,8 +79,9 @@ def ages(s, name):
         raise ValueError(f"{name}: {bad} values are not dates, for example {st[d.isna() & st.notna()].iloc[0]!r}")
     inside = ((d >= W0) & (d < W1)).to_numpy(bool)
     a = ((T0 - d).dt.total_seconds() / (365.25 * 86400)).to_numpy(np.float64, na_value=np.nan).copy()
-    a[inside] = np.nan
-    return a, int(inside.sum())
+    odd = ((d < D0) | (d >= D1)).to_numpy(bool)
+    a[inside | odd] = np.nan
+    return a, int(inside.sum()), int(odd.sum())
 
 
 def lts_inputs(s):
@@ -137,10 +146,15 @@ def not_in_uko(s):
     out = {}
     for k in sorted({k for d in j for k in d}):
         v = [None if d.get(k) in (None, "", "NONE") else d[k] for d in j]
+        if k == "vehicle_type":                              # the permit area's letter is a location code
+            v = [re.sub(r"^(residential permit)\b.*", r"\1", x) if isinstance(x, str) else x for x in v]
         out[k] = ("num" if k in ("rate", "no_return") else "multi" if k == "weeks_of_month" else "cat", v)
     return out
 
 
+# Parts of a mixed field that are not read, for the manifest.
+NOT_READ = {"lts_inputs": {"speed_mph": "repeats speed_limit_mph or city_speed_limit_mph; carried limits dated 2024-2025", "road_class": "repeats road_classification", "note": "text"},
+            "access_restrictions": {"between": "only whether a rule covers part of the segment, not where"}, "aps": {"(rest)": "names the project and the device: text"}}
 SPLIT = {"lts_inputs": lts_inputs, "access_restrictions": access_restrictions, "direction": direction, "aps": aps, "policyEnactedBy": policy_enacted, "not_in_uko": not_in_uko}
 
 
@@ -155,9 +169,10 @@ class Block:
         rec["missing"] = round(float(s.isna().mean()), 4) if len(s) else None
         if act in ("num", "clock", "date", "raw"):
             if act == "date":
-                v, rec["removed_inside_2024_2025"] = ages(s, name)
+                v, rec["removed_inside_2024_2025"], rec["placeholder_dates"] = ages(s, name)
+                v = v / 10
             else:
-                v = numbers(s, name) if act in ("num", "raw") else hours(s, name)
+                v = numbers(s, name) if act in ("num", "raw") else hours(s, name) / 24
             self.num += [v.astype(np.float32) if act != "num" else slog(v), np.isnan(v).astype(np.float32)]
             self.num[-2] = np.nan_to_num(self.num[-2])
             self.names += [name, name + "?"]
@@ -209,6 +224,7 @@ class GKG:
         self.shape = np.zeros((self.N, 8), np.float32)
         self._types(t)
         self.block = {}
+        self.drop = {int(x) for x in drop_signals}
         self._tables()
         self._aux()
         ind = np.flatnonzero(pd.Series(self.kind).astype(str).str.endswith("_individual").to_numpy())
@@ -218,7 +234,7 @@ class GKG:
             if name not in self.block:
                 self.block[name] = Block(int((self.ntype == i).sum())).done()
                 self.man["fields"].setdefault(name, {})["(none)"] = {"action": "class only"}
-        self._edges({int(x) for x in drop_signals})
+        self._edges(self.drop)
         if self.unlisted and not profile:
             raise ValueError("fields without an entry in fields.py: " + json.dumps(self.unlisted)[:3000])
 
@@ -290,7 +306,7 @@ class GKG:
             for c in cols:
                 act, key = spec[c], c if c not in rec else f"{where}.{c}"
                 rec[key] = {"from": where, "action": act}
-                if act in F.LEFT_OUT:
+                if act in F.LEFT_OUT or act == F.E:
                     continue
                 if act != "geom" and not df[c].iloc[sel].notna().any():
                     rec[key]["note"] = "empty in this export"
@@ -299,6 +315,7 @@ class GKG:
                 if act == "geom":
                     self._geom(idx[sel], df[c].to_numpy(object)[sel])
                 elif act == "each":
+                    rec[key]["parts_not_read"] = NOT_READ.get(c, {})
                     for k, (a, v) in SPLIT[c](full).items():
                         rec[f"{key}.{k}"] = {"from": where, "action": a}
                         b.add(f"{key}.{k}", a, v, rec[f"{key}.{k}"])
@@ -314,6 +331,15 @@ class GKG:
         by_urn = None
         for name in sorted(have & set(F.TABLES)):
             df, spec = pq.read_table(A / f"{name}.parquet").to_pandas(), F.TABLES[name]
+            if self.drop and name in ("node_city_attr", "signal_place"):
+                d = df.node_eid.isin(self.drop).to_numpy(bool)
+                self.man.setdefault("signal_rows_left_out", {})[name] = int(d.sum())
+                df = df[~d].reset_index(drop=True)
+            if name == "road_segment" and "segment_city_attr" in have and "lts_inputs" in df:
+                df = self._stress(df, pq.read_table(A / "segment_city_attr.parquet").to_pandas())
+            if F.E in spec.values():
+                by_urn = by_urn if by_urn is not None else pd.Series(np.arange(self.N), index=self.urn.to_numpy(object))
+                self._ends(name, df, by_urn)
             if "eid" in df.columns:
                 i = self.at(df.eid.to_numpy())
                 self._fill(name, i[i >= 0], df[i >= 0], spec)
@@ -350,6 +376,52 @@ class GKG:
                 g = d.groupby(d.node_eid.astype("int64")).agg(points=("points", "sum"), node_m=("node_m", "min"))
                 self._fill(name, self.at(g.index.to_numpy()), g.reset_index(drop=True), {"points": "num", "node_m": "num"})
                 self.man["fields"]["(link) signal_place"] = note
+
+    def _stress(self, r, city):
+        """Level of traffic stress from the speed and bikeway values that survive the time rule. Rows without a change
+        dated 2024-2025 must keep the export's own value, or the load stops."""
+        c = city.drop_duplicates("seg_eid").set_index("seg_eid").reindex(r.eid)
+        col = lambda k: c[k].reset_index(drop=True) if k in c else pd.Series(None, index=r.index, dtype=object)
+        y = lambda k: col(k).astype("string").str[:4].isin(["2024", "2025"]).fillna(False).to_numpy(bool)
+        touched = y("speed_limit_mtab_date") | y("bikeway_install_date")
+        speed = pd.to_numeric(col("city_speed_limit_mph"), errors="coerce").fillna(r.speed_limit_mph.reset_index(drop=True).astype(float))
+        bike, out, bad = col("bikeway_classes"), [], 0
+        old = [tuple(None if pd.isna(v) else int(v) for v in t) for t in zip(r.level_of_traffic_stress, r.lts_low, r.lts_high)]
+        for i, x in enumerate(r.lts_inputs):
+            if not isinstance(x, str) or not x:
+                out.append((*old[i], None))
+                continue
+            j = json.loads(x)
+            j["bikeway"] = bike[i].split(";") if isinstance(bike[i], str) and bike[i] else []
+            j["lanes_source"] = j.get("lanes_source")
+            v = lts_row(j, j.get("road_class"), speed[i], True, True, True)
+            bad += (not touched[i]) and tuple(v[:3]) != old[i]
+            out.append(v)
+        if bad:
+            raise ValueError(f"traffic stress: {bad} segments without a 2024-2025 change do not reproduce the export's value")
+        self.man["traffic_stress"] = {"segments_with_a_change_dated_2024_2025": int(touched.sum()), "stress_changed": int(sum(tuple(v[:3]) != o for v, o in zip(out, old)))}
+        r = r.copy()
+        for k, n in enumerate(("level_of_traffic_stress", "lts_low", "lts_high")):
+            r[n] = pd.array([v[k] for v in out], dtype="Int16")
+        r["lts_inputs"] = [v[3] for v in out]
+        return r
+
+    def _ends(self, name, df, by_urn):
+        """Edges from the two end columns of a street, walkway or rail segment."""
+        i = self.at(df.eid.to_numpy())
+        if name == "rail_segment":                                      # connectors are not entities: join the segments that share one
+            e = pd.concat([pd.DataFrame({"i": i, "c": df[k]}) for k in ("from_connector", "to_connector")]).dropna().drop_duplicates()
+            p = e.merge(e, on="c")
+            p = p[p.i_x < p.i_y].drop_duplicates(["i_x", "i_y"])
+            self.links.append(("table:rail_segment.shared_connector", p.i_x.to_numpy(np.int64), p.i_y.to_numpy(np.int64), {}))
+            return
+        for k in ("from_node", "to_node"):
+            if k not in df:
+                continue
+            o = by_urn.reindex(df[k]).to_numpy()
+            ok = ~np.isnan(o) & (i >= 0)
+            self.links.append((f"table:{name}.{k}", i[ok].astype(np.int64), o[ok].astype(np.int64), {}))
+            self.man.setdefault("ends", {})[f"{name}.{k}"] = {"filled": int(df[k].notna().sum()), "matched": int(ok.sum())}
 
     def _aux(self):
         for kind, d in self.aux.groupby("kind", sort=True):
@@ -396,7 +468,9 @@ class GKG:
         c, b, k = shapely.centroid(g), shapely.bounds(g), shapely.get_type_id(g)
         self.xy[idx] = np.c_[shapely.get_x(c), shapely.get_y(c)]
         w, h = b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]
-        th = np.arctan2(h, w)
+        th, line = np.arctan2(h, w), np.flatnonzero(k == 1)               # a line's own direction; for others the bounding box
+        a, z = shapely.get_point(g[line], 0), shapely.get_point(g[line], -1)
+        th[line] = np.arctan2(shapely.get_y(z) - shapely.get_y(a), shapely.get_x(z) - shapely.get_x(a))
         self.shape[idx] = np.c_[slog(shapely.length(g)) / 8, slog(shapely.area(g)) / 10, np.sin(2 * th), np.cos(2 * th), slog(shapely.get_num_coordinates(g)) / 5,
                                 k == 0, np.isin(k, [1, 5]), np.isin(k, [3, 6])]
 
@@ -416,33 +490,32 @@ class GKG:
                 d = np.isin(t["subj"].to_numpy(), list(drop_signals))
                 ok &= ~d
                 rec["signals_left_out"] = int(d.sum())
-            val = {}
+            val, flag = {}, {}
             for c in cols:
                 act = F.EDGES[c]
                 x = t[c].to_pandas()[ok].reset_index(drop=True)
                 if act == "num" and x.notna().any():
                     v = x.to_numpy(np.float64, na_value=np.nan)
-                    val[c], val[c + "?"] = slog(v), np.isnan(v).astype(np.float32)
+                    val[c], flag[c + "?"] = slog(v), np.isnan(v)
                 elif act in ("cat", "bool") and x.nunique() > 1:
                     for z in sorted(x.dropna().unique()):
-                        val[f"{c}={z}"] = (x == z).to_numpy(np.float32)
-            self._relation(name, s[ok], o[ok], val, rec)
+                        flag[f"{c}={z}"] = (x == z).fillna(False).to_numpy(bool)
+            self._relation(name, s[ok], o[ok], val, flag, rec)
         for name, s, o, val in self.links:
-            v = {}
-            for c, x in val.items():
-                v[c], v[c + "?"] = slog(x), np.isnan(x).astype(np.float32)
-            self._relation(name, s, o, v, {"in_export": len(s)})
+            self._relation(name, s, o, {c: slog(x) for c, x in val.items()}, {c + "?": np.isnan(x) for c, x in val.items()}, {"in_export": len(s)})
 
-    def _relation(self, name, s, o, val, rec):
-        rec["read"], rec["edge_inputs"] = len(s), list(val)
+    def _relation(self, name, s, o, val, flag, rec):
+        """x holds the numbers of each edge, f its yes/no marks (one byte each)."""
+        rec["read"], rec["edge_inputs"] = len(s), [*val, *flag]
         self.man["edges"][name] = rec
         if not len(s):
             return
         x = np.stack(list(val.values()), 1).astype(np.float32) if val else np.zeros((len(s), 0), np.float32)
+        y = np.stack(list(flag.values()), 1).astype(np.uint8) if flag else np.zeros((len(s), 0), np.uint8)
         for way, a, b in (("fwd", s, o), ("rev", o, s)):                 # messages run from a to b
             k = np.argsort(b, kind="stable")
             dst, start = np.unique(b[k], return_index=True)
-            self.rel[f"{name}:{way}"] = {"dst": dst.astype(np.int32), "indptr": np.r_[start, len(b)].astype(np.int64), "src": a[k].astype(np.int32), "x": x[k]}
+            self.rel[f"{name}:{way}"] = {"dst": dst.astype(np.int32), "indptr": np.r_[start, len(b)].astype(np.int64), "src": a[k].astype(np.int32), "x": x[k], "f": y[k]}
 
     def manifest(self):
         m = self.man
@@ -454,6 +527,7 @@ class GKG:
                 if r.get("action") in F.LEFT_OUT:
                     by.setdefault(r["action"], set()).add(f"{r['from']}.{c.split('.')[-1]}")
         m["left_out_by_rule"] = {k: sorted(v) for k, v in sorted(by.items())}
+        m["shape_inputs"] = "G.shape: length, area, direction (sine, cosine), number of points, point, line, area; every type with a geometry"
         m["with_position"] = int(np.isfinite(self.xy[:, 0]).sum())
         return m
 
