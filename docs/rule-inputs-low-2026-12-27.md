@@ -1,50 +1,71 @@
-# Codified Rules and the Inputs Low Holds (December 27, 2026)
+# Codified Rules and the Inputs Low Holds (Revision 2, December 27, 2026)
 
-INTERNAL. Build chat. This note records what the build chat found when it compared the published sources with the Low graph, before writing the rule set. No rule has been written, and no model has run.
+INTERNAL. Build chat. This note records what the build chat found when it compared the published sources with the Low graph, before writing the rule set. No rule has been written, and no model has run. A devil's-advocate agent reviewed revision 1, and revision 2 applies its findings. Decisions R1 to R3 wait on Evangelos.
 
-## Finding 1: Low Holds No Traffic Control
+## 1. Missing Traffic Control in Low
 
-**The gap.** Neither Low nor the Common graph it comes from holds a traffic signal, a stop sign or any control type (status job s620). The full graph takes its signals from the city's inventory. The Common build of December 16 never loaded OpenStreetMap's signals, although OpenStreetMap has them.
+**The gap.** Neither Low nor the Common graph it comes from holds a traffic signal, a stop sign or any control type (status job s620). The full graph takes its signals from the city's inventory. The Common build of December 16 never loaded OpenStreetMap's signals.
 
-**The effect on the rules.** Most published pedestrian rules start with the type of control:
+**The rules that need it.**
 
 | Source | Rule | Control it needs |
 |---|---|---|
-| Highway Safety Manual, section 12.7 (2009 draft of chapter 12) | More pedestrian crashes within 1,000 feet of bus stops (factor 2.78 for one or two stops, 4.15 for three or more), a school (1.35) and alcohol outlets (1.12 for one to eight, 1.56 for nine or more) | Signalized four-leg intersections |
-| Zegeer et al. 2005 | A marked crosswalk alone on a road of four or more lanes without a raised median, at 12,000 or more vehicles a day | No signal or stop sign on the approach |
-| FHWA STEP guide, Table 1 | Countermeasures by lanes, speed and volume | Uncontrolled crossings |
+| Highway Safety Manual, chapter 12 (urban and suburban arterials) | Pedestrian crashes rise with places within 1,000 feet: bus stops (factor 2.78 for one or two, 4.15 for three or more), a school (1.35), alcohol outlets (1.12 for one to eight, 1.56 for nine or more) | Four-leg signalized intersections |
+| Zegeer et al. 2005 | A marked crosswalk alone is not enough on four or more lanes at 12,000 vehicles a day without a raised median, at 15,000 with one, or above 40 mph. The study excludes school crossings. | No signal or stop sign on the approach |
+| FHWA STEP guide, Table 1 | Countermeasures by lanes, speed and volume | No signal or stop sign |
 
-The Highway Safety Manual rules matter most for this design, because they are the published rules that tie *places and transit* to crashes. Without control type they cannot fire on Low, and a rule whose inputs Low lacks must be left out, not approximated (design section 3.2). Experiment E2s, which measures what places add, would then have almost nothing codified to test.
+**Consequences.** The build chat found no codified rule that ties *places* to crashes and can fire on Low as it stands. The codified rules that can fire on Low without signals are these:
+- the Highway Safety Manual's pedestrian and bicycle factors for arterial segments, by speed and road type;
+- the Vehicle Code's speed limits for alleys, residence and business districts, schools and senior centers (inferred values);
+- the Highway Safety Manual's lighting factor, on the 2% of roads with a lighting tag.
 
-**The design's error.** Design section 3.1 marks the rule on unsignalized crossings of four or more lanes as firing on Low. It does not.
+Design section 3.1 marks the rule on unsignalized crossings of four or more lanes as firing on Low. It does not fire there.
 
-**What OpenStreetMap offers.**
-- The survey counted signals in all 46 cities. The 25th-percentile city has 0.30 signal points per road km, the median city 0.48 and San Francisco 1.16.
-- In the extract behind the Common graph, an OpenStreetMap signal or signalized crossing lies within 30 m of 1,197 of the 1,224 core intersections that the city's inventory marks as signalized (status job s621). The same test also marks other nodes nearby (3,203 in all), so a loading rule must assign each signal to one intersection.
+**The place factors in San Francisco.** The build chat counted how many of the 1,224 signalized core intersections fall in each factor level, without reading any outcome (status job s622):
+- 97% have three or more stops within 1,000 feet, so the transit factor is the same almost everywhere and cannot separate intersections.
+- 77% have a school.
+- With bars, wineries and breweries only, 19% have no outlet, 49% have one to eight and 33% have nine or more. Only the alcohol factor varies enough to be useful.
 
-**Decision for Evangelos (R1).** Add OpenStreetMap signals to Low, thinned to the 25th-percentile city like every other attribute. Recommended. A real Low city has this data, so leaving it out makes Low poorer than the city it stands for and overstates the Teacher's gain. It changes an inherited limit of the Common graph, which only he may change. The databases stay untouched; the signals enter the Low draws from the same OpenStreetMap extract.
+**Decision R1.** Load OpenStreetMap signals into Low and thin them to the 25th-percentile city. Recommended, for one reason: a real 25th-percentile city has this data, and leaving it out gives Low less data than the city it stands for. E1 reads the signals too, so the change does not favor the reasoning.
+- *Target.* 0.18 signalized places per road km against San Francisco's 0.73 (job 619, 46 cities). A place is every signal point within 30 m of another, and whole places are removed, never single points.
+- *Limits.* A missing signal on Low is unknown, not absent, so R1 enables only rules that need a signal to be present. Rules for uncontrolled crossings stay off Low.
+- *Crash-warranted signals.* Some signals are installed because of past crashes (MUTCD Warrant 7), and neither source in the graph gives an installation date or reason. If the build chat finds dates in the city's records, it uses them only to mark signals: signals installed from 2024 on leave every run, and signals known to be crash-warranted leave the deciding run (N7). If it finds none, signals stay out of the deciding run for both graphs.
 
-## Finding 2: A Missing Crossing on Low Does Not Mean No Crossing
+## 2. Unmapped Crossings in Low
 
-Low keeps about 30% of San Francisco's mapped crossing lines (1.92 of 6.43 per road km). A rule that fires when a street has *no* marked crossing, such as the school-frontage rule of design section 3.1, would therefore fire on many streets that have one. The build chat will write such rules for the full graph only, and will use on Low only rules that fire on something the map shows. Step 0 will measure the error on the training blocks before the set is frozen.
+Low keeps about 30% of San Francisco's mapped crossing lines (1.92 of 6.43 per road km). A rule that fires when a street has *no* marked crossing, such as the school-frontage rule of design section 3.1, would therefore fire on many streets that have one. The verification chat found the same problem.
 
-## Finding 3: No Target Covers Other Footways
+**Decision R2.** Keep every rule that fires on a missing map feature off Low. Recommended. The approved design marks the school-frontage rule as firing on Low, so this narrows it. Step 0 reports how often such rules would have fired wrongly. The verification chat's alternative is to keep these rules and report them separately; that would let the thinning itself create facts.
 
-The approved targets cover sidewalks and crossings. They do not cover plain footways, paths and steps, or the surface and lighting tags on footpaths, so Low keeps San Francisco's own level of these. The survey did measure walking ways other than sidewalks (crossing lines included): 0.18 km per road km in the 25th-percentile city against 0.49 in San Francisco.
+## 3. Missing Targets for Other Walking Ways
 
-**Decision for Evangelos (R2).** Thin the other walking ways to the survey's 25th percentile as well. Recommended, for the same reason as every other target: they would otherwise carry San Francisco's richer walking map into Low.
+The approved targets cover sidewalks and crossings only. Low therefore keeps San Francisco's own level of plain footways, paths and steps, and of the surface and lighting tags on all walking ways. Job 619 measured them in the 46 cities:
 
-## Finding 4: No Crash Modification Factors in the GKG
+| Measure | Low target (25th percentile) | San Francisco |
+|---|---|---|
+| Other walking ways, km per road km | 0.11 | 0.32 |
+| Walking km with a surface tag | 21% | 66% |
+| Walking km with a lighting tag | 1.5% | 19% |
+
+"Other walking ways" are footways not tagged as sidewalk or crossing, plus paths, pedestrian streets and steps. Cycleways are left out.
+
+**Decision R3.** Thin these three as well. Recommended: without targets, Low keeps two to twelve times the detail of the 25th-percentile city on them.
+
+## 4. Neighborhood Rules
+
+Low holds no neighborhoods, because the city publishes them (verification report, section 1.1). Two rules of design section 3.1 read them. The build chat follows the verification chat's recommendation: an entertainment district becomes a cluster of venues within a fixed distance, which needs no neighborhood, and the rule on the only crossing between two neighborhoods stays off Low. Both rules are expert-defined, so neither enters step 1 until an expert accepts it.
+
+## 5. Missing Crash Modification Factors in the GKG
 
 Neither database holds an instance of uko:CrashModificationFactor (status job s605). The rules must carry their factors, with sources, from the published texts.
 
 ## Sources
 
-- AASHTO, Highway Safety Manual, chapter 12, draft of April 6, 2009 (a copy on the New Hampshire GRANIT server). The build chat still has to check every value against the published 2010 edition.
+- AASHTO, Highway Safety Manual, chapter 12, draft of April 6, 2009 (copy on the New Hampshire GRANIT server). The build chat still has to check every value against the published 2010 edition.
 - Zegeer, C. V., et al. (2005). Safety Effects of Marked versus Unmarked Crosswalks at Uncontrolled Locations. FHWA-HRT-04-100, chapter 4.
 - FHWA (2018). Guide for Improving Pedestrian Safety at Uncontrolled Crossing Locations. FHWA-SA-17-072.
-- California Vehicle Code section 22352.
-- Status jobs s605, s606, s607, s608, s620 and s621; main jobs 617 and 618.
+- California Vehicle Code section 22352. MUTCD (2009), section 4C.
+- Status jobs s605 to s608 and s620 to s622; main jobs 617 to 619.
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*
