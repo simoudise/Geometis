@@ -42,6 +42,14 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 28, 2026, 21:45 UTC (BUILD chat; job 630 done; the Mac mini's shared folder was replaced by an empty one)
+
+- **INCIDENT: ~/Geometis-mini on the Mac mini lost its earlier contents** (jobs, logs, work). The runner created an empty folder of the same name at 13:23:15 Pacific. The Desktop folder of the Mac mini changed four seconds earlier, so the old folder was probably moved there (an inference; jobs may not read the Desktop). No job of this chat moved or deleted it. ~/geometis-data (79 GB) is intact. The Mac mini holds local Time Machine snapshots, among them one of 12:23 Pacific.
+- **Nobody sends jobs until the old folder is back**, because two folders would have to be merged. The status lane is down: its folders are missing, and s699 waits in the new status-inbox.
+- **Job 630 succeeded** (log copied to the cloud workspace): crash marks ~/geometis-data/low/crash-marks-2026-12-28.parquet (a6c96f44b6d5...); loader gkgload.py 6a535115007d...; manifests in work/spectra/r630: full every b66ad4ccd85d..., full deciding e0741a35e5ac..., low1 every 5a9fc04a266a..., low1 deciding 098e05d083f0..., low2 every 9d617eaf713e..., low2 deciding 11c0a9b89100...
+- **Item B3 needs an independent check** of job 630, then it is ready for the verification chat.
+- Job 631 (read only) found the facts above. Main queue: last 631 (next 632).
+
 ## State on December 28, 2026, 21:25 UTC (BUILD chat; job 630 ready, waiting for the Mac mini share)
 
 - **Register v67 and v68.** v67: the nine criteria for research findings, a reported comparison on the units where rules fire, and a one-line record for expert rules. v68: two further exclusions for the deciding run (all 20 mph map tags; four other traces).
