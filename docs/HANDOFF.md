@@ -46,7 +46,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 
 - **Register v70** (branch ontology-audit 15cc21e; project; Drive addition file): on Slow Streets the bicycle and foot designations leave the deciding run and the weight limits stay; walkway nodes left without a way leave.
 - **Item B3:** job 637 applies v70 and the three fixes of job 636 (work/spectra/r637; gkgload.py b51a83c75934; full deciding 84e6ad9adbae, low1 deciding 7938b2ee1f71, low2 deciding 49b9d5e4537b). An independent agent is checking it (status numbers s700 to s719). One trace is open: "walking allowed" on 27% of Slow Streets.
-- **NCHRP Research Report 1064, section 4** holds a published risk method with factors for lanes, speed, grade and crossings (docs/research-rule-findings-2026-12-28.md, section 8). Whether the codified class may take it is a decision for Evangelos; an independent agent reviews the point first.
+- **NCHRP Research Report 1064, section 4** (a published risk method) stays out of the rule set: an independent agent found that it fails criteria 2 and 3 of register v67 (docs/research-rule-findings-2026-12-28.md, section 8). Only a recorded exception by Evangelos would admit it.
 - Main queue: last 637 (next 638). Status lane: s700 to s719 reserved for the check; next s720.
 
 ## State on December 28, 2026, 22:35 UTC (BUILD chat; job 636 done; B3 waits for three decisions)

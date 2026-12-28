@@ -135,23 +135,28 @@ Evangelos supplied the whole report on December 28. Its models use streets and i
 - **Dolatsara 2014**, a Michigan study reproduced in Tables 11 and 12: a bus stop at a signalized intersection goes with 2.56 times the pedestrian crashes (1.10 to 5.94) and 2.47 times the bicycle crashes (1.10 to 5.55). The build chat still has to check whether criterion 1 accepts the study.
 - **Check.** An independent agent recomputed all 34 rows of sections 5 and 7 from page images and found every number right. It corrected parts of the text, and this version holds its corrections. Section 4 is in section 8 below.
 
-## 8. NCHRP Research Report 1064, Section 4: a Published Risk Method (Not Checked Yet)
+## 8. NCHRP Research Report 1064, Section 4: a Published Risk Method (Checked; Stays Out of the Rule Set)
 
-Section 4 adapts the crash model of the International Road Assessment Programme (iRAP) and its United States branch (usRAP) for the next Highway Safety Manual. It multiplies tabulated factors for pedestrian and bicycle crashes on streets and at intersections, city arterials included. Examples for pedestrian crashes:
+Section 4 adapts the crash model of the International Road Assessment Programme (iRAP) and its United States branch (usRAP) for the next Highway Safety Manual. It multiplies tabulated factors for pedestrian and bicycle crashes. Its urban version covers arterials only. An independent agent checked the values against page images and corrected the first draft of this section.
 
-| Search | Factor | Values | Report table |
+| Search | Factor for pedestrian crashes | Values | Report table |
 |---|---|---|---|
-| S1 | Lanes to cross at a midblock location | Two 1.00; three 1.80; four 2.80; five 4.00; six 5.20 | 147 |
-| S9 | Mean traffic speed | 25 mph 0.051; 30 mph 0.105; 35 mph 0.183; 40 mph 0.290 | 130 |
+| S1 | Lanes to cross, midblock and at intersection legs | Two 1.00; three 1.80; four 2.80; five 4.00; six 5.20; seven 6.60; eight 8.00 | 147 |
+| S9 | Mean traffic speed | 20 mph 0.017; 25 mph 0.051; 30 mph 0.105; 35 mph 0.183; 40 mph 0.290 (parts of a formula, not ratios: 30 mph against 25 is 2.06) | 130 |
 | S11 | Grade, crashes along the road | Under 7.5% 1.00; 7.5% to 10% 1.20; 10% and above 1.70 | 141 |
 | S2 | Legs of the intersection | Three 1.10; four 1.20 | 153 |
-| — | Type of crossing at midblock | From 0.40 (grade-separated) to 6.70 (no facility) | 135 |
-| — | Median, sidewalk, street lighting | For example lighting: present 1.00, absent 1.25 | 148, 133, 146 |
+| — | Type of crossing at midblock | From 0.00 (grade-separated, with fencing) to 6.70 (no facility) | 135 |
 
-- **Why it matters.** Its factors for lanes, speed and grade can apply to almost every street. The five codified rules reach 2% to 3% of Low's intersections.
-- **Criterion 2 rejects it as a research finding.** The tables give no interval and no standard error. The authors call some of the values estimates from first principles.
-- **A possible place in the rule set.** It is a published engineering method, like the factors behind RC-01 to RC-03, which carry no interval either. The codified class could take it. That choice belongs to Evangelos, and the build chat has not made it.
-- **Limits.** The method asks for mean speeds, and Low holds speed limits. A missing crossing, sidewalk or lamp on Low is unknown, not absent (register v63). The build chat has not read which facility types each factor allows.
+**Result: rejected under the approved criteria (register v67, D1).** The section is research that its authors propose for the manual, so the nine criteria apply.
+
+- **Criterion 2 fails.** The tables give no interval and no standard error.
+- **Criterion 3 fails in part.** The speed curve comes from Swedish data, and other sources come from Australia and New Zealand.
+- **Nobody tested the method against crashes at single sites.** The authors compared it with existing manual models and scaled it to totals of California state highways. They say that it probably needs more calibration (page 273).
+- **The report's own regressions point the other way on speed** for several road types (page 289).
+- **Single factors mislead.** The method multiplies many factors, and Low lacks several of them: medians, crossing types, parking, lighting, and pedestrian and bicycle flows.
+- **The case for it.** Its factors for lanes and grade would reach many more streets than RC-01 to RC-05. That low reach prompted the idea, and admitting the method now would bypass a criterion approved the same day.
+
+The factors of RC-01 to RC-03 differ, because an adopted manual contains them. If the published second edition of the manual contains the section 4 factors, the question returns to Evangelos. Admitting them earlier would take a recorded exception by him before any training.
 
 ## 9. Work Left Before the End Date
 
