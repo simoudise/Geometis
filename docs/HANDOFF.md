@@ -42,6 +42,15 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 28, 2026, 22:00 UTC (BUILD chat; shared folder restored; loader being checked)
+
+- **The Mac mini's shared folder is restored.** The original stood on the Mac mini's Desktop. Evangelos copied it to ~/Geometis-rescue, and job 634 copied it into ~/Geometis-mini without overwriting: 9,155 of 9,155 files are identical. The folder's access mode is 750 again, as before; the runner had created it open to all users. Both queues work. Two backups stay until he deletes them: the Desktop copy and ~/Geometis-rescue.
+- **~/geometis-data is excluded from Time Machine** (79 GB: Low graphs, frozen exports, stage 0 results). Evangelos has not decided on a backup yet.
+- **Item B3:** job 630 is done; an independent agent is checking it (status numbers s642 to s645, s662 to s665, s667 to s669, s674 to s676).
+- **Ramp baseline** confirmed by an independent recomputation (s699).
+- **Research search:** open until December 30; NCHRP Research Report 1064 and the Austin study are the main sources left.
+- Main queue: last 634 (next 635). Status lane: s600 to s699 used, except s609 and s677 to s679 and what the check leaves free. A new range is needed soon.
+
 ## State on December 28, 2026, 21:45 UTC (BUILD chat; job 630 done; the Mac mini's shared folder was replaced by an empty one)
 
 - **INCIDENT: ~/Geometis-mini on the Mac mini lost its earlier contents** (jobs, logs, work). The runner created an empty folder of the same name at 13:23:15 Pacific. The Desktop folder of the Mac mini changed four seconds earlier, so the old folder was probably moved there (an inference; jobs may not read the Desktop). No job of this chat moved or deleted it. ~/geometis-data (79 GB) is intact. The Mac mini holds local Time Machine snapshots, among them one of 12:23 Pacific.
