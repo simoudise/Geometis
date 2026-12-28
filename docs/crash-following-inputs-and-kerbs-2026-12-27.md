@@ -1,6 +1,6 @@
 # Crash-Following Inputs and the Origin of the Kerb Tags (Draft 2, December 28, 2026)
 
-INTERNAL. Build chat. This note covers tasks 5 and 10 of the build prompt. The counts come from status jobs s680 and s681 and use public data only. No outcome was read. An independent agent checked the exclusions in section 1. Nobody has checked section 2 yet.
+INTERNAL. Build chat. This note covers tasks 5 and 10 of the build prompt. The counts come from status jobs s680 to s693 and use public data only. No outcome was read. An independent agent checked the exclusions in section 1. Nobody has checked section 2 yet.
 
 ## 1. Crash-Following Inputs
 
@@ -8,9 +8,9 @@ N7 (register v61) says the run without crash-following inputs decides. The build
 
 | Input | Date in the graph | Reason in the graph | What the full graph holds |
 |---|---|---|---|
-| Countermeasures | Yes, for the 3,914 kept (seven carry a placeholder date) | No | 3,914 installed before 2024 |
-| Speed limits lowered under AB 43 | Yes, the year of the city's change | No | 82.8 km at 20 mph: 0.3 km dated 2019, 33.2 km dated 2021, 42.0 km dated 2022 and 7.3 km dated 2023 |
-| Quick-build bike lanes | Yes, the install year | No | 5.1 km of streets with a protected lane (class IV) dated 2019 to 2023 |
+| Countermeasures | Yes, for the 3,907 kept; seven more carry a placeholder date and leave | No | 3,907 installed before 2024 |
+| City limits of 20 mph | Yes, the year of the city's change, on all but 1.5 km | No | 84.3 km, of which 82.8 km carry a year: 0.3 km dated 2019, 33.2 km dated 2021, 42.0 km dated 2022 and 7.3 km dated 2023 |
+| Quick-build bike lanes | Yes, the install year | No | 5.1 km of streets with a protected lane (class IV) dated 2019 to 2023, and 0.9 km dated 2026 |
 | Signals warranted by crashes | Yes | No | None can be identified (docs/rule-inputs-low-2026-12-27.md, section 1.1) |
 
 **No source in the graph gives a reason**, so the build chat cannot tell a street that was slowed because of crashes from one that was slowed for another cause. It can only mark candidates by type and date.
@@ -19,21 +19,27 @@ N7 (register v61) says the run without crash-following inputs decides. The build
 
 ### 1.1 What Still Shows
 
-An independent agent compared the two runs (status jobs s684 to s693). The loader removes exactly what version 65 names and nothing else. Some of the removed information can still be read from other inputs, so **item B3 is not ready**. Seven decisions follow. Lengths are for the full graph; Low draw 1 is in parentheses.
+An independent agent compared the two runs (status jobs s684 to s693). The loader removes exactly what version 65 names and nothing else. Some of the removed information can still be read from other inputs, so **item B3 is not ready**. Two decisions follow. Both concern the deciding run only and treat both graphs alike. Lengths are for the full graph, with Low draw 1 in parentheses.
 
-| No. | What still shows | Size | Recommendation |
-|---|---|---|---|
-| L1 | OpenStreetMap's 20 mph tags on other streets | 15.7 km (10.3) | All 20 mph tags leave the deciding run. |
-| L2 | OpenStreetMap tags on streets whose limit the city changed in 2024-2025. The map is newer than the change, so the tag may show the new limit. | 64.0 km changed; 4.5 km (3.0) carry a 20 mph tag | The speed tag leaves every run on all of these streets, in both graphs. The same holds for bike-lane tags where the city's date is 2024-2025. |
-| L3 | Slow Streets. The countermeasure leaves, but 81% of the segments keep a rule that limits access, and 16% keep a 15 mph tag. | 26.7 km | Both leave the deciding run on these streets, in both graphs. |
-| L4 | Protected lanes without a year; protected lanes that only OpenStreetMap shows; separately mapped cycleways beside removed lanes | 3.8 km (0.7); none (2.2); 1.9 km (1.9) | All three leave the deciding run. |
-| L5 | Pedestrian signals that the city lists as pending or future now read as "missing", and nothing else does. | 44 of 1,210 signals | They read as "none", because the signal was not there yet. |
-| L6 | The gaps themselves. A primary street with no posted tag and a class-median speed is a marked street in 27% of cases (13%), against 4% of all segments. | — | Accept it, and state it as a limit. Removing the marks of missing values from every street would cost far more information. |
-| L7 | Values dated 2026 stay under the December 12 time rule (Q5). A 2026 lane or repaving may answer crashes of 2024-2025. | 0.9 km of lanes; 53.7 km of pavement scores | They leave every run. This changes Q5 for these two inputs. |
+**Decision A. Remaining 20 mph tags.** OpenStreetMap shows 20 mph on another 15.7 km (10.3) of streets. The city changed the limit on 4.5 km (3.0) of them in 2024-2025, and the map is newer than those changes. Recommendation: these tags leave the deciding run too. Other speed tags stay, because the map counts as a snapshot (register, Q7). The city changed limits on 64.0 km in 2024-2025, so some of the tags that stay may show a new limit.
 
-### 1.2 Low and the Common Graph
+**Decision B. Other traces of removed inputs.** Recommendation: all four leave the deciding run.
 
-Low also holds links that the Common graph lacks: 3.3% of its links from buildings to transit stops, and 40% of its links from buildings to sidewalks (24,564 of 61,357 in draw 1). A building links to the nearest sidewalk that remains, so thinning changes the link. The build chat recommends keeping them, because a city with fewer mapped sidewalks would hold the same kind of link. **This is decision L8.**
+| Trace | Size |
+|---|---|
+| Slow Streets: the countermeasure leaves, but 81% of the segments keep a rule that limits access, and 16% keep a 15 mph tag | 26.7 km (not counted for Low) |
+| Protected lanes without a year | 3.8 km (0.7) |
+| Protected lanes that only OpenStreetMap shows | affects Low only: 2.2 km in draw 1, 4.7 km in draw 2 |
+| Separately mapped cycleways beside the removed lanes; only the cycleway class is blanked, and paths and walks stay | 1.9 km (1.9) |
+
+**Pedestrian signals.** Version 65 says that "pending" and "future" marks are ignored. The loader turned them into missing values, and no other signal lacks a value, so the gap marks the 44 of 1,210 signals concerned. The build chat will read them as "none", because the city listed them as not installed.
+
+### 1.2 Stated Limits
+
+- **The gaps give part of the removal away.** Among streets without a posted tag and with a class-median speed, 27% of primary and 31% of secondary segments are marked streets in the full graph (13% and 21% in Low), against 4% of all segments. In one narrower pattern the share of primary streets reaches 61%. The leak helps the full graph more than Low. Removing the marks of missing values from every street would cost more information than it protects.
+- **Values dated 2026 stay (Q5).** The other run therefore holds 0.9 km of protected lanes from 2026, and both runs hold pavement scores from 2026 on 53.7 km.
+- **Cycleways beside lanes that the city dates 2024-2025** stay in every graph (4.5 km).
+- **Low holds links that the Common graph lacks**: 3.3% of its links from buildings to transit stops and 40% of its links from buildings to sidewalks in draw 1. A building links to the nearest sidewalk that remains. This follows from the December 26 ruling to recompute on the thinned map.
 
 **Still to confirm from a primary source:** the date from which AB 43 let cities lower limits, and the list of the city's quick-build projects.
 
@@ -49,7 +55,7 @@ Low also holds links that the Common graph lacks: 3.3% of its links from buildin
 - The record shows only the last edit of each point, not who first drew it.
 - Several edits list a loaded data file beside the images. The build chat does not know what was in those files, and city data is possible.
 
-**Consequence for A1.** The kerb tags are mostly independent of the city's curb-ramp inventory, as far as this check can show. The "a crossing implies a ramp" baseline is not scored yet. A1 itself stays deferred (N4).
+**Consequence for A1.** The check found no bulk import, but it cannot rule out city data: at least 53 of the 400 points come from edits that list a data file, and the first edit is known for only 141 points. The "a crossing implies a ramp" baseline is not scored yet. A1 itself stays deferred (N4).
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*

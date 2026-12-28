@@ -6,7 +6,7 @@ INTERNAL. Build chat. No model has trained, and no rule has been compared with a
 
 **First finding: these rules add published weights, not new data.** The network without reasoning (E1) already reads the signals, stops, schools and places that the rules use. E2 must beat E1 by about 1,900 to 2,100 points of deviance. On December 25 the full attribute table gained only 1,432 over the common table. A larger rule set does not remove this difficulty by itself.
 
-**Second finding: the rules reach little of Low.** Job 629 ran the queries on draw 1 of the Low graph (r4). Separate pandas code returned the same facts for every rule.
+**Second finding: the rules reach little of Low.** Job 629 ran the queries on both draws of the Low graph (r4). Separate pandas code returned the same facts for every rule. The table gives draw 1; draw 2 has 230, 189, 194 and 3,304 facts.
 
 | Rule | Facts in draw 1 | Share |
 |---|---|---|
@@ -20,7 +20,7 @@ INTERNAL. Build chat. No model has trained, and no rule has been compared with a
 - **RC-04 and RC-05 are not risk conditions.** They give the ratio of pedestrian or bicycle crashes to other crashes, so they cannot enter E2 as facts about risk. They also fire on missing data: 120 of the 135 km carry no one-way tag, and the rules read such a street as two-way.
 - **The build chat tested two sources, not every codified standard.** It has not searched FHWA's Crash Modification Factors Clearinghouse, the MUTCD or NACTO's guides.
 
-**What follows.** These five rules alone cannot give the reasoning a fair test. It does not follow that more rules will. Claim C5 (does the prediction move in the rule's direction?) does not depend on a wide reach.
+**What follows.** These five rules alone cannot give the reasoning a fair test. It does not follow that more rules will. **Claim C5 cannot pass with these rules alone.** C5 needs three rules with at least 100 intersections where each could newly fire. Draw 1 has 258 four-leg marked intersections, which leaves at most 16, 72 and 49. C5 would then be descriptive only.
 
 ## 2. Decisions for Evangelos
 
@@ -29,14 +29,15 @@ INTERNAL. Build chat. No model has trained, and no rule has been compared with a
 2. The study states a numeric effect with an interval or a standard error.
 3. The effect concerns pedestrian, bicycle or all injury crashes on urban streets or intersections in the United States or Canada.
 4. The study does not use San Francisco crashes from 2024 or 2025. Studies that use earlier San Francisco crashes are marked.
-5. Low holds every input the rule needs.
+5. Low, or HPMS traffic volume under N10, holds every input the rule needs.
 6. The build chat lists every finding it considers, including those it rejects, those with no effect and those with the opposite sign.
-7. No rule is added or dropped after any held-out result.
-8. The report shows the codified rules, the research rules and the expert rules separately.
+7. No rule is added or dropped after any held-out result of experiments E1 to E9. The team already knows the December 25 results, and the report says so.
+8. The report separates four groups: standards, published research, expert-defined rules and system-generated rules.
+9. The list of searches and their end date are fixed first. Where studies conflict, the report shows all of them, and the rule for choosing among them is written in advance.
 
 Recommendation: approve. The search starts with the Clearinghouse, because it rates the quality of each study.
 
-**D2. A comparison on the streets the rules reach.** The report would also give E2's gain over E1 on only the units where a rule fires. It decides no claim. It shows whether reasoning helped where it could. The frozen supplement does not contain it, so it needs approval before any run. Recommendation: yes.
+**D2. A comparison on the streets the rules reach.** The report would also give E2's gain over E1 on only the units where a rule fires. The same units also compare E2 with E4 and E5, so that the comparison does not favor E2. It decides no claim. It shows whether reasoning helped where it could. The frozen supplement does not contain it, so it needs approval before any run. Recommendation: yes.
 
 **D3. A record for the expert's rules.** Evangelos is the first named expert, and he already knows earlier results. Before he accepts a rule, he would write one line on what he had seen. Recommendation: yes.
 
@@ -74,7 +75,7 @@ Recommendation: approve. The search starts with the Clearinghouse, because it ra
 
 | Rule | Reason |
 |---|---|
-| Marked crosswalks on multilane roads (Zegeer et al. 2005) and the FHWA STEP guide | Both need proof that no signal or stop sign controls the crossing, and traffic volume. Low has neither. |
+| Marked crosswalks on multilane roads (Zegeer et al. 2005) and the FHWA STEP guide | Both need proof that no signal or stop sign controls the crossing, and traffic volume. Low does not show the control; HPMS could supply the volume. |
 | Speed limit in a residence district (Vehicle Code 22352(b)(1), 515) | See section 4. |
 | School and senior-center speed limits (22352(b)(2) and (3)) | Both need a posted sign. |
 | Lighting factor (HSM chapter 12) | 2% of Low's roads carry a lighting tag, and a missing tag says nothing. |
