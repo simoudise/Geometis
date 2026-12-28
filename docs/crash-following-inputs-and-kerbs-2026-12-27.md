@@ -19,11 +19,11 @@ N7 (register v61) says the run without crash-following inputs decides. The build
 
 ### 1.1 What Still Shows
 
-An independent agent compared the two runs (status jobs s684 to s693). The loader removes exactly what version 65 names and nothing else. Some of the removed information can still be read from other inputs, so **item B3 is not ready**. Two decisions follow. Both concern the deciding run only and treat both graphs alike. Lengths are for the full graph, with Low draw 1 in parentheses.
+An independent agent compared the two runs (status jobs s684 to s693). The loader removes exactly what version 65 names and nothing else. Some of the removed information can still be read from other inputs, so **item B3 is not ready** until the loader changes and an agent checks it again. Evangelos approved both decisions below on December 28 (register v68). Both concern the deciding run only and treat both graphs alike. Lengths are for the full graph, with Low draw 1 in parentheses.
 
-**Decision A. Remaining 20 mph tags.** OpenStreetMap shows 20 mph on another 15.7 km (10.3) of streets. The city changed the limit on 4.5 km (3.0) of them in 2024-2025, and the map is newer than those changes. Recommendation: these tags leave the deciding run too. Other speed tags stay, because the map counts as a snapshot (register, Q7). The city changed limits on 64.0 km in 2024-2025, so some of the tags that stay may show a new limit.
+**Decision A. Remaining 20 mph tags.** OpenStreetMap shows 20 mph on another 15.7 km (10.3) of streets. The city changed the limit on 4.5 km (3.0) of them in 2024-2025, and the map is newer than those changes. Approved: these tags leave the deciding run too. Other speed tags stay, because the map counts as a snapshot (register, Q7). The city changed limits on 64.0 km in 2024-2025, so some of the tags that stay may show a new limit.
 
-**Decision B. Other traces of removed inputs.** Recommendation: all four leave the deciding run.
+**Decision B. Other traces of removed inputs.** Approved: all four leave the deciding run. The loader removes a cycleway when at least 80% of its length lies within 15 m of a removed lane, and it removes only access rules that limit use or bar travel in both directions, so one-way rules stay.
 
 | Trace | Size |
 |---|---|
@@ -32,7 +32,7 @@ An independent agent compared the two runs (status jobs s684 to s693). The loade
 | Protected lanes that only OpenStreetMap shows | affects Low only: 2.2 km in draw 1, 4.7 km in draw 2 |
 | Separately mapped cycleways beside the removed lanes; only the cycleway class is blanked, and paths and walks stay | 1.9 km (1.9) |
 
-**Pedestrian signals.** Version 65 says that "pending" and "future" marks are ignored. The loader turned them into missing values, and no other signal lacks a value, so the gap marks the 44 of 1,210 signals concerned. The build chat will read them as "none", because the city listed them as not installed.
+**Pedestrian signals.** Version 65 says that "pending" and "future" marks are ignored. The loader turned them into missing values, and no other signal lacks a value, so the gap marks the 44 of 1,210 signals concerned. The loader now reads them as "none", because the city listed them as not installed.
 
 ### 1.2 Stated Limits
 

@@ -42,6 +42,16 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 28, 2026, 21:25 UTC (BUILD chat; job 630 ready, waiting for the Mac mini share)
+
+- **Register v67 and v68.** v67: the nine criteria for research findings, a reported comparison on the units where rules fire, and a one-line record for expert rules. v68: two further exclusions for the deciding run (all 20 mph map tags; four other traces).
+- **The Mac mini share is not mounted on the MacBook** (since about 21:15 UTC), so no job can be sent. Job 630 is written and tested but not sent: outputs folder r630, md5 checked inside the script. It builds ~/geometis-data/low/crash-marks-2026-12-28.parquet and six loader manifests. Nothing else changed on the Mac mini. The Low draws r4 stay as they are.
+- **Loader for v68:** commit 6bfc908, 19 unit tests pass. It also fixes a latent fault: a rail segment that leaves could have kept its links.
+- **Research search:** protocol frozen before the search (docs/research-rule-search-2026-12-28.md, ends December 30); interim findings, not checked yet, in docs/research-rule-findings-2026-12-28.md. An independent agent is checking them.
+- **A1 baseline scored** (s698; docs/crash-following-inputs-and-kerbs-2026-12-27.md, section 2.1): weak. The same agent is checking it.
+- **Next:** send job 630; an independent check of B3; the rest of the search; the reach of each usable finding on Low.
+- Main queue: last 629 (630 is reserved). Status lane: last s698; s609, s642 to s645, s662 to s665, s667 to s669 and s674 to s679 are free.
+
 ## State on December 28, 2026, 21:00 UTC (BUILD chat; pass-rule supplement frozen; B2 ready; B3 waits for two decisions)
 
 - **Register v65 and v66** (branch ontology-audit, commit 5ed693d; project; two Drive addition files). v65: eight rulings on Low walks, signals without a year, pending marks, cameras, crash-following inputs, the T1 margin and the first rule expert. v66: Evangelos approved the pass-rule supplement. It is frozen (SHA-256 d1961ab20779...) in the test plan's change log.
