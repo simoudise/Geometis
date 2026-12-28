@@ -59,9 +59,19 @@ The every-run manifests did not change, and no agent has checked job 636 yet. **
 | D | The loader also removes 3-ton weight limits on Slow Streets (48 segments for all vehicles, 8 for trucks). They probably have nothing to do with the program. Remove or keep? | Keep them in the graph |
 | E | After the cycleways leave, 32 walkway nodes in the full graph (50 and 49 in Low) connect to no walkway. Each marks where a cycleway was. Should they leave too? | Yes |
 
-Job 637 applies them (gkgload.py b51a83c75934; manifests in work/spectra/r637). Of the walkway nodes, 32, 50 and 49 left. An independent check is running.
+Job 637 applies them (gkgload.py b51a83c75934; manifests in work/spectra/r637). Of the walkway nodes, 32, 50 and 49 left. An independent agent loaded all three graphs again. It confirmed that version 70 is applied and that the three faults are gone. **Item B3 is still not ready**, because decision E leaves a new trace.
 
-**One trace that stays.** The rule "walking allowed" is on 156 of 578 Slow Street segments (27%) and on 958 of 60,597 others (1.6%). It is not a designation, so version 70 does not remove it. Evangelos decides after the check.
+| No. | Open question (December 28) | Recommendation |
+|---|---|---|
+| F | An access point links one intersection to one walkway node. In each graph, 30 access points lost their walkway node, and no other access point lacks one, so they mark where the cycleways were. Should they leave the deciding run? | Yes; it completes decision E |
+| G | The rule "walking allowed" is on 156 of 578 Slow Street segments. Where it is the only access rule, 150 of 457 segments (33%) are Slow Streets, against 0.9% of all segments. Should it leave Slow Streets? | Yes |
+
+Two traces stay unless Evangelos rules otherwise:
+
+- **The 3-ton limits (decision D).** Where the limit for all vehicles is the only access rule, 48 of 200 segments (24%) are Slow Streets.
+- **City 20 mph streets.** "Buses allowed" is on 167 segments, and 120 of them are 20 mph streets. A 5.5-ton limit is on 153, and 79 of them are 20 mph streets.
+
+Version 70 weakened the main leak. The groups of access rules that hold a quarter of the Slow Streets were 98% Slow Streets before and are 33% now. Two unused paths in the loader could have misread an entity that left; both are now closed, and the next rebuild includes them.
 
 ## 2. The Origin of the Kerb Tags (A1)
 

@@ -455,7 +455,8 @@ class GKG:
             elif name == "signal_place":
                 d = df[df.node_eid.notna()]
                 g = d.groupby(d.node_eid.astype("int64")).agg(points=("points", "sum"), node_m=("node_m", "min"))
-                self._fill(name, self.at(g.index.to_numpy()), g.reset_index(drop=True), {"points": "num", "node_m": "num"})
+                i = self.at(g.index.to_numpy())
+                self._fill(name, i[i >= 0], g.reset_index(drop=True)[i >= 0], {"points": "num", "node_m": "num"})
                 self.man["fields"]["(link) signal_place"] = note
 
     def _ways_lost(self, ways):
@@ -487,7 +488,10 @@ class GKG:
 
     def _marks(self, eid):
         """Marks of crash_marks.py for each segment."""
-        m = self.marked.reindex(self.urn.to_numpy(object)[self.at(eid)])
+        i = self.at(eid)
+        if (i < 0).any():
+            raise ValueError(f"{int((i < 0).sum())} segments have left the graph; their marks cannot be read")
+        m = self.marked.reindex(self.urn.to_numpy(object)[i])
         if m.speed20.isna().any():
             raise ValueError(f"{int(m.speed20.isna().sum())} segments are not in the crash-following marks")
         return {k: m[k].to_numpy(bool) for k in ("speed20", "lane_out", "iv_out", "slow")}

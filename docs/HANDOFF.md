@@ -45,9 +45,9 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 ## State on December 28, 2026, 23:25 UTC (BUILD chat; register v70; job 637 done; B3 being checked)
 
 - **Register v70** (branch ontology-audit 15cc21e; project; Drive addition file): on Slow Streets the bicycle and foot designations leave the deciding run and the weight limits stay; walkway nodes left without a way leave.
-- **Item B3:** job 637 applies v70 and the three fixes of job 636 (work/spectra/r637; gkgload.py b51a83c75934; full deciding 84e6ad9adbae, low1 deciding 7938b2ee1f71, low2 deciding 49b9d5e4537b). An independent agent is checking it (status numbers s700 to s719). One trace is open: "walking allowed" on 27% of Slow Streets.
+- **Item B3 is NOT READY.** Job 637 applies v70 and the three fixes of job 636 (work/spectra/r637; gkgload.py b51a83c75934). An independent agent confirmed both (s700 to s715). Removing the stranded walkway nodes left 30 access points that stand out. Decisions F and G wait for Evangelos (crash-following note, section 1.3). Then: register v71, loader, main job 638, a short recheck. The repository's gkgload.py already closes two dormant index faults and has not run on the Mac mini.
 - **NCHRP Research Report 1064, section 4** (a published risk method) stays out of the rule set: an independent agent found that it fails criteria 2 and 3 of register v67 (docs/research-rule-findings-2026-12-28.md, section 8). Only a recorded exception by Evangelos would admit it.
-- Main queue: last 637 (next 638). Status lane: s700 to s719 reserved for the check; next s720.
+- Main queue: last 637 (next 638). Status lane: last s720; next s721.
 
 ## State on December 28, 2026, 22:35 UTC (BUILD chat; job 636 done; B3 waits for three decisions)
 
