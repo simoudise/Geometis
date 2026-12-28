@@ -42,12 +42,13 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 28, 2026, 23:25 UTC (BUILD chat; register v70; job 637 done; B3 being checked)
+## State on December 29, 2026, 00:00 UTC (BUILD chat; register v71; job 638 done; B3 being rechecked)
 
 - **Register v70** (branch ontology-audit 15cc21e; project; Drive addition file): on Slow Streets the bicycle and foot designations leave the deciding run and the weight limits stay; walkway nodes left without a way leave.
-- **Item B3 is NOT READY.** Job 637 applies v70 and the three fixes of job 636 (work/spectra/r637; gkgload.py b51a83c75934). An independent agent confirmed both (s700 to s715). Removing the stranded walkway nodes left 30 access points that stand out. Decisions F and G wait for Evangelos (crash-following note, section 1.3). Then: register v71, loader, main job 638, a short recheck. The repository's gkgload.py already closes two dormant index faults and has not run on the Mac mini.
+- **Item B3 waits for a short recheck.** Register v71 (branch ontology-audit cf28c8a; project; Drive addition file): the access points of the stranded walkway nodes and the "walking allowed" rule on Slow Streets leave the deciding run; the 3-ton, 5.5-ton and bus traces are accepted limits. Job 638 applies v71 (work/spectra/r638; gkgload.py 66470871643c; full deciding 9791d4b61ece, full every 67967175d655, low1 deciding 7a78645b48a9, low1 every f372d5549c54, low2 deciding 330b5c91191a, low2 every b8d025340444). An independent agent rechecks it (s721 to s739).
+- **Research findings** checked and corrected; section 10 lists the rules they would give and eight open protocol points for Evangelos, to go to him when the search ends on December 30.
 - **NCHRP Research Report 1064, section 4** (a published risk method) stays out of the rule set: an independent agent found that it fails criteria 2 and 3 of register v67 (docs/research-rule-findings-2026-12-28.md, section 8). Only a recorded exception by Evangelos would admit it.
-- Main queue: last 637 (next 638). Status lane: last s720; next s721.
+- Main queue: last 638 (next 639). Status lane: s721 to s739 reserved for the recheck; next s740.
 
 ## State on December 28, 2026, 22:35 UTC (BUILD chat; job 636 done; B3 waits for three decisions)
 
