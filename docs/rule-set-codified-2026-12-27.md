@@ -51,10 +51,21 @@ Approved. The search starts with the Clearinghouse, because it rates the quality
 | RC-04 | Pedestrian share on a two-way arterial, by lanes and by speed (30 mph or less; above 30) | 0.022 to 0.041; 0.005 to 0.023 | R5 input |
 | RC-05 | Bicycle share, same conditions | 0.011 to 0.050; 0.002 to 0.012 | R5 input |
 
-**Sources.** The checking agent confirmed every value in the April 2009 text of the Highway Safety Manual (HSM), chapter 12, through a tool that summarizes pages. Nobody has read the 2010 edition, so its table numbers (12-8, 12-9, 12-28 to 12-30) and values are not confirmed. The rules need that check before the freeze.
+**Sources.** The checking agent confirmed every value in the April 2009 text of the Highway Safety Manual (HSM), chapter 12. On December 28 the build chat looked for the 2010 edition's values in state reports that reproduce them. It read those reports through a tool that summarizes pages, and no second reader has checked them yet.
+
+| Rule | 2010 edition | Where |
+|---|---|---|
+| RC-01, RC-02, RC-03 | Every value agrees | Kansas DOT calibration report (rosap 57024), Tables 3.2 to 3.4. The Illinois DOT user guide cites HSM pages 12-46 and 12-47 for 4.15 and 1.12, and New Jersey's manual uses 2.78 and 1.35 from Tables 12-28 and 12-29. |
+| RC-04, three lanes | 0.041 and 0.013 agree | Illinois DOT user guide, note citing HSM page 12-27 |
+| RC-05, three lanes; four lanes undivided | 0.027 and 0.007; 0.011 and 0.002 agree | Illinois DOT user guide, note citing HSM page 12-28 |
+| RC-04, two, four and five lanes; RC-05, two and five lanes | Not confirmed | — |
+
+The rows not confirmed belong to RC-04 and RC-05, which cannot enter E2 as facts about risk. **The missing book no longer blocks RC-01 to RC-03.**
+
+**The second edition.** FHWA expected the second edition of the manual in 2026. Its chapter on urban arterials takes a new method for pedestrian and bicycle crashes from NCHRP Project 17-84 (Research Report 1064). The build chat has not found the published edition. If it is out, the 2010 factors may be out of date, so Report 1064 comes first in the research search.
 
 **Limits of single rules**
-- **Four legs.** The 2009 text limits the place factors to four-leg signalized intersections. A summary of the same text also mentions three legs, so only the 2010 edition can settle it.
+- **Four legs.** The 2009 text limits the place factors to four-leg signalized intersections. The Kansas report and the Illinois example also use them for four legs. No source read states that they apply to three legs, so the rules keep four.
 - **RC-02** measures to a point, not to the edge of the school grounds, and can miss a school.
 - **RC-03** counts bars, pubs, lounges, breweries, wineries, beer gardens and liquor stores. The manual also counts restaurants and groceries that sell alcohol, and the graph does not say which do. The rule leaves out dance clubs and distilleries.
 - **RC-04 and RC-05** read every four-lane street as undivided. The manual gives other values for divided streets.
