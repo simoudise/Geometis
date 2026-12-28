@@ -45,11 +45,11 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 ## State on December 28, 2026, 22:00 UTC (BUILD chat; shared folder restored; loader being checked)
 
 - **The Mac mini's shared folder is restored.** The original stood on the Mac mini's Desktop. Evangelos copied it to ~/Geometis-rescue, and job 634 copied it into ~/Geometis-mini without overwriting: 9,155 of 9,155 files are identical. The folder's access mode is 750 again, as before; the runner had created it open to all users. Both queues work. Two backups stay until he deletes them: the Desktop copy and ~/Geometis-rescue.
-- **~/geometis-data is excluded from Time Machine** (79 GB: Low graphs, frozen exports, stage 0 results). Evangelos has not decided on a backup yet.
+- **~/geometis-data is excluded from Time Machine.** At Evangelos's request (register v69) job 635 copied low, spectra-export and stage0 to ~/geometis-data-backup, compared by hash. The copy is a snapshot of December 28: copy new frozen files there too.
 - **Item B3:** job 630 is done; an independent agent is checking it (status numbers s642 to s645, s662 to s665, s667 to s669, s674 to s676).
 - **Ramp baseline** confirmed by an independent recomputation (s699).
 - **Research search:** open until December 30; NCHRP Research Report 1064 and the Austin study are the main sources left.
-- Main queue: last 634 (next 635). Status lane: s600 to s699 used, except s609 and s677 to s679 and what the check leaves free. A new range is needed soon.
+- Main queue: last 635 (next 636). Status lane: s700 to s799 from now on (register v69; no earlier use found); next s700.
 
 ## State on December 28, 2026, 21:45 UTC (BUILD chat; job 630 done; the Mac mini's shared folder was replaced by an empty one)
 
