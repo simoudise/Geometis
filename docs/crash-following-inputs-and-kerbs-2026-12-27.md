@@ -57,7 +57,7 @@ An independent agent compared the two runs (status jobs s684 to s693). The loade
 
 ### 2.1 The "a Crossing Implies a Ramp" Baseline
 
-The build chat scored the baseline against the city's curb-ramp inventory (DataSF ch9w-7kih, updated April 3, 2026; status job s698). The inventory lists 50,094 places with a position, and 71% of them have a ramp. The baseline predicts a ramp where a mapped crossing ends within 15 m. An agent matched the table with the log, and an independent recomputation (s699) waits for the Mac mini.
+The build chat scored the baseline against the city's curb-ramp inventory (DataSF ch9w-7kih, updated April 3, 2026; status job s698). The inventory lists 50,094 places with a position, and 71% of them have a ramp. The baseline predicts a ramp where a mapped crossing ends within 15 m. An independent recomputation (s699) gives the same figures in every row.
 
 | Prediction | Right when it predicts a ramp | Ramps found | Places without a ramp found | Overall accuracy |
 |---|---|---|---|---|
@@ -66,7 +66,7 @@ The build chat scored the baseline against the city's curb-ramp inventory (DataS
 | A lowered or flush kerb tag within 15 m | 84% | 38% | 82% | 50% |
 
 - **The baseline is weak.** A mapped crossing says little about a ramp: 45% of the places without a ramp also have one within 15 m.
-- **The distance matters.** The city's points lie about 12 m from the nearest crossing end (median, places with a ramp), so crossings find 1% of the ramps at 5 m, 27% at 10 m and 61% at 15 m. The build chat tested no larger distance, so 15 m may not be the best one.
+- **The distance matters.** The city's points lie about 12 m from the nearest crossing end (median, places with a ramp), so crossings find 1% of the ramps at 5 m, 27% at 10 m and 61% at 15 m. At 20 m the gain is small: 66%, with an overall accuracy of 62%.
 - **Any A1 model must beat this table on balanced accuracy** (the mean of the two middle shares): 0.50 for always a ramp, 0.58 for crossings and 0.60 for kerb tags.
 
 **Consequence for A1.** The check found no bulk import, but it cannot rule out city data: at least 53 of the 400 points come from edits that list a data file, and the first edit is known for only 141 points. A1 itself stays deferred (N4).
