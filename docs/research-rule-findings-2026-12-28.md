@@ -158,12 +158,59 @@ Section 4 adapts the crash model of the International Road Assessment Programme 
 
 The factors of RC-01 to RC-03 differ, because an adopted manual contains them. If the published second edition of the manual contains the section 4 factors, the question returns to Evangelos. Admitting them earlier would take a recorded exception by him before any training.
 
-## 9. Work Left Before the End Date
+## 9. Studies Added at 23:40 UTC on December 28 (Not Checked Yet)
 
-- The Clearinghouse returned nothing usable in the first search. The build chat still has to search it condition by condition.
-- Sources for S5, S9, S11 and S12, and any study of bicycle crashes or of all injury crashes.
-- The text of Kumfer et al. 2019, which sits behind a paywall.
-- An independent check of every value added later.
+**Morency et al. 2012**, American Journal of Public Health (PMC3483951). Montreal Island, 1999 to 2003; 17,498 intersections; 19,568 injured people. The model controls for traffic volume, population density and commuting shares, so it ranks third. The table gives event rate ratios: model 4, the last, for pedestrians and cyclists, and model 3, the last reported, for vehicle occupants.
+
+| Search | Condition | Pedestrians | Cyclists | Vehicle occupants |
+|---|---|---|---|---|
+| S2 | Four legs against three | 3.44 (3.10 to 3.82) | 2.41 (2.18 to 2.66) | 4.72 (4.35 to 5.12) |
+| S3 | At least one major road, against minor roads only | 2.39 (2.15 to 2.67) | 1.32 (1.17 to 1.50) | 3.52 (3.24 to 3.83) |
+
+This is the first source for all three groups of road users. Whether its intersections with five or more legs are left out is not clear.
+
+**Austin, Sustainability 14(12), 7164** (Tables 4 and 5). Negative binomial models of pedestrian crashes for Austin (19,194 intersections; 41,107 midblock segments) and for Texas (699,954 and 574,910). They control for vehicle miles and for modeled walking, so the study ranks second. IRR, exponent of the coefficient:
+
+| Search | Condition | Austin intersections | Austin midblock | Texas intersections | Texas midblock |
+|---|---|---|---|---|---|
+| S1 | Each lane of the major street | 1.46 (1.33 to 1.59) | 1.51 (1.41 to 1.61) | 1.14 (1.12 to 1.17) | 1.24 (1.22 to 1.27) |
+| S2 | Each approach | Not in the model | — | 1.49 (1.43 to 1.55) | — |
+| S3 | Arterial | 1.26 (0.95 to 1.66), no effect shown | 0.85 (0.72 to 1.00) | 1.56 (1.45 to 1.68) | 1.22 (1.15 to 1.29) |
+| S4 | A transit stop, any | 1.46 (1.16 to 1.83) | 1.91 (1.60 to 2.28) | 1.69 (1.54 to 1.85) | 1.69 (1.59 to 1.81) |
+| S8 | Residents, per 10,000 per square mile | 1.23 (1.07 to 1.43) | 1.70 (1.50 to 1.92) | — | — |
+| S9 | Speed limit, per 5 mph | No effect shown | 0.84 (0.80 to 0.87) | 0.90 (0.89 to 0.92) | 0.94 (0.93 to 0.95) |
+| S10 | One-way major street | 1.17 (0.83 to 1.65), no effect shown | 0.24 (0.17 to 0.33) | 1.10 (0.99 to 1.22), no effect shown | 0.40 (0.37 to 0.44) |
+
+The Texas samples hold rural roads too, so criterion 3 fits only the Austin models. The Austin models use one crash data set with some odd values (a printed p of 0.735 for a coefficient of 0.159 with standard error 0.175).
+
+**Speed limits disagree.** NCHRP 893 reports more crashes in the dark at 30 and 35 mph. Austin's midblock model reports fewer crashes at higher limits, and both intervals exclude no effect. The two effects concern different crash types (crashes in the dark, all pedestrian crashes), so protocol section 3, point 5, does not settle the case by itself. The build chat will put it to Evangelos with the other open protocol point.
+
+**Mooney et al. 2016** (PMC4880219), 532 intersections in New York City, 2007 to 2011: a bus stop goes with 2.20 times the pedestrian injuries (1.51 to 3.20). The model controls for estimated pedestrians, not for vehicles, so it ranks third.
+
+**Not usable or not read.** FHWA-HRT-21-106 (corner radius; the brief gives no intervals for lanes or legs). Clearinghouse entry 3088 (Ukkusuri et al. 2011, New York; an equation, not read). A Los Angeles study of parks (PMC5512561) compares areas near and far from parks; the fetch service's limit kept the build chat from reading it.
+
+### 9.1 Reach on Low (Status Job s720; No Outcome Read; Not Checked Yet)
+
+The core area of each Low draw holds 9,182 nodes where three or more streets meet, service roads left out. The other 31,040 nodes join two pieces of street or end one. The core holds 36,539 street segments (1,920.5 km).
+
+| Condition | Draw 1 | Draw 2 | Share of the 9,182 intersections or 36,539 segments |
+|---|---|---|---|
+| Four legs | 4,312 | 4,312 | 47% |
+| Five or more legs | 226 | 226 | 2.5% |
+| Largest leg with five or more tagged lanes, all nodes | 344 | 367 | — |
+| One-way segments | 7,962 | 7,856 | 22% |
+| Segments with four or more tagged lanes | 1,440 | 1,500 | 4% |
+| Two-lane segments with a stop within 1,000 feet | 5,948 | 5,869 | 16% |
+| Four-lane segments with a school within 1,000 feet | 797 | 835 | 2% |
+
+The road-class counts and the stops near intersections in the log cover all 40,222 nodes, so they are not in the table. **Legs and one-way streets alone reach far more places than RC-01 to RC-05**, but the network already reads both.
+
+## 10. Work Left Before the End Date
+
+- An independent check of section 9.
+- Parks (S12): the Los Angeles study. Schools (S5): only Report 1064 gives a usable effect so far.
+- The Clearinghouse, searched three times, holds countermeasures and few conditions of the kind the protocol asks for. Entry 3088 remains to be read.
+- Kumfer et al. 2019 sits behind a paywall.
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*
