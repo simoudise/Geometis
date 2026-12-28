@@ -1,6 +1,6 @@
 # Codified Rule Set for Step 1 (Draft 2, December 28, 2026)
 
-INTERNAL. Build chat. No model has trained, and no rule has been compared with a crash. The rules are in 07-gkg-builder/spectra/nesy/rules (one SPARQL CONSTRUCT query per rule, with rules.json), branch gkg-full. An independent agent checked draft 1 and advised against freezing it. This draft applies its corrections. Section 2 needs Evangelos.
+INTERNAL. Build chat. No model has trained, and no rule has been compared with a crash. The rules are in 07-gkg-builder/spectra/nesy/rules (one SPARQL CONSTRUCT query per rule, with rules.json), branch gkg-full. An independent agent checked draft 1 and advised against freezing it. This draft applies its corrections.
 
 ## 1. Main Findings
 
@@ -22,9 +22,9 @@ INTERNAL. Build chat. No model has trained, and no rule has been compared with a
 
 **What follows.** These five rules alone cannot give the reasoning a fair test. It does not follow that more rules will. **Claim C5 cannot pass with these rules alone.** C5 needs three rules with at least 100 intersections where each could newly fire. Draw 1 has 258 four-leg marked intersections, which leaves at most 16, 72 and 49. C5 would then be descriptive only.
 
-## 2. Decisions for Evangelos
+## 2. Decisions, Approved December 28 (Register v67)
 
-**D1. Criteria for choosing research findings.** The build chat has much freedom in this choice, so the criteria should be fixed before the search continues. Four leads were found on December 27, and none has been read in full. Proposed criteria:
+**D1. Criteria for choosing research findings.** The build chat has much freedom in this choice, so the criteria should be fixed before the search continues. Four leads were found on December 27, and none has been read in full. Criteria:
 1. The study is peer reviewed, or a report of NCHRP or FHWA, and the build chat reads the primary source.
 2. The study states a numeric effect with an interval or a standard error.
 3. The effect concerns pedestrian, bicycle or all injury crashes on urban streets or intersections in the United States or Canada.
@@ -35,11 +35,11 @@ INTERNAL. Build chat. No model has trained, and no rule has been compared with a
 8. The report separates four groups: standards, published research, expert-defined rules and system-generated rules.
 9. The list of searches and their end date are fixed first. Where studies conflict, the report shows all of them, and the rule for choosing among them is written in advance.
 
-Recommendation: approve. The search starts with the Clearinghouse, because it rates the quality of each study.
+Approved. The search starts with the Clearinghouse, because it rates the quality of each study.
 
-**D2. A comparison on the streets the rules reach.** The report would also give E2's gain over E1 on only the units where a rule fires. The same units also compare E2 with E4 and E5, so that the comparison does not favor E2. It decides no claim. It shows whether reasoning helped where it could. The frozen supplement does not contain it, so it needs approval before any run. Recommendation: yes.
+**D2. A comparison on the streets the rules reach.** The report would also give E2's gain over E1 on only the units where a rule fires. The same units also compare E2 with E4 and E5, so that the comparison does not favor E2. It decides no claim. It shows whether reasoning helped where it could. The frozen supplement does not contain it, so the test plan's change log records it. Approved.
 
-**D3. A record for the expert's rules.** Evangelos is the first named expert, and he already knows earlier results. Before he accepts a rule, he would write one line on what he had seen. Recommendation: yes.
+**D3. A record for the expert's rules.** Evangelos is the first named expert, and he already knows earlier results. Before he accepts a rule, he writes one line on what he had seen. Approved.
 
 ## 3. The Rules
 
