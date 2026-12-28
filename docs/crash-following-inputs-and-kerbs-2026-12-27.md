@@ -43,7 +43,7 @@ An independent agent compared the two runs (status jobs s684 to s693). The loade
 
 **Still to confirm from a primary source:** the date from which AB 43 let cities lower limits, and the list of the city's quick-build projects.
 
-### 1.2 Check of job 630, the fix, and three open decisions (December 28)
+### 1.3 Check of Job 630, the Fix, and Three Open Decisions (December 28)
 
 An independent agent rebuilt the marks and the loads of job 630 with its own code. The ruled removals are correct on all three graphs. It found three faults, and job 636 runs the corrected loader (gkgload.py daa90f1c784c):
 
