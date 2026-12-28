@@ -1,4 +1,4 @@
-# Codified Rules and the Inputs Low Holds (Revision 4, December 27, 2026)
+# Codified Rules and the Inputs Low Holds (Revision 5, December 28, 2026)
 
 INTERNAL. Build chat. This note records what the build chat found when it compared the published sources with the Low graph, before writing the rule set. No rule has been written, and no model has run. A devil's-advocate agent reviewed revision 1, and revision 2 applies its findings. Evangelos settled R2 (register v63) and approved R1 and R3 as recommended (register v64) on December 27. Section 1.1 reports the signal dates.
 
@@ -48,7 +48,7 @@ The five OpenStreetMap places stand at four intersections: Alemany and Theresa (
 
 **Three limits.**
 - *The file is old.* Its data date is May 28, 2024, so it cannot date a signal that started after that. It also lagged: it lists as pending two signals that were on by November 2023 and February 2024.
-- *The rule does not cover signals without a year.* Ten of the 78 OpenStreetMap places stand near a signal the city listed as pending or future. Five of these are on Taraval Street, where a project ended in 2024. **Question for Evangelos:** the build chat recommends that signals without a year leave every run in both graphs, because nobody can show that they began before 2024. This costs 16 intersections in the full graph and 17 or 20 in Low.
+- *The rule does not cover signals without a year.* Ten of the 78 OpenStreetMap places stand near a signal the city listed as pending or future. Five of these are on Taraval Street, where a project ended in 2024. Evangelos ruled that signals without a year leave every run in both graphs (register v65), because nobody can show that they began before 2024. This costs 16 intersections in the full graph and 17 or 20 in Low.
 - *No reason is recorded.* The file has no field for crash history or a warrant, and the project pages checked (Contracts 65 and 66) give none. The build chat therefore cannot identify a crash-warranted signal, and the deciding run keeps any that exist.
 
 **Where the marks are.** The marks are in ~/geometis-data/low/signal-marks-2026-12-27-r3.parquet (SHA-256 add755af67da703a0ad7b122b69d0d4b60e3688dd4f015606f9c9baf73e54a61), outside the Low graph, because the years come from the city. An independent agent reproduced the marks and found one date on the wrong signal, now corrected.
