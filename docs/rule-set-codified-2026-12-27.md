@@ -62,7 +62,7 @@ Approved. The search starts with the Clearinghouse, because it rates the quality
 
 The rows not confirmed belong to RC-04 and RC-05, which cannot enter E2 as facts about risk. **The missing book no longer blocks RC-01 to RC-03.**
 
-**The second edition.** FHWA expected the second edition of the manual in 2026. Its chapter on urban arterials takes a new method for pedestrian and bicycle crashes from NCHRP Project 17-84 (Research Report 1064). The build chat has not found the published edition. If it is out, the 2010 factors may be out of date, so Report 1064 comes first in the research search.
+**The second edition.** FHWA expected the second edition of the manual in 2026. Its chapter on urban arterials takes a new method for pedestrian and bicycle crashes from NCHRP Project 17-84 (Research Report 1064). The build chat has not found the published edition. Evangelos supplied Report 1064 on December 28. For pedestrian crashes at four-leg signalized intersections, the model its authors propose has no factor for bus stops or schools, and its alcohol factor shows no clear effect. RC-01 to RC-03 may therefore disappear from the manual or change. They stay for now as rules of the 2010 edition (docs/research-rule-findings-2026-12-28.md, section 7).
 
 **Limits of single rules**
 - **Four legs.** The 2009 text limits the place factors to four-leg signalized intersections. The Kansas report and the Illinois example also use them for four legs. No source read states that they apply to three legs, so the rules keep four.

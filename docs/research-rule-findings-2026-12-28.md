@@ -58,9 +58,9 @@ IRR is the incidence rate ratio: 1.20 means 20% more crashes. For NCHRP 893 and 
 | Texas study, Sustainability 2022, 14(12), 7164; Austin, about 41,000 intersections and 20,000 segments, 2010 to 2019 | The table was cut off; lanes, speed and one-way values not read | Open |
 | NCHRP Research Report 1064 (Project 17-84), pedestrian and bicycle models for the next Highway Safety Manual | Section 7 | Read in full text |
 
-## 5. Seattle Intersections, from Report 1064 (Values Read from the Page Text)
+## 5. Seattle Intersections, from Report 1064 (Checked Against the Page Images)
 
-Tables 5 and 6 of Report 1064 (pages 28 and 29) reproduce the two Seattle intersection studies of Thomas et al. 2017, which sit behind a paywall. The studies cover 2007 to 2014, with 3,726 pedestrian and 3,120 bicycle crashes. They cover intersections with and without signals, and the models hold signals constant. The table below gives total crashes: the exponent of each coefficient, with the interval computed from the standard error.
+Tables 5 and 6 of Report 1064 (pages 28 and 29) reproduce the two Seattle intersection studies of Thomas et al. 2017, which sit behind a paywall. The studies cover 2007 to 2014, with 3,726 pedestrian and 3,120 bicycle crashes in the database; Table 6 prints a sample size of 1,753 for the bicycle model. They cover intersections with and without signals, and the models hold signals constant. The table below gives total crashes: the exponent of each coefficient, with the interval computed from the standard error.
 
 | Search | Condition | Crash type | IRR |
 |---|---|---|---|
@@ -86,9 +86,10 @@ Tables 5 and 6 of Report 1064 (pages 28 and 29) reproduce the two Seattle inters
 | S7 | Each commercial property within 0.1 mile | Bicycle | 1.012 (1.004 to 1.020) |
 
 - **Design rank.** The studies control for estimated pedestrian and bicycle volumes. Arterial class stands in for vehicle volume. By the protocol that is the third rank: control for one of the two volumes.
+- **Local streets.** The share of local streets at the intersection goes with fewer crashes: from none to all, 0.35 (0.25 to 0.47) for pedestrians and 0.40 (0.28 to 0.58) for bicycles.
 - **First source on bicycles.** These are the first bicycle values from a source that criterion 1 may accept.
-- **Slope.** Steeper surroundings go with fewer pedestrian crashes. The extract does not state the unit of slope, so no rule can use the value yet. Total bicycle crashes show no slope term.
-- **Secondary source.** Report 1064 cites the two papers in the reverse order in its table titles. A rule must cite the original papers.
+- **Slope.** Steeper surroundings go with fewer pedestrian crashes. The extract does not state the unit of slope, so no rule can use the value yet. Total bicycle crashes show no slope term; crashes with a vehicle from the opposite direction rise with slope, 1.20 (1.01 to 1.41), and angle crashes fall, 0.81 (0.71 to 0.91).
+- **Secondary source.** A rule must cite the original papers.
 - **Same city as Quistberg and NCHRP 893.** The three studies overlap in place and years, so they do not confirm one another independently.
 
 ## 6. Leads from the Third Search (No Value Read in Full, None Checked)
@@ -103,9 +104,9 @@ Tables 5 and 6 of Report 1064 (pages 28 and 29) reproduce the two Seattle inters
 
 No source yet covers parks (S12). The search used 6 of its web calls in this round.
 
-## 7. NCHRP Research Report 1064, Sections 3 and 5 (Read in Full Text)
+## 7. NCHRP Research Report 1064, Sections 3 and 5 (Checked Against the Page Images)
 
-Evangelos supplied the whole report on December 28. Its models use streets and intersections of Minneapolis and Philadelphia. They control for vehicle volume and for pedestrian or bicycle volume, so the study takes the second design rank. The table takes the expanded models of section 3, except the last row, which only a reduced model gives.
+Evangelos supplied the whole report on December 28. Its models use streets and intersections of Minneapolis and Philadelphia. They control for vehicle volume and for pedestrian or bicycle volume, so the study takes the second design rank. The pedestrian and bicycle volumes are model estimates, and the Minneapolis estimates already use transit stops, road class and speed limit, which weakens the findings for S4 and S9. The table takes the expanded models of section 3, except the last row, which only a reduced model gives.
 
 | Search | Kind of place | Condition | Crash type | IRR | Report table |
 |---|---|---|---|---|---|
@@ -125,11 +126,14 @@ Evangelos supplied the whole report on December 28. Its models use streets and i
 | S9 | Four-lane streets | Speed limit above 25 mph | Bicycle | 1.47 (0.62 to 3.50), no effect shown | 101 |
 | S2 | Signalized intersections: four legs where a one-way street crosses a two-way street, against three legs | Four legs | Pedestrian | 2.72 (1.42 to 5.18) | 110 |
 
-- **Sample.** 2,027 two-lane segments (413 pedestrian and 157 bicycle crashes), 550 four-lane segments (113 and 118), 982 one-way segments (129 and 80), and 127 four-leg signalized intersections (206 and 76).
-- **The successor to our codified place factors is much weaker.** For pedestrian crashes at four-leg signalized intersections, the model the authors recommend for the second edition holds no factor for bus stops or schools. It holds one for alcohol sellers, 1.019 each, whose interval includes no effect. The 2010 factors behind RC-01 to RC-03 are 2.78 and 4.15, 1.35, and 1.12 and 1.56.
-- **Stop-controlled intersections.** The report gives no expanded model for them, and its authors do not recommend their pedestrian model.
-- **Two printed inconsistencies.** The report's own adjustment factors for left-turn phasing and bicycle facilities differ from the exponents of the coefficients (0.583 against 0.553, and 0.611 against 0.643). Neither enters a rule.
+- **Sample.** 2,027 two-lane segments (413 pedestrian and 157 bicycle crashes), 550 four-lane segments (113 and 118), 982 one-way segments (129 and 80), and 127 four-leg signalized intersections (206 and 76). Table 65 of the report gives fewer segments and crashes (for example 1,357 two-lane segments with 250 pedestrian crashes) and does not explain the difference.
+- **The likely successor to our codified place factors keeps one of the three.** For pedestrian crashes at four-leg signalized intersections, the model the authors recommend for the second edition holds no factor for bus stops or schools. It holds one for alcohol sellers, 1.019 each, whose interval includes no effect. The report proposes the model for inclusion; it does not decide the manual. The 2010 factors behind RC-01 to RC-03 are 2.78 and 4.15, 1.35, and 1.12 and 1.56. The alcohol factors use different units: 1.019 applies to each seller, so ten sellers give 1.21, while the 2010 factors apply to bands of 1 to 8 and of 9 or more.
+- **Stop-controlled intersections.** The report gives no expanded model for them, and its authors do not recommend their pedestrian model, which rests on 4 crashes. They do recommend the bicycle model, which rests on 8.
+- **Four printed inconsistencies.** The report's own adjustment factors differ from the exponents of its coefficients. Bicycle model: left-turn phasing 0.583 against 0.553, bicycle facilities 0.611 against 0.643. Pedestrian model: right turn on red 0.787 against 0.820, left-turn phasing 0.552 against 0.566. None enters a rule.
 - **Section 5** models the chance of any crash without pedestrian or bicycle volumes. On one-way streets a speed limit of 30 mph or more goes with an odds ratio of 4.193 for bicycle crashes (p 0.005). It ranks third under the protocol.
+- **Other results of the report.** S8: each doubling of the census tract's population goes with higher odds of a pedestrian crash, 1.281 on two-lane streets (p 0.021) and 2.519 at four-leg signalized intersections (p 0.008). S5: school density, bicycle crashes on two-lane streets, 1.015 (p below 0.001). S1: each foot of lane width goes with fewer crashes, 0.950 (pedestrian, two-lane), 0.931 (pedestrian, one-way) and 0.944 (bicycle, two-lane). Low has no lane width. S2: four legs against three, bicycle, 1.57 (0.67 to 3.67), no effect shown.
+- **Dolatsara 2014**, a Michigan study reproduced in Tables 11 and 12: a bus stop at a signalized intersection goes with 2.56 times the pedestrian crashes (1.10 to 5.94) and 2.47 times the bicycle crashes (1.10 to 5.55). The build chat still has to check whether criterion 1 accepts the study.
+- **Check.** An independent agent recomputed all 34 rows of sections 5 and 7 from page images and found every number right. It corrected parts of the text, and this version holds its corrections. Nobody has read section 4 of the report beyond its table titles.
 
 ## 8. Work Left Before the End Date
 

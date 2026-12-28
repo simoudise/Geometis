@@ -42,6 +42,14 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 28, 2026, 22:35 UTC (BUILD chat; job 636 done; B3 waits for three decisions)
+
+- **Item B3 is NOT READY.** An independent check of job 630 found three faults. Job 636 ran the corrected loader (work/spectra/r636; gkgload.py daa90f1c784c; full deciding d2866cda1066, low1 deciding 32ab7b1276e0, low2 deciding bb251e74e303). Decisions C, D and E are in docs/crash-following-inputs-and-kerbs-2026-12-27.md, section 1.2. After the answers: register v70, loader, rebuild, independent check.
+- **HSM values:** state reports confirm the 2010 values of RC-01 to RC-03 and part of RC-04 and RC-05 (docs/rule-set-codified-2026-12-27.md, section 3); a second reader still has to check them.
+- **NCHRP Research Report 1064:** Evangelos supplied it (Geometis-mini/transfer). Findings are in docs/research-rule-findings-2026-12-28.md, sections 5 and 7, checked. Section 4 is unread.
+- **Next:** section 4 of the report; Austin, Mooney et al. 2016, S12 parks, the Clearinghouse; the reach of each usable finding on Low, without reading outcomes. The search ends December 30.
+- Main queue: last 636 (next 637). Status lane: next s700.
+
 ## State on December 28, 2026, 22:00 UTC (BUILD chat; shared folder restored; loader being checked)
 
 - **The Mac mini's shared folder is restored.** The original stood on the Mac mini's Desktop. Evangelos copied it to ~/Geometis-rescue, and job 634 copied it into ~/Geometis-mini without overwriting: 9,155 of 9,155 files are identical. The folder's access mode is 750 again, as before; the runner had created it open to all users. Both queues work. Two backups stay until he deletes them: the Desktop copy and ~/Geometis-rescue.
