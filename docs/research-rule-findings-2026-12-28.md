@@ -49,7 +49,16 @@ IRR is the incidence rate ratio: 1.20 means 20% more crashes. For NCHRP 893 and 
 
 **Open point in the protocol.** It does not say which model counts when a study reports a full and a final one. Slope is the only case so far where the answer matters. The build chat will put the question to Evangelos when the search ends, and proposes the authors' final model.
 
-## 4. Work Left Before the End Date
+## 4. Studies Added After the First Check (Values Not Checked Yet)
+
+| Study | Finding | Status |
+|---|---|---|
+| Michigan Department of Transportation, RC-1603 (2013), Table 5-7; 101 signalized intersections in four cities, 2004 to 2012; both volumes controlled | Each bar within 0.25 mile: 1.047 (1.022 to 1.071) pedestrian crashes, computed from coefficient 0.04557 (SE 0.01199) | Rejected under criterion 1: a state report, neither peer reviewed nor from NCHRP or FHWA. It agrees with RC-03. |
+| Same report, intersections and mid-blocks, bicycle crashes | Bus stops raise bicycle crashes; no value read | Rejected, same reason |
+| Texas study, Sustainability 2022, 14(12), 7164; Austin, about 41,000 intersections and 20,000 segments, 2010 to 2019 | The table was cut off; lanes, speed and one-way values not read | Open |
+| NCHRP Research Report 1064 (Project 17-84), pedestrian and bicycle models for the next Highway Safety Manual | The site refused the page | Open; the most relevant source left |
+
+## 5. Work Left Before the End Date
 
 - The Clearinghouse returned nothing usable in the first search. The build chat still has to search it condition by condition.
 - Sources for S5, S9, S11 and S12, and any study of bicycle crashes or of all injury crashes.
