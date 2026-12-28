@@ -14,7 +14,7 @@ Each entry gives its source. "HANDOFF" means docs/HANDOFF.md on branch gkg-full 
 
 ## 1. Open: waiting on Evangelos
 - (Dec 27, build chat) The neurosymbolic design is approved (v61), and the v22 megapatch is approved (v62). Open, not blocking: how the city fingerprint contributes to answers from the GKG alone, from a prediction alone, and from both (architecture R27).
-- (Dec 27, build chat) Open, blocking step 1 only: approval of the pass-rule supplement's text (docs/pass-rule-supplement-2026-12-27.md, draft 3, ten listed changes).
+- (Dec 27, build chat) The pass-rule supplement is approved and frozen (v66). Nothing is open on it.
 
 Open as of version 40 (December 23, 2026): (1) target-city graphs for steps 5-7 of the transfer plan (plan section 8); (2) one fingerprint definition across cities (plan section 8); (3) the second novelty check's proposed changes (docs/novelty-check-transfer-2026-12-23.md, after its review). The verification report's questions 2-4 are settled by v40 and its item 1 by v39. Earlier: Q8, Q9, C1, C2, C6 and Q10 were decided on December 16 (sections 2, 4 and 5).
 
