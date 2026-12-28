@@ -55,7 +55,21 @@ An independent agent compared the two runs (status jobs s684 to s693). The loade
 - The record shows only the last edit of each point, not who first drew it.
 - Several edits list a loaded data file beside the images. The build chat does not know what was in those files, and city data is possible.
 
-**Consequence for A1.** The check found no bulk import, but it cannot rule out city data: at least 53 of the 400 points come from edits that list a data file, and the first edit is known for only 141 points. The "a crossing implies a ramp" baseline is not scored yet. A1 itself stays deferred (N4).
+### 2.1 The "a Crossing Implies a Ramp" Baseline
+
+The build chat scored the baseline against the city's curb-ramp inventory (DataSF ch9w-7kih, updated April 3, 2026; status job s698). The inventory lists 50,094 places with a position, and 71% of them have a ramp. The baseline predicts a ramp where a mapped crossing ends within 15 m.
+
+| Prediction | Right when it predicts a ramp | Ramps found | Places without a ramp found | Overall accuracy |
+|---|---|---|---|---|
+| Always a ramp | 71% | 100% | 0% | 71% |
+| A mapped crossing within 15 m | 77% | 61% | 55% | 59% |
+| A lowered or flush kerb tag within 15 m | 84% | 38% | 82% | 50% |
+
+- **The baseline is weak.** A mapped crossing says little about a ramp: 45% of the places without a ramp also have one within 15 m.
+- **The distance matters.** The city's points lie about 12 m from the nearest crossing end (median, places with a ramp), so shorter distances find almost nothing.
+- **Any A1 model must beat this table**, on both columns for ramps and for places without one.
+
+**Consequence for A1.** The check found no bulk import, but it cannot rule out city data: at least 53 of the 400 points come from edits that list a data file, and the first edit is known for only 141 points. A1 itself stays deferred (N4).
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*
