@@ -56,13 +56,46 @@ IRR is the incidence rate ratio: 1.20 means 20% more crashes. For NCHRP 893 and 
 | Michigan Department of Transportation, RC-1603 (2013), Table 5-7; 101 signalized intersections in four cities, 2004 to 2012; both volumes controlled | Each bar within 0.25 mile: 1.047 (1.022 to 1.072) pedestrian crashes, computed from coefficient 0.04557 (SE 0.01199) | Rejected under criterion 1: a state report, neither peer reviewed nor from NCHRP or FHWA. It agrees with RC-03. |
 | Same report, intersections and mid-blocks, bicycle crashes | Bus stops raise bicycle crashes; no value read | Rejected, same reason |
 | Texas study, Sustainability 2022, 14(12), 7164; Austin, about 41,000 intersections and 20,000 segments, 2010 to 2019 | The table was cut off; lanes, speed and one-way values not read | Open |
-| NCHRP Research Report 1064 (Project 17-84), pedestrian and bicycle models for the next Highway Safety Manual | The site refused the page | Open; the most relevant source left |
+| NCHRP Research Report 1064 (Project 17-84), pedestrian and bicycle models for the next Highway Safety Manual | Evangelos placed the PDF in Drive. The connector returns only its first part, to report page 60 or shortly after. The models start on page 100. | Open; the build chat needs the whole file |
 
-## 5. Work Left Before the End Date
+## 5. Seattle Intersections, from Report 1064 (Values Not Checked Yet)
+
+Tables 5 and 6 of Report 1064 (pages 28 and 29) reproduce the two Seattle intersection studies of Thomas et al. 2017, which sit behind a paywall. The studies cover 2007 to 2014, with 3,726 pedestrian and 3,120 bicycle crashes. They cover intersections with and without signals, and the models hold signals constant. The table below gives total crashes: the exponent of each coefficient, with the interval computed from the standard error.
+
+| Search | Condition | Crash type | IRR |
+|---|---|---|---|
+| S1 | 7-8 total lanes at the intersection, against 3-6 | Pedestrian | 1.56 (1.22 to 1.98) |
+| S1 | 9-26 total lanes, against 3-6 | Pedestrian | 1.61 (1.16 to 2.24) |
+| S1 | 3-4 lanes on the largest leg, against 1-2 | Pedestrian | 0.9395 (0.7552 to 1.1688) (no effect shown) |
+| S1 | 5-12 lanes on the largest leg, against 1-2 | Pedestrian | 1.50 (1.16 to 1.94) |
+| S2 | Four legs, against three | Pedestrian | 1.83 (1.54 to 2.17) |
+| S2 | Five or more legs, against three | Pedestrian | 1.96 (1.47 to 2.60) |
+| S3 | Collector, against the lowest class | Pedestrian | 1.92 (1.39 to 2.66) |
+| S3 | Minor arterial | Pedestrian | 3.23 (2.41 to 4.34) |
+| S3 | Major arterial | Pedestrian | 3.36 (2.47 to 4.58) |
+| S4 | Each daily bus within 150 feet | Pedestrian | 1.0016 (1.0010 to 1.0022) |
+| S7 | Each commercial property within 0.1 mile | Pedestrian | 1.025 (1.018 to 1.032) |
+| S11 | Average slope within 0.5 mile, per unit | Pedestrian | 0.9070 (0.8269 to 0.9949) |
+| S1 | 3-4 lanes on the largest leg, against 1-2 | Bicycle | 1.01 (0.83 to 1.22) (no effect shown) |
+| S1 | 5-12 lanes on the largest leg, against 1-2 | Bicycle | 1.36 (1.04 to 1.78) |
+| S2 | Four legs, against three | Bicycle | 1.78 (1.53 to 2.07) |
+| S2 | Five or more legs, against three | Bicycle | 1.97 (1.46 to 2.65) |
+| S3 | Collector, against local | Bicycle | 1.35 (0.96 to 1.89) (no effect shown) |
+| S3 | Minor arterial, against local | Bicycle | 2.48 (1.83 to 3.35) |
+| S3 | Major arterial (table label: Major: Interstate), against local | Bicycle | 2.43 (1.77 to 3.34) |
+| S7 | Each commercial property within 0.1 mile | Bicycle | 1.012 (1.004 to 1.020) |
+
+- **Design rank.** The studies control for estimated pedestrian and bicycle volumes. Arterial class stands in for vehicle volume. By the protocol that is the third rank: control for one of the two volumes.
+- **First source on bicycles.** These are the first bicycle values from a source that criterion 1 may accept.
+- **Slope.** Steeper surroundings go with fewer pedestrian crashes. The extract does not state the unit of slope, so no rule can use the value yet. Total bicycle crashes show no slope term.
+- **Secondary source.** Report 1064 cites the two papers in the reverse order in its table titles. The extracted table text also runs across page breaks. A reader must check the values against the page images, and a rule must cite the original papers.
+- **Same city as Quistberg and NCHRP 893.** The three studies overlap in place and years, so they do not confirm one another independently.
+
+## 6. Work Left Before the End Date
 
 - The Clearinghouse returned nothing usable in the first search. The build chat still has to search it condition by condition.
 - Sources for S5, S9, S11 and S12, and any study of bicycle crashes or of all injury crashes.
-- The full texts of Thomas et al. 2017 and Kumfer et al. 2019, which sit behind a paywall.
+- The whole of Report 1064, sections 3 and 5 first. The text of Kumfer et al. 2019, which sits behind a paywall.
 - An independent check of every value added later.
 
 ---
