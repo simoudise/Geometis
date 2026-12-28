@@ -60,9 +60,12 @@ def G(d, drop_signals=(), **k):
     return L.GKG(d, drop_signals, **k)
 
 
-def marks(speed=False, lane=False):
+def marks(speed=False, lane=False, iv=None, slow=False, way=None):
     p = Path(tempfile.mkdtemp()) / "m.parquet"
-    pd.DataFrame({"urn": ["r1", "r2"], "speed20": [speed, False], "lane2019": [lane, False]}).to_parquet(p)
+    d = pd.DataFrame({"urn": ["r1", "r2"], "speed20": [speed, False], "lane_out": [lane, False], "iv_out": [lane if iv is None else iv, True], "slow": [slow, False], "cycleway": False})
+    if way:
+        d = pd.concat([d, pd.DataFrame({"urn": [way], "speed20": False, "lane_out": False, "iv_out": False, "slow": False, "cycleway": True})])
+    d.to_parquet(p)
     return p
 
 
@@ -222,7 +225,7 @@ def test_deciding_run_full_graph():
     g = G(deciding(True))
     b, _ = block(g, "uko:Road")
     n, _ = block(g, "uko:Intersection")
-    assert np.isclose(x(b, "city_speed_limit_mph")[0], np.log1p(20)) and x(b, "bikeway_classes=IV")[0] == 1 and n.vocab["rlcam"] == [None, "YES"] and "ped_signal" not in n.cat
+    assert np.isclose(x(b, "city_speed_limit_mph")[0], np.log1p(20)) and x(b, "bikeway_classes=IV")[0] == 1 and n.vocab["rlcam"] == [None, "YES"] and n.vocab["ped_signal"] == [None, "NONE"]
     g = G(deciding(True), crash_marks=marks(True, True))
     b, f = block(g, "uko:Road")
     n, _ = block(g, "uko:Intersection")
@@ -238,8 +241,48 @@ def test_deciding_run_low():
     assert x(b, "lts_inputs.bikeway=IV")[0] == 1 and np.isclose(x(b, "lts_low")[0], np.log1p(1)) and np.isclose(x(b, "speed_limit_mph")[0], np.log1p(20))
     b, _ = block(G(deciding(False), crash_marks=marks(True, True)), "uko:Road")
     assert "lts_inputs.bikeway=IV" not in b.names and np.isclose(x(b, "speed_limit_mph")[0], np.log1p(30)) and x(b, "lts_low")[0] > np.log1p(1)
-    b, _ = block(G(deciding(False), crash_marks=marks(False, False)), "uko:Road")
-    assert x(b, "lts_inputs.bikeway=IV")[0] == 1 and np.isclose(x(b, "speed_limit_mph")[0], np.log1p(20))          # unmarked streets keep their tags
+    b, _ = block(G(deciding(False), crash_marks=marks()), "uko:Road")
+    assert x(b, "lts_inputs.bikeway=IV")[0] == 1 and np.isclose(x(b, "speed_limit_mph")[0], np.log1p(30))          # every 20 mph tag leaves; a lane dated before 2019 stays
+    b, _ = block(G(deciding(False), crash_marks=marks(iv=True)), "uko:Road")
+    assert "lts_inputs.bikeway=IV" not in b.names                                                                  # a lane that only OpenStreetMap shows leaves
+
+
+def test_deciding_run_slow_streets_and_cycleways():
+    d = deciding(False)
+    f = d / "attributes" / "road_segment.parquet"
+    r = pd.read_parquet(f)
+    one = {"access_type": "denied", "when": {"heading": "backward"}}
+    r["access_restrictions"] = [json.dumps([one, {"access_type": "allowed", "when": {"using": ["at_destination"]}}, {"access_type": "denied", "when": None}])] * 2
+    r["speed_limit_value"], r["speed_limit_unit"], r["speed_limit_mph"], r["speed_limit_source"] = 15.0, "mph", [15.0, 15.0], "posted"
+    r.loc[2] = r.loc[1]
+    r.loc[2, ["eid", "speed_limit_value", "speed_limit_unit", "speed_limit_mph", "speed_limit_source"]] = [20, None, None, 30.0, "class_median"]
+    n = pd.read_parquet(d / "nodes.parquet")
+    pd.concat([n, pd.DataFrame({"eid": [20], "uko_class": ["uko:Road"], "src": ["road"], "urn": ["r3"]})]).to_parquet(d / "nodes.parquet")
+    r["eid"] = r.eid.astype(int)
+    r.to_parquet(f)
+    p = marks(slow=True, way="q2")
+    pd.concat([pd.read_parquet(p), pd.DataFrame({"urn": ["r3"], "speed20": False, "lane_out": False, "iv_out": True, "slow": False, "cycleway": False})]).to_parquet(p)
+    g = G(d, crash_marks=p)
+    b, _ = block(g, "uko:Road")
+    x = lambda k: b.num[:, b.names.index(k)].tolist()
+    assert x("access_restrictions.rules=denied|backward|any|whole|always") == [1, 1, 1]                             # the one-way rule stays
+    assert [k for k in b.names if k.startswith("access") and x(k)[0]] == ["access_restrictions.rules=denied|backward|any|whole|always"]
+    assert np.allclose(x("speed_limit_mph"), np.log1p([30, 15, 30])) and sum(x("speed_limit_value")) > 0           # the 15 mph tag leaves on the Slow Street only
+    assert g.lookup[17] == -1 and g.lookup[16] >= 0 and "table:rail_segment.shared_connector:fwd" not in g.rel     # a marked way leaves with its edges
+
+
+def test_crash_marks():
+    import crash_marks as K
+    line = lambda y, a=0, b=100: shapely.LineString([(a, y), (b, y)])
+    r = pd.DataFrame({"eid": [1, 2, 3, 4], "urn": list("abcd"), "geom": [line(0), line(500), line(1000), line(1500)]})
+    c = pd.DataFrame({"seg_eid": [1, 2, 3], "city_speed_limit_mph": [20, 25, None], "speed_limit_mtab_date": ["2022", None, "2024-05-01"], "bikeway_classes": ["II;IV", "IV", "IV"],
+                      "bikeway_install_date": ["2020", "2010", None]})
+    p = pd.DataFrame({"urn": ["w1", "w2", "w3"], "geom": [line(10), line(510), line(1010, 0, 300)]})
+    d, moved, near = K.marks(r, c, {4}, p)
+    d = d.set_index("urn")
+    assert d.speed20.tolist() == [True, False, False, False, False] and d.lane_out[list("abcd")].tolist() == [True, False, True, False]
+    assert d.iv_out[list("abcd")].tolist() == [True, False, True, True] and d.slow[list("abcd")].tolist() == [False, False, False, True]
+    assert d.index[d.cycleway].tolist() == ["w1"] and near.tolist() == [True, False, False] and moved["speed limit"].tolist() == [False, False, True, False]
 
 
 def test_signals_must_be_named_and_are_read_from_the_marks():

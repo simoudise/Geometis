@@ -19,10 +19,12 @@ Entities that leave (all recorded in the manifest):
 - countermeasures not known to be installed before 2024 (a placeholder date counts as unknown, register v65), and work
   zones not known to have ended before 2024 (register v44);
 - signals that started in 2024 or later, or without a recorded year (register v64, v65), with every field that shows them;
-- "pending" and "future" marks on signals and cameras count as missing (register v65).
-The deciding run (crash_marks given, register v61 N7 and v65) also leaves out: every countermeasure; red-light cameras; the
-city's 20 mph limits and OpenStreetMap's 20 mph tags on the same streets; the protected lanes (class IV) installed from
-2019 on and OpenStreetMap's protected-lane tags on the same streets. crash_marks.py names those streets, outside Low.
+- "pending" and "future" marks on signals and cameras count as missing (register v65); a pending pedestrian signal reads
+  "NONE", because the city lists it as not installed and every other signal has a value.
+The deciding run (crash_marks given, register v61 N7, v65 and v68) also leaves out: every countermeasure; red-light cameras;
+the city's 20 mph limits and every 20 mph tag of OpenStreetMap; every protected lane (class IV) except those that the city
+dates before 2019; the access rules and 15 mph tags on Slow Streets; the separately mapped cycleways beside the lanes that
+left. crash_marks.py names those streets and ways, outside Low.
 Position is kept in G.xy for edge distances and bearings only, never as an input.
 """
 import argparse
@@ -152,6 +154,12 @@ def signals_to_leave(marks, folder):
     return set(z.node_eid[z.node_mark != "before 2024"].astype(int))
 
 
+def limits_access(k):
+    """An Overture access rule that limits use or bars travel in both directions, as the Slow Streets carry. A one-way rule stays."""
+    w = k.get("when") or {}
+    return bool(w.get("using")) or (k.get("access_type") == "denied" and not w.get("heading"))
+
+
 def without_iv(x):
     return [c for c in x if c != "IV"]
 
@@ -250,7 +258,7 @@ class GKG:
         self.props = {k: dict(v) for k, v in F.PROPS.items()}
         t = pq.read_table(self.dir / "nodes.parquet").to_pandas()
         self.aux = pq.read_table(self.dir / "aux_entities.parquet").to_pandas()
-        gone = self._leave(crash_following)
+        gone = self._leave(crash_following, t)
         t = t[~t.eid.isin(gone)].reset_index(drop=True)
         self.aux = self.aux[~self.aux.eid.isin(gone)].reset_index(drop=True)
         self.eid, self.urn, self.N = t.eid.to_numpy(np.int64), t.urn, len(t)
@@ -278,7 +286,7 @@ class GKG:
             raise ValueError("fields without an entry in fields.py: " + json.dumps(self.unlisted)[:3000])
 
     # ---------------------------------------------------------------- entities that leave
-    def _leave(self, crash_following):
+    def _leave(self, crash_following, t):
         a, out = self.aux, {}
         p = lambda kind: (lambda d: (d.eid.to_numpy(), pd.DataFrame([json.loads(x) if isinstance(x, str) else {} for x in d.props])))(a[a.kind == kind])
         e, q = p("countermeasure")
@@ -293,6 +301,9 @@ class GKG:
         if len(e):
             d = pd.to_datetime(q.get("workZoneEnd"), errors="coerce", utc=True, format="ISO8601")
             out["work zone: not known to have ended before 2024 (register v44)"] = set(e[~(d < W0).to_numpy(bool)].tolist())
+        if self.marked is not None:
+            w = self.marked.index[self.marked.cycleway]
+            out["cycleway beside a protected lane that left (register v68)"] = set(t.eid[t.urn.isin(w)].tolist())
         self.man["entities_left_out"] = {k: len(v) for k, v in out.items()}
         return set().union(*out.values()) if out else set()
 
@@ -376,7 +387,10 @@ class GKG:
                 df = df[~d].reset_index(drop=True)
             if name == "node_city_attr":
                 for c in {"ped_signal", "rlcam"} & set(df.columns):
+                    wait = df[c].notna()
                     df[c] = not_yet(df[c])
+                    if c == "ped_signal":
+                        df.loc[wait & df[c].isna(), c] = "NONE"
                 if self.marked is not None and "rlcam" in df:
                     self.man.setdefault("deciding_run", {})["red_light_cameras_left_out"] = int(df.rlcam.notna().sum())
                     df["rlcam"] = None
@@ -433,30 +447,33 @@ class GKG:
                 self.man["fields"]["(link) signal_place"] = note
 
     def _marks(self, eid):
-        """(20 mph limit, protected lane from 2019) for each segment, from crash_marks.py."""
+        """Marks of crash_marks.py for each segment."""
         m = self.marked.reindex(self.urn.to_numpy(object)[self.at(eid)])
         if m.speed20.isna().any():
             raise ValueError(f"{int(m.speed20.isna().sum())} segments are not in the crash-following marks")
-        return m.speed20.to_numpy(bool), m.lane2019.to_numpy(bool)
+        return {k: m[k].to_numpy(bool) for k in ("speed20", "lane_out", "iv_out", "slow")}
 
     def _city_out(self, c):
-        """The city's street fields without its 20 mph limits and its protected lanes installed from 2019 on."""
-        slow, lane = self._marks(c.seg_eid)
+        """The city's street fields without its 20 mph limits and without the protected lanes that leave."""
+        m = self._marks(c.seg_eid)
+        slow, lane = m["speed20"], m["lane_out"]
         c = c.copy()
         c.loc[slow, ["city_speed_limit_mph", "speed_limit_mtab_date"]] = None
         c.loc[lane, "bikeway_classes"] = c.bikeway_classes[lane].map(lambda x: ";".join(without_iv(x.split(";"))) or None)
         c.loc[lane, "bikeway_install_date"] = None
-        self.man.setdefault("deciding_run", {})["city_segments"] = {"20 mph limits": int(slow.sum()), "protected lanes from 2019": int(lane.sum())}
+        self.man.setdefault("deciding_run", {})["city_segments"] = {"20 mph limits": int(slow.sum()), "protected lanes": int(lane.sum())}
         return c
 
     def _road_out(self, r):
-        """OpenStreetMap's matching tags on the same streets. A removed posted 20 mph falls back to the builder's own rule
-        (stage 5: 15 mph in an alley, 25 on residential streets, else the class median already in the export)."""
-        slow, lane = self._marks(r.eid)
+        """OpenStreetMap's tags: every 20 mph tag, 15 mph tags and access rules on Slow Streets, and protected lanes unless
+        the city dates one before 2019. A removed speed falls back to the builder's own rule (stage 5: 15 mph in an alley, 25
+        on residential streets, else the class median already in the export). Returns the table and the rows it touched."""
+        m = self._marks(r.eid)
         r = r.reset_index(drop=True).copy()
         v = pd.to_numeric(r.speed_limit_value, errors="coerce")
         mph = np.where(r.speed_limit_unit == "km/h", np.round(v / 1.609344), v)
-        tag = slow & (mph == 20)
+        t15 = m["slow"] & (mph == 15)
+        tag = (mph == 20) | t15
         cls = r.road_classification
         med = r[r.speed_limit_source == "class_median"].groupby("road_classification").speed_limit_mph.agg(["min", "max"])
         if (med["min"] != med["max"]).any():
@@ -467,14 +484,22 @@ class GKG:
         src = np.where(stat, "statutory", np.where(np.isnan(new), "none", "class_median"))
         r.loc[tag, ["speed_limit_value", "speed_limit_unit"]] = None
         r.loc[tag, "speed_limit_mph"], r.loc[tag, "speed_limit_source"] = new[tag], src[tag]
-        cut = np.zeros(len(r), bool)
-        for i in np.flatnonzero(lane):
+        cut, acc = np.zeros(len(r), bool), np.zeros(len(r), bool)
+        for i in np.flatnonzero(m["iv_out"]):
             j = json.loads(r.lts_inputs[i]) if isinstance(r.lts_inputs[i], str) and r.lts_inputs[i] else {}
             if "IV" in (j.get("bikeway") or []):
                 j["bikeway"], cut[i] = without_iv(j["bikeway"]), True
                 r.at[i, "lts_inputs"] = json.dumps(j)
-        self.man.setdefault("deciding_run", {})["road_tags"] = {"20 mph tags": int(tag.sum()), "protected-lane tags": int(cut.sum()), "tagged km": round(float(r.length_m[tag].sum() / 1000), 2) if "length_m" in r else None}
-        return r, slow | lane
+        for i in np.flatnonzero(m["slow"]):
+            old = r.access_restrictions[i] if "access_restrictions" in r else None
+            x = json.loads(old) if isinstance(old, str) and old else []
+            y = [k for k in x if not limits_access(k)]
+            if len(y) < len(x):
+                r.at[i, "access_restrictions"], acc[i] = (json.dumps(y) if y else None), True
+        km = lambda z: round(float(r.length_m[z].sum() / 1000), 2) if "length_m" in r else None
+        self.man.setdefault("deciding_run", {})["road_tags"] = {k: [int(z.sum()), km(z)] for k, z in (
+            ("20 mph tags", (mph == 20)), ("15 mph tags on Slow Streets", t15), ("protected-lane tags", cut), ("Slow Streets with an access rule", acc))}
+        return r, tag | cut | m["speed20"] | m["lane_out"]
 
     def _stress(self, r, city, changed):
         """Level of traffic stress from the speed and bikeway values that survive the time rule and, in the deciding run, the
@@ -512,7 +537,7 @@ class GKG:
         if name == "rail_segment":                                      # connectors are not entities: join the segments that share one
             e = pd.concat([pd.DataFrame({"i": i, "c": df[k]}) for k in ("from_connector", "to_connector")]).dropna().drop_duplicates()
             p = e.merge(e, on="c")
-            p = p[p.i_x < p.i_y].drop_duplicates(["i_x", "i_y"])
+            p = p[(p.i_x < p.i_y) & (p.i_x >= 0)].drop_duplicates(["i_x", "i_y"])
             self.links.append(("table:rail_segment.shared_connector", p.i_x.to_numpy(np.int64), p.i_y.to_numpy(np.int64), {}))
             return
         for k in ("from_node", "to_node"):
@@ -593,7 +618,7 @@ class GKG:
             if "bikewayClass" in name and self.marked is not None:
                 sub = t["subj"].to_numpy()
                 lane = np.zeros(len(sub), bool)
-                lane[s >= 0] = self._marks(sub[s >= 0])[1]
+                lane[s >= 0] = self._marks(sub[s >= 0])["lane_out"]
                 d = lane & (self.urn.reindex(np.where(o >= 0, o, 0)).astype(str).str.endswith("BIKEWAY_CLASS_IV").to_numpy() & (o >= 0))
                 ok &= ~d
                 rec["protected_lanes_left_out"] = int(d.sum())
