@@ -42,6 +42,13 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 28, 2026, 23:25 UTC (BUILD chat; register v70; job 637 done; B3 being checked)
+
+- **Register v70** (branch ontology-audit 15cc21e; project; Drive addition file): on Slow Streets the bicycle and foot designations leave the deciding run and the weight limits stay; walkway nodes left without a way leave.
+- **Item B3:** job 637 applies v70 and the three fixes of job 636 (work/spectra/r637; gkgload.py b51a83c75934; full deciding 84e6ad9adbae, low1 deciding 7938b2ee1f71, low2 deciding 49b9d5e4537b). An independent agent is checking it (status numbers s700 to s719). One trace is open: "walking allowed" on 27% of Slow Streets.
+- **NCHRP Research Report 1064, section 4** holds a published risk method with factors for lanes, speed, grade and crossings (docs/research-rule-findings-2026-12-28.md, section 8). Whether the codified class may take it is a decision for Evangelos; an independent agent reviews the point first.
+- Main queue: last 637 (next 638). Status lane: s700 to s719 reserved for the check; next s720.
+
 ## State on December 28, 2026, 22:35 UTC (BUILD chat; job 636 done; B3 waits for three decisions)
 
 - **Item B3 is NOT READY.** An independent check of job 630 found three faults. Job 636 ran the corrected loader (work/spectra/r636; gkgload.py daa90f1c784c; full deciding d2866cda1066, low1 deciding 32ab7b1276e0, low2 deciding bb251e74e303). Decisions C, D and E are in docs/crash-following-inputs-and-kerbs-2026-12-27.md, section 1.3. After the answers: register v70, loader, rebuild, independent check.

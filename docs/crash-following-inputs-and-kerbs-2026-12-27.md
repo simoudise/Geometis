@@ -43,7 +43,7 @@ An independent agent compared the two runs (status jobs s684 to s693). The loade
 
 **Still to confirm from a primary source:** the date from which AB 43 let cities lower limits, and the list of the city's quick-build projects.
 
-### 1.3 Check of Job 630, the Fix, and Three Open Decisions (December 28)
+### 1.3 Check of Job 630, the Fix, and Three Decisions (December 28)
 
 An independent agent rebuilt the marks and the loads of job 630 with its own code. The ruled removals are correct on all three graphs. It found three faults, and job 636 runs the corrected loader (gkgload.py daa90f1c784c):
 
@@ -51,13 +51,17 @@ An independent agent rebuilt the marks and the loads of job 630 with its own cod
 2. 1,389 comfort observations of the removed cycleways stayed. They now leave.
 3. The 77 walkway nodes beside them still counted them. The count is now corrected.
 
-The every-run manifests did not change, and no agent has checked job 636 yet. **Item B3 is not ready.** Three decisions for Evangelos, all on the deciding run and the same on both graphs:
+The every-run manifests did not change, and no agent has checked job 636 yet. **Item B3 is not ready.** Evangelos decided three questions on December 28 (register v70), all on the deciding run and the same on both graphs:
 
-| No. | Question | Recommendation |
+| No. | Question | Decision |
 |---|---|---|
 | C | Version 68 removes the access rules on Slow Streets that limit use or bar travel. The bicycle and foot designations stay. "Designated for bicycles" marks 57% of Slow Streets and 0.9% of other streets. Should the designations on Slow Streets leave too? | Yes |
 | D | The loader also removes 3-ton weight limits on Slow Streets (48 segments for all vehicles, 8 for trucks). They probably have nothing to do with the program. Remove or keep? | Keep them in the graph |
 | E | After the cycleways leave, 32 walkway nodes in the full graph (50 and 49 in Low) connect to no walkway. Each marks where a cycleway was. Should they leave too? | Yes |
+
+Job 637 applies them (gkgload.py b51a83c75934; manifests in work/spectra/r637). Of the walkway nodes, 32, 50 and 49 left. An independent check is running.
+
+**One trace that stays.** The rule "walking allowed" is on 156 of 578 Slow Street segments (27%) and on 958 of 60,597 others (1.6%). It is not a designation, so version 70 does not remove it. Evangelos decides after the check.
 
 ## 2. The Origin of the Kerb Tags (A1)
 
