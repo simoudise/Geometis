@@ -1,6 +1,6 @@
-# Crash-Following Inputs and the Origin of the Kerb Tags (Draft 1, December 27, 2026)
+# Crash-Following Inputs and the Origin of the Kerb Tags (Draft 2, December 28, 2026)
 
-INTERNAL. Build chat. This note covers tasks 5 and 10 of the build prompt. The counts come from status jobs s680 and s681 and use public data only. No outcome was read. No independent agent has checked this note yet.
+INTERNAL. Build chat. This note covers tasks 5 and 10 of the build prompt. The counts come from status jobs s680 and s681 and use public data only. No outcome was read. An independent agent checked the exclusions in section 1. Nobody has checked section 2 yet.
 
 ## 1. Crash-Following Inputs
 
@@ -15,14 +15,27 @@ N7 (register v61) says the run without crash-following inputs decides. The build
 
 **No source in the graph gives a reason**, so the build chat cannot tell a street that was slowed because of crashes from one that was slowed for another cause. It can only mark candidates by type and date.
 
-**Proposal for the deciding run (for Evangelos).** These inputs leave the deciding run in the full graph, and the other run keeps them:
-1. every countermeasure (the loader already does this);
-2. every city speed limit of 20 mph, whatever its year, because the city lowers limits for safety and the graph cannot separate the cases;
-3. the protected lanes installed from 2019 on.
+**Approved (register v65).** These inputs leave the deciding run, and the other run keeps them: every countermeasure; every city speed limit of 20 mph and OpenStreetMap's 20 mph tags on the same streets; the protected lanes installed from 2019 on and OpenStreetMap's matching tags; red-light cameras. Job 626 applied this. The marked streets are 2,495 segments (84.3 km) with a 20 mph limit and 120 segments (6.0 km) with a protected lane.
 
-**Low is affected too.** Low holds no city data, but OpenStreetMap carries speed and cycleway tags for some of the same streets, without a date or a reason. The build chat has not counted them. If Evangelos accepts the proposal, the same segments should lose those tags in both graphs, so that the two graphs are treated alike.
+### 1.1 What Still Shows
 
-**Still to confirm from a primary source:** the date from which AB 43 let cities lower limits, and the list of the city's quick-build projects. The web tools were not available when this note was written.
+An independent agent compared the two runs (status jobs s684 to s693). The loader removes exactly what version 65 names and nothing else. Some of the removed information can still be read from other inputs, so **item B3 is not ready**. Seven decisions follow. Lengths are for the full graph; Low draw 1 is in parentheses.
+
+| No. | What still shows | Size | Recommendation |
+|---|---|---|---|
+| L1 | OpenStreetMap's 20 mph tags on other streets | 15.7 km (10.3) | All 20 mph tags leave the deciding run. |
+| L2 | OpenStreetMap tags on streets whose limit the city changed in 2024-2025. The map is newer than the change, so the tag may show the new limit. | 64.0 km changed; 4.5 km (3.0) carry a 20 mph tag | The speed tag leaves every run on all of these streets, in both graphs. The same holds for bike-lane tags where the city's date is 2024-2025. |
+| L3 | Slow Streets. The countermeasure leaves, but 81% of the segments keep a rule that limits access, and 16% keep a 15 mph tag. | 26.7 km | Both leave the deciding run on these streets, in both graphs. |
+| L4 | Protected lanes without a year; protected lanes that only OpenStreetMap shows; separately mapped cycleways beside removed lanes | 3.8 km (0.7); none (2.2); 1.9 km (1.9) | All three leave the deciding run. |
+| L5 | Pedestrian signals that the city lists as pending or future now read as "missing", and nothing else does. | 44 of 1,210 signals | They read as "none", because the signal was not there yet. |
+| L6 | The gaps themselves. A primary street with no posted tag and a class-median speed is a marked street in 27% of cases (13%), against 4% of all segments. | — | Accept it, and state it as a limit. Removing the marks of missing values from every street would cost far more information. |
+| L7 | Values dated 2026 stay under the December 12 time rule (Q5). A 2026 lane or repaving may answer crashes of 2024-2025. | 0.9 km of lanes; 53.7 km of pavement scores | They leave every run. This changes Q5 for these two inputs. |
+
+### 1.2 Low and the Common Graph
+
+Low also holds links that the Common graph lacks: 3.3% of its links from buildings to transit stops, and 40% of its links from buildings to sidewalks (24,564 of 61,357 in draw 1). A building links to the nearest sidewalk that remains, so thinning changes the link. The build chat recommends keeping them, because a city with fewer mapped sidewalks would hold the same kind of link. **This is decision L8.**
+
+**Still to confirm from a primary source:** the date from which AB 43 let cities lower limits, and the list of the city's quick-build projects.
 
 ## 2. The Origin of the Kerb Tags (A1)
 

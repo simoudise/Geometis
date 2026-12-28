@@ -75,9 +75,11 @@ The approved targets cover sidewalks and crossings only. Before R3, Low therefor
 
 ## 4. State of the Two Low Draws
 
-**Current draws.** Job 621 built both draws again with R1 and R3: ~/geometis-data/low/low-draw1-2026-12-27-r3 and low-draw2-2026-12-27-r3. An independent agent recomputed them with its own code (status jobs s630 to s641). It confirmed the file hashes, every new target, the signals, the absence of leftovers and city data, and that everything approved earlier is unchanged. It matched 1,000 of 1,000 sampled place pairs in each draw. **Item B2 stays not ready**, because the check raised one question that needs Evangelos's decision.
+**Current draws: r4.** Evangelos chose option (a) below (register v65). Job 626 built ~/geometis-data/low/low-draw1-2026-12-27-r4 (draw_sha256 16aca7698fa03192538fd18f1b66e790241152b7b1e4a28d2571a2ec2e30066f) and low-draw2-2026-12-27-r4 (dfceb677b252b1ce0a462eb79ee63b79ea577d190fab5393fc886a3b57d193cb). Only the walking distances differ from r3. An independent agent recomputed them (s684, s685): 1,188,876 and 756,502 walks are now blank, as the ruling requires, and no other value changed. 35,415 and 29,487 walks remain that the Common graph lacks. In every pair the agent sampled, the Common graph's path runs just over the 2,000 m limit and Low's just under it. **Item B2 is ready for the verification chat.**
 
-**Question for Evangelos: walks that thinning created.** Low should never hold data that the Common graph lacks, and here it does. In the Common graph, 72 of the 883 landmarks attach to a short isolated path, so walks to them are missing. The full graph carries the same kind of gap. When R3 removes such a path, the landmark attaches to the main network and gains walks to places nearby:
+**The earlier draws, r3.** Job 621 built both draws again with R1 and R3: ~/geometis-data/low/low-draw1-2026-12-27-r3 and low-draw2-2026-12-27-r3. An independent agent recomputed them with its own code (status jobs s630 to s641). It confirmed the file hashes, every new target, the signals, the absence of leftovers and city data, and that everything approved earlier is unchanged. It matched 1,000 of 1,000 sampled place pairs in each draw. The check raised one question, which Evangelos has since answered.
+
+**Question answered: walks that thinning created.** Low should never hold data that the Common graph lacks, and here it does. In the Common graph, 72 of the 883 landmarks attach to a short isolated path, so walks to them are missing. The full graph carries the same kind of gap. When R3 removes such a path, the landmark attaches to the main network and gains walks to places nearby:
 
 | | Draw 1 | Draw 2 |
 |---|---|---|

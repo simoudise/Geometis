@@ -42,6 +42,17 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 28, 2026, 21:00 UTC (BUILD chat; pass-rule supplement frozen; B2 ready; B3 waits for eight decisions)
+
+- **Register v65 and v66** (branch ontology-audit, commit 5ed693d; project; two Drive addition files). v65: eight rulings on Low walks, signals without a year, pending marks, cameras, crash-following inputs, the T1 margin and the first rule expert. v66: Evangelos approved the pass-rule supplement. It is frozen (SHA-256 d1961ab20779...) in the test plan's change log.
+- **Item B2 is READY for the verification chat.** Low draws r4, job 626: ~/geometis-data/low/low-draw1-2026-12-27-r4 (16aca7698fa0...) and low-draw2-2026-12-27-r4 (dfceb677b252...). An independent agent confirmed them. Nobody uses r2 or r3.
+- **Item B3 is NOT READY.** The loader (work/spectra/r626; gkgload.py ff07c9f38643...) removes exactly what v65 names: signals from 2024 on or without a year in every run, and the crash-following inputs in the deciding run. The streets are named in ~/geometis-data/low/crash-marks-2026-12-27.parquet (cdd08a231c78...), outside Low. Some removed information still shows through other inputs. Decisions L1 to L8 are in docs/crash-following-inputs-and-kerbs-2026-12-27.md, section 1.1 and 1.2.
+- **A small defect waits for the same rebuild:** crash_marks.py says that it counts streets changed in 2024-2025, and it does not.
+- **Codified rules, draft 2** (docs/rule-set-codified-2026-12-27.md). An independent agent found that three of the six rules returned nothing on the real graph. They are corrected, RC-06 is removed, and job 629 matched every rule on draw 1 with separate code. Nobody has read the 2010 Highway Safety Manual; its values rest on the April 2009 text. Decisions D1 to D3 are in section 2. The search for research findings waits for D1.
+- **Main objection from that check:** E1 already reads the inputs of these rules, so the rules add published weights and no new data.
+- The Mac mini has no rdflib; jobs 628 and 629 load it from wheel files beside the script. The MacBook's shell does not start for lack of free disk space (it needs up to 17 GB). Jobs still run through file copies.
+- Main queue: last 629 (next 630). Status lane: last s693 (next s696).
+
 ## State on December 27, 2026, 18:20 UTC (BUILD chat; R1 and R3 approved; Low draws rebuilt and checked; one decision holds B2)
 
 - **Register v64** (branch ontology-audit, commit fbf40de; project; Drive addition file): Evangelos approved R1 (OpenStreetMap signals in Low) and R3 (targets for other walking ways and for walking-way tags).

@@ -4,10 +4,11 @@
 # Risk type: vehicle-pedestrian crashes at the intersection
 # Source class: codified
 # Source: AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-29
-# Reads: uko:IntersectionNode, uko:hasControlType, uko:School and its subclasses, geometry
+# Reads: uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:School and its subclasses, geometry
 # Writes: reo:riskCondition reo:RC_SCHOOL_NEAR_SIGNAL
 # Fires on Low: yes
 # Fires on missing data: no
+# Caveat: The distance runs to a point, not to the edge of the school grounds, so the rule can miss a school. Preschools count as schools, and the text read does not say which school types it means. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet.
 PREFIX uko: <urn:urban-kg:>
 PREFIX reo: <urn:route-event-kg:>
 PREFIX mlo: <urn:mobility-label-kg:>
@@ -20,13 +21,15 @@ CONSTRUCT {
   ?fact a mlo:LabelAssignment ; mlo:attachedTo ?node ; mlo:producedByRule mlo:RC-02 ; mlo:labelNumericValue ?value ;
         reo:riskCondition reo:RC_SCHOOL_NEAR_SIGNAL .
 } WHERE {
-  # a signalized intersection of three or more legs on an arterial
+  # a signalized intersection of four legs, one of them an arterial; service roads and tracks are not legs
   { SELECT ?node (COUNT(DISTINCT ?leg) AS ?legs) (MAX(?art) AS ?onArterial) WHERE {
       ?node a uko:IntersectionNode ; uko:hasControlType uko:CONTROL_SIGNAL .
-      ?leg a uko:RoadSegment ; uko:connectsTo ?node ; uko:roadClassification ?class .
+      ?node uko:adjacentSegment ?leg .
+      ?leg a uko:RoadSegment ; uko:roadClassification ?class .
+      FILTER(?class NOT IN ("service", "track", "unknown"))
       BIND(IF(?class IN ("primary", "secondary", "tertiary"), 1, 0) AS ?art)
     } GROUP BY ?node }
-  FILTER(?legs >= 3 && ?onArterial = 1)
+  FILTER(?legs = 4 && ?onArterial = 1)
   { SELECT ?node (COUNT(DISTINCT ?x) AS ?n) WHERE {
       ?node a uko:IntersectionNode ; uko:hasControlType uko:CONTROL_SIGNAL ; geo:hasGeometry/geo:asWKT ?gn .
       OPTIONAL { ?x a/rdfs:subClassOf* uko:School . ?x geo:hasGeometry/geo:asWKT ?gx . FILTER(geof:distance(?gn, ?gx, uom:metre) <= 304.8) }

@@ -7,8 +7,8 @@
 # Reads: road class, lane count, one-way tag, speed limit
 # Writes: reo:crashShareFor reo:VehicleBicyclistAccidentEvent
 # Fires on Low: yes, where lanes are tagged
-# Fires on missing data: no
-# Caveat: As RC-04. VALUES NOT YET CONFIRMED against the published table.
+# Fires on missing data: yes: a missing one-way tag reads as two-way
+# Caveat: This is the ratio of these crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians; the manual gives other values for divided streets. The values come from the April 2009 text of the manual.
 PREFIX uko: <urn:urban-kg:>
 PREFIX reo: <urn:route-event-kg:>
 PREFIX mlo: <urn:mobility-label-kg:>
@@ -21,10 +21,11 @@ CONSTRUCT {
   ?fact a mlo:LabelAssignment ; mlo:attachedTo ?seg ; mlo:producedByRule mlo:RC-05 ; mlo:labelNumericValue ?value ;
         reo:crashShareFor reo:VehicleBicyclistAccidentEvent .
 } WHERE {
-  ?seg a uko:RoadSegment ; uko:roadClassification ?class ; uko:numberOfLanes ?lanes ; uko:speedLimit ?mph .
+  ?seg a uko:RoadSegment ; uko:roadClassification ?class ; uko:numberOfLanes ?n ; uko:speedLimit ?mph .
   FILTER(?class IN ("primary", "secondary", "tertiary"))
   FILTER NOT EXISTS { ?seg uko:isOneWay true }
   VALUES (?lanes ?slow ?fast) { (2 0.018 0.004) (3 0.027 0.007) (4 0.011 0.002) (5 0.050 0.012) }
+  FILTER(?n = ?lanes)
   BIND(IF(?mph <= 30, ?slow, ?fast) AS ?value)
   BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RC-05:", STRAFTER(STR(?seg), "urn:"))) AS ?fact)
 }

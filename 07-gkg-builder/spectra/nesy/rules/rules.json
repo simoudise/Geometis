@@ -6,11 +6,11 @@
   "risk": "vehicle-pedestrian crashes at the intersection",
   "source_class": "codified",
   "source": "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-28",
-  "reads": "uko:IntersectionNode, uko:hasControlType, uko:TransitStop, geometry",
+  "reads": "uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:TransitStop and its subclasses, geometry",
   "writes": "reo:riskCondition reo:RC_TRANSIT_STOPS_NEAR_SIGNAL",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": "Almost every signalized intersection in San Francisco has three or more stops, so the factor barely varies."
+  "caveat": "Almost every signalized intersection in San Francisco has three or more stops, so the factor barely varies. Stations and station entrances do not count as stops. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet."
  },
  {
   "id": "RC-02",
@@ -19,11 +19,11 @@
   "risk": "vehicle-pedestrian crashes at the intersection",
   "source_class": "codified",
   "source": "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-29",
-  "reads": "uko:IntersectionNode, uko:hasControlType, uko:School and its subclasses, geometry",
+  "reads": "uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:School and its subclasses, geometry",
   "writes": "reo:riskCondition reo:RC_SCHOOL_NEAR_SIGNAL",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": ""
+  "caveat": "The distance runs to a point, not to the edge of the school grounds, so the rule can miss a school. Preschools count as schools, and the text read does not say which school types it means. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet."
  },
  {
   "id": "RC-03",
@@ -32,11 +32,11 @@
   "risk": "vehicle-pedestrian crashes at the intersection",
   "source_class": "codified",
   "source": "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-30",
-  "reads": "uko:IntersectionNode, uko:hasControlType, uko:Bar, place category, geometry",
+  "reads": "uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:placeCategory (Overture taxonomy_primary), geometry",
   "writes": "reo:riskCondition reo:RC_ALCOHOL_SALES_NEAR_SIGNAL",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": "The manual also counts restaurants, convenience stores and groceries that sell alcohol. The graph does not say which do, so the rule counts sure sellers only and can understate the level."
+  "caveat": "The manual also counts restaurants, convenience stores and groceries that sell alcohol. The graph does not say which do, so the rule counts sure sellers only and can understate the level. It leaves out dance clubs and distilleries. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet."
  },
  {
   "id": "RC-04",
@@ -48,8 +48,8 @@
   "reads": "road class, lane count, one-way tag, speed limit",
   "writes": "reo:crashShareFor reo:VehiclePedestrianAccidentEvent",
   "fires_on_low": "yes, where lanes are tagged",
-  "fires_on_missing": "no",
-  "caveat": "This is the ratio of pedestrian crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians."
+  "fires_on_missing": "yes: a missing one-way tag reads as two-way",
+  "caveat": "This is the ratio of these crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians; the manual gives other values for divided streets. The values come from the April 2009 text of the manual."
  },
  {
   "id": "RC-05",
@@ -61,20 +61,7 @@
   "reads": "road class, lane count, one-way tag, speed limit",
   "writes": "reo:crashShareFor reo:VehicleBicyclistAccidentEvent",
   "fires_on_low": "yes, where lanes are tagged",
-  "fires_on_missing": "no",
-  "caveat": "As RC-04. VALUES NOT YET CONFIRMED against the published table."
- },
- {
-  "id": "RC-06",
-  "title": "Speed limit in a residence or business district",
-  "kind": "R3",
-  "risk": "none (stand-in value)",
-  "source_class": "codified",
-  "source": "California Vehicle Code sections 22352(b)(1), 235 and 515, as in force in 2024",
-  "reads": "road class, speed limit source, uko:frontageOn, building, segment length",
-  "writes": "reo:inferredProperty uko:speedLimit",
-  "fires_on_low": "yes",
-  "fires_on_missing": "no",
-  "caveat": "The law applies only where no other limit is posted, and an untagged street may be posted. The rule applies the statute's ratio of buildings to street length to each segment."
+  "fires_on_missing": "yes: a missing one-way tag reads as two-way",
+  "caveat": "This is the ratio of these crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians; the manual gives other values for divided streets. The values come from the April 2009 text of the manual."
  }
 ]

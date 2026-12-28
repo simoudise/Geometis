@@ -8,6 +8,9 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
+uko:placeCategory a owl:DatatypeProperty ; rdfs:domain uko:PointOfInterest ; rdfs:range xsd:string ; rdfs:label "place category"@en ;
+    rdfs:comment "The most specific category that the source gives a place (Overture: taxonomy primary)."@en .
+
 mlo:ReasoningRule a owl:Class ; rdfs:label "Reasoning Rule"@en ;
     rdfs:comment "A rule that writes facts about streets, intersections, places, spaces or stops from other facts of the graph. Stored as a SPARQL CONSTRUCT query with an identifier and a version."@en .
 mlo:RuleSourceClass a owl:Class ; rdfs:label "Rule Source Class"@en ; rdfs:comment "Where a rule comes from."@en .
@@ -30,3 +33,8 @@ reo:inferredProperty a owl:ObjectProperty ; rdfs:domain mlo:LabelAssignment ; rd
     rdfs:comment "The property whose missing value the rule supplies (fact kind R3)."@en .
 reo:crashShareFor a owl:ObjectProperty ; rdfs:domain mlo:LabelAssignment ; rdfs:range owl:Class ; rdfs:label "crash share for"@en ;
     rdfs:comment "The crash type whose ratio to other crashes the value gives. Used only inside a reasoned label (R5), never as a risk condition."@en .
+mlo:RC-01 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Bus stops near a signalized intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
+mlo:RC-02 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "School near a signalized intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
+mlo:RC-03 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Alcohol sales near a signalized intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
+mlo:RC-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Pedestrian share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
+mlo:RC-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Bicycle share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .

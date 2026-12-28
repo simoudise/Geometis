@@ -254,7 +254,7 @@ Step 0 costs a few hours of Mac mini jobs plus expert time:
 
 E1 and E2 also train on 10% and 25% of the training blocks (C3).
 
-**Measures and pass rules.** The v44 rule decides every comparison. docs/pass-rule-supplement-2026-12-27.md settles the details of C2 to C5, the interval method and the use of E5 against E1; it waits for Evangelos's approval and is frozen before any run.
+**Measures and pass rules.** The v44 rule decides every comparison. docs/pass-rule-supplement-2026-12-27.md settles the details of C2 to C5, the interval method and the use of E5 against E1; Evangelos approved it on December 27 (register v66), and it is frozen.
 - **C1 (accuracy):** E2 beats E1, E4 and E5 at full labels. The report also gives the share of the E1-to-E7 gap that E2 recovers, and E2's gain over E2s.
 - **C2 (confidence):** Both E1 and E2 get split-conformal intervals calibrated to 90% coverage on validation blocks inside the training area. E2's intervals must be narrower than E1's, measured by the interval score within road class and separately on units with at least one crash. E2's gain over E2c measures the confidence channel.
 - **C3 (expedite):** The gap between E2 and E1 is larger at 10% labels than at 100%. The report gives the share of labels E2 needs to match E1 at 100%.
