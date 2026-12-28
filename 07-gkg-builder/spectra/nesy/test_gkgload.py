@@ -252,7 +252,9 @@ def test_deciding_run_slow_streets_and_cycleways():
     f = d / "attributes" / "road_segment.parquet"
     r = pd.read_parquet(f)
     one = {"access_type": "denied", "when": {"heading": "backward"}}
-    r["access_restrictions"] = [json.dumps([one, {"access_type": "allowed", "when": {"using": ["at_destination"]}}, {"access_type": "denied", "when": None}])] * 2
+    r["access_restrictions"] = [json.dumps([one, {"access_type": "allowed", "when": {"using": ["at_destination"]}}, {"access_type": "denied", "when": None},
+                                             {"access_type": "designated", "when": {"mode": ["bicycle"]}}, {"access_type": "designated", "when": {"mode": ["foot"]}}, {"access_type": "allowed", "when": {"mode": ["foot"]}},
+                                             {"access_type": "denied", "when": {"vehicle": [{"dimension": "weight", "comparison": "greater_than", "value": 3, "unit": "t"}]}}])] * 2
     r["speed_limit_value"], r["speed_limit_unit"], r["speed_limit_mph"], r["speed_limit_source"] = 15.0, "mph", [15.0, 15.0], "posted"
     r.loc[2] = r.loc[1]
     r.loc[2, ["eid", "speed_limit_value", "speed_limit_unit", "speed_limit_mph", "speed_limit_source"]] = [20, None, None, 30.0, "class_median"]
@@ -266,7 +268,10 @@ def test_deciding_run_slow_streets_and_cycleways():
     b, _ = block(g, "uko:Road")
     x = lambda k: b.num[:, b.names.index(k)].tolist()
     assert x("access_restrictions.rules=denied|backward|any|whole|always") == [1, 1, 1]                             # the one-way rule stays
-    assert [k for k in b.names if k.startswith("access") and x(k)[0]] == ["access_restrictions.rules=denied|backward|any|whole|always"]
+    keep = {"allowed|both|foot|whole|always", "denied|backward|any|whole|always", "denied|both|any|whole|vehicle=greater_than weight t 3"}
+    rules = {k.split("=", 1)[1]: x(k) for k in b.names if k.startswith("access") and "=" in k}
+    assert {k for k, v in rules.items() if v[0]} == keep                                                            # one-way rules and weight limits stay
+    assert rules["designated|both|bicycle|whole|always"][1] == 1 and rules["designated|both|foot|whole|always"][1] == 1   # other streets keep their designations
     assert np.allclose(x("speed_limit_mph"), np.log1p([30, 15, 30])) and sum(x("speed_limit_value")) > 0           # the 15 mph tag leaves on the Slow Street only
     assert g.lookup[17] == -1 and g.lookup[16] >= 0 and "table:rail_segment.shared_connector:fwd" not in g.rel     # a marked way leaves with its edges
 
@@ -275,20 +280,20 @@ def test_a_removed_cycleway_leaves_no_trace():
     """The way, its observation and its count at the node leave, and the last entity of the file keeps its own type."""
     d = export()
     n = pd.read_parquet(d / "nodes.parquet")
-    pd.concat([n[n.eid != 11], pd.DataFrame({"eid": [20, 21, 22, 23, 24], "uko_class": ["uko:Way", "uko:Way", "uko:WalkNode", "uko:ComfortObservation", "uko:IntersectionControlType"],
-                                             "src": ["ped", "ped", "pnode", "comfort", "uko_individual"], "urn": ["y1", "y2", "k1", "o2", "sig"]})]).to_parquet(d / "nodes.parquet")
+    pd.concat([n[n.eid != 11], pd.DataFrame({"eid": [20, 21, 22, 25, 23, 24], "uko_class": ["uko:Way", "uko:Way", "uko:WalkNode", "uko:WalkNode", "uko:ComfortObservation", "uko:IntersectionControlType"],
+                                             "src": ["ped", "ped", "pnode", "pnode", "comfort", "uko_individual"], "urn": ["y1", "y2", "k1", "k2", "o2", "sig"]})]).to_parquet(d / "nodes.parquet")
     pd.DataFrame({"subj": [3], "obj": [24], "pid": [254], "value_m": [np.nan]}).to_parquet(d / "edges" / "rel_119_uko_hasControlType.parquet")
-    pd.DataFrame({"eid": [20, 21], "from_node": ["k1", "k1"], "to_node": [None, None], "geom_wkb_hex": [pt(), pt()]}).to_parquet(d / "attributes" / "pedestrian_edge.parquet")
-    pd.DataFrame({"eid": [22], "degree": [2], "geom_wkb_hex": [pt()]}).to_parquet(d / "attributes" / "pedestrian_node.parquet")
+    pd.DataFrame({"eid": [20, 21], "from_node": ["k1", "k1"], "to_node": ["k2", None], "geom_wkb_hex": [pt(), pt()]}).to_parquet(d / "attributes" / "pedestrian_edge.parquet")
+    pd.DataFrame({"eid": [22, 25], "urn": ["k1", "k2"], "degree": [2, 1], "geom_wkb_hex": [pt(), pt()]}).to_parquet(d / "attributes" / "pedestrian_node.parquet")
     c = pd.read_parquet(d / "values" / "comfort.parquet")
     pd.concat([c, c.assign(eid=23, feature_eid=20)]).to_parquet(d / "values" / "comfort.parquet")
     deg = lambda g: float(np.expm1(block(g, "uko:WalkNode")[0].num[0, 0]).round(3))
     g = G(d)
-    assert deg(g) == 2 and g.lookup[23] >= 0
+    assert deg(g) == 2 and g.lookup[23] >= 0 and g.lookup[25] >= 0
     g = G(d, crash_marks=marks(way="y1"))
-    assert g.lookup[[20, 23]].tolist() == [-1, -1] and g.lookup[21] >= 0 and g.lookup[10] >= 0 and deg(g) == 1
+    assert g.lookup[[20, 23, 25]].tolist() == [-1, -1, -1] and g.lookup[21] >= 0 and g.lookup[10] >= 0 and deg(g) == 1
     assert g.kind[-1] == "uko_individual" and block(g, "uko:IntersectionControlType")[0].vocab["individual"] == [None, "sig"]
-    assert g.man["deciding_run"]["walkway_nodes"] == {"lost a way": 1, "left with no way": 0}
+    assert g.man["deciding_run"]["walkway_nodes"] == {"lost a way": 2, "left with no way, removed": 1}
 
 
 def test_crash_marks():

@@ -21,10 +21,11 @@ Entities that leave (all recorded in the manifest):
 - signals that started in 2024 or later, or without a recorded year (register v64, v65), with every field that shows them;
 - "pending" and "future" marks on signals and cameras count as missing (register v65); a pending pedestrian signal reads
   "NONE", because the city lists it as not installed and every other signal has a value.
-The deciding run (crash_marks given, register v61 N7, v65 and v68) also leaves out: every countermeasure; red-light cameras;
+The deciding run (crash_marks given, register v61 N7, v65, v68 and v70) also leaves out: every countermeasure; red-light cameras;
 the city's 20 mph limits and every 20 mph tag of OpenStreetMap; every protected lane (class IV) except those that the city
-dates before 2019; the access rules and 15 mph tags on Slow Streets; the separately mapped cycleways beside the lanes that
-left. crash_marks.py names those streets and ways, outside Low.
+dates before 2019; on Slow Streets the 15 mph tags, the access rules that limit use or bar travel both ways, and the bicycle
+and foot designations (one-way rules and weight limits stay); the separately mapped cycleways beside the lanes that left, with
+their observations and the walkway nodes that then have no way. crash_marks.py names those streets and ways, outside Low.
 Position is kept in G.xy for edge distances and bearings only, never as an input.
 """
 import argparse
@@ -154,10 +155,13 @@ def signals_to_leave(marks, folder):
     return set(z.node_eid[z.node_mark != "before 2024"].astype(int))
 
 
-def limits_access(k):
-    """An Overture access rule that limits use or bars travel in both directions, as the Slow Streets carry. A one-way rule stays."""
+def shows_slow_street(k):
+    """An access rule that leaves a Slow Street in the deciding run: one that limits use, bars travel in both directions, or
+    designates the street for bicycles or walking (register v68, v70). One-way rules and weight limits stay."""
     w = k.get("when") or {}
-    return bool(w.get("using")) or (k.get("access_type") == "denied" and not w.get("heading"))
+    if k.get("access_type") == "designated":
+        return bool({"bicycle", "foot"} & set(w.get("mode") or []))
+    return bool(w.get("using")) or (k.get("access_type") == "denied" and not w.get("heading") and not w.get("vehicle"))
 
 
 def without_iv(x):
@@ -305,8 +309,10 @@ class GKG:
             w = self.marked.index[self.marked.cycleway]
             ways = self.ways_out = set(t.eid[t.urn.isin(w)].tolist())
             out["cycleway beside a protected lane that left (register v68)"] = ways
+            lone = self._lone_nodes(ways)
+            out["walkway node left with no way by those cycleways (register v70)"] = lone
             see = [pq.read_table(f, columns=["eid", "feature_eid"]).to_pandas() for f in sorted((self.dir / "values").glob("*.parquet"))]
-            out["observation of such a cycleway"] = set().union(*(set(d.eid[d.feature_eid.isin(ways)].tolist()) for d in see))
+            out["observation of such a cycleway or node"] = set().union(*(set(d.eid[d.feature_eid.isin(ways | lone)].tolist()) for d in see))
         self.man["entities_left_out"] = {k: len(v) for k, v in out.items()}
         return set().union(*out.values()) if out else set()
 
@@ -452,16 +458,31 @@ class GKG:
                 self._fill(name, self.at(g.index.to_numpy()), g.reset_index(drop=True), {"points": "num", "node_m": "num"})
                 self.man["fields"]["(link) signal_place"] = note
 
+    def _ways_lost(self, ways):
+        """How many of its ways each walkway node loses with the given cycleways, by urn."""
+        f = self.dir / "attributes" / "pedestrian_edge.parquet"
+        if not ways or not f.exists():
+            return pd.Series(dtype=int)
+        e = pq.read_table(f, columns=["eid", "from_node", "to_node"]).to_pandas()
+        e = e[e.eid.isin(ways)]
+        return pd.concat([e.from_node, e.to_node]).value_counts()
+
+    def _lone_nodes(self, ways):
+        less = self._ways_lost(ways)
+        if not len(less):
+            return set()
+        n = pq.read_table(self.dir / "attributes" / "pedestrian_node.parquet", columns=["eid", "urn", "degree"]).to_pandas()
+        lost = n.urn.map(less).fillna(0)
+        return set(n.eid[(lost > 0) & (pd.to_numeric(n.degree) <= lost)].tolist())
+
     def _degree_out(self, n):
         """The number of ways at each walkway node, without the cycleways that left."""
-        e = pq.read_table(self.dir / "attributes" / "pedestrian_edge.parquet", columns=["eid", "from_node", "to_node"]).to_pandas()
-        e = e[e.eid.isin(self.ways_out)]
-        less = pd.concat([e.from_node, e.to_node]).value_counts().reindex(self.urn.to_numpy(object)[self.at(n.eid)]).fillna(0).to_numpy()
+        less = n.urn.map(self._ways_lost(self.ways_out)).fillna(0)
         n = n.copy()
         n["degree"] = pd.to_numeric(n.degree) - less
         if (n.degree < 0).any():
             raise ValueError("a walkway node has fewer ways than the cycleways that left it")
-        self.man.setdefault("deciding_run", {})["walkway_nodes"] = {"lost a way": int((less > 0).sum()), "left with no way": int(((less > 0) & (n.degree == 0)).sum())}
+        self.man.setdefault("deciding_run", {})["walkway_nodes"] = {"lost a way": int((less > 0).sum()), "left with no way, removed": int(((less > 0) & (n.degree == 0)).sum())}
         return n
 
     def _marks(self, eid):
@@ -511,7 +532,7 @@ class GKG:
         for i in np.flatnonzero(m["slow"]):
             old = r.access_restrictions[i] if "access_restrictions" in r else None
             x = json.loads(old) if isinstance(old, str) and old else []
-            y = [k for k in x if not limits_access(k)]
+            y = [k for k in x if not shows_slow_street(k)]
             if len(y) < len(x):
                 r.at[i, "access_restrictions"], acc[i] = (json.dumps(y) if y else None), True
         km = lambda z: round(float(r.length_m[z].sum() / 1000), 2) if "length_m" in r else None
