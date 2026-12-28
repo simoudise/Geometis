@@ -251,7 +251,7 @@ class GKG:
     def __init__(self, folder, drop_signals=None, crash_marks=None, profile=False):
         if drop_signals is None and not profile:
             raise ValueError("name the signals that leave (signals_to_leave); register v64 and v65 remove them from every run")
-        self.dir, self.profile, self.unlisted = Path(folder), profile, {}
+        self.dir, self.profile, self.unlisted, self.ways_out = Path(folder), profile, {}, set()
         crash_following = crash_marks is None
         self.marked = None if crash_following else pd.read_parquet(crash_marks).set_index("urn")
         self.man = {"export": str(folder), "crash_following": crash_following, "fields": {}, "entities_left_out": {}, "edges": {}, "unlisted": self.unlisted}
@@ -303,7 +303,10 @@ class GKG:
             out["work zone: not known to have ended before 2024 (register v44)"] = set(e[~(d < W0).to_numpy(bool)].tolist())
         if self.marked is not None:
             w = self.marked.index[self.marked.cycleway]
-            out["cycleway beside a protected lane that left (register v68)"] = set(t.eid[t.urn.isin(w)].tolist())
+            ways = self.ways_out = set(t.eid[t.urn.isin(w)].tolist())
+            out["cycleway beside a protected lane that left (register v68)"] = ways
+            see = [pq.read_table(f, columns=["eid", "feature_eid"]).to_pandas() for f in sorted((self.dir / "values").glob("*.parquet"))]
+            out["observation of such a cycleway"] = set().union(*(set(d.eid[d.feature_eid.isin(ways)].tolist()) for d in see))
         self.man["entities_left_out"] = {k: len(v) for k, v in out.items()}
         return set().union(*out.values()) if out else set()
 
@@ -313,7 +316,8 @@ class GKG:
         self.table_of = {}
         for f in sorted((self.dir / "attributes").glob("*.parquet")):
             if "eid" in pq.read_schema(f).names:
-                kind[self.at(pq.read_table(f, columns=["eid"])["eid"].to_numpy())] = f.stem
+                i = self.at(pq.read_table(f, columns=["eid"])["eid"].to_numpy())
+                kind[i[i >= 0]] = f.stem                                # an entity that left has no place (-1)
         kind[self.at(self.aux.eid.to_numpy())] = "aux:" + self.aux.kind.to_numpy(object)
         for f in sorted((self.dir / "values").glob("*.parquet")):
             i = self.at(pq.read_table(f, columns=["eid"])["eid"].to_numpy())
@@ -394,6 +398,8 @@ class GKG:
                 if self.marked is not None and "rlcam" in df:
                     self.man.setdefault("deciding_run", {})["red_light_cameras_left_out"] = int(df.rlcam.notna().sum())
                     df["rlcam"] = None
+            if name == "pedestrian_node" and self.ways_out:
+                df = self._degree_out(df)
             if name == "segment_city_attr" and self.marked is not None:
                 df = self._city_out(df)
             if name == "road_segment" and "lts_inputs" in df:
@@ -445,6 +451,18 @@ class GKG:
                 g = d.groupby(d.node_eid.astype("int64")).agg(points=("points", "sum"), node_m=("node_m", "min"))
                 self._fill(name, self.at(g.index.to_numpy()), g.reset_index(drop=True), {"points": "num", "node_m": "num"})
                 self.man["fields"]["(link) signal_place"] = note
+
+    def _degree_out(self, n):
+        """The number of ways at each walkway node, without the cycleways that left."""
+        e = pq.read_table(self.dir / "attributes" / "pedestrian_edge.parquet", columns=["eid", "from_node", "to_node"]).to_pandas()
+        e = e[e.eid.isin(self.ways_out)]
+        less = pd.concat([e.from_node, e.to_node]).value_counts().reindex(self.urn.to_numpy(object)[self.at(n.eid)]).fillna(0).to_numpy()
+        n = n.copy()
+        n["degree"] = pd.to_numeric(n.degree) - less
+        if (n.degree < 0).any():
+            raise ValueError("a walkway node has fewer ways than the cycleways that left it")
+        self.man.setdefault("deciding_run", {})["walkway_nodes"] = {"lost a way": int((less > 0).sum()), "left with no way": int(((less > 0) & (n.degree == 0)).sum())}
+        return n
 
     def _marks(self, eid):
         """Marks of crash_marks.py for each segment."""

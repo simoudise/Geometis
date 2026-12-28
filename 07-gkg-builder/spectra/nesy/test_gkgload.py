@@ -271,6 +271,26 @@ def test_deciding_run_slow_streets_and_cycleways():
     assert g.lookup[17] == -1 and g.lookup[16] >= 0 and "table:rail_segment.shared_connector:fwd" not in g.rel     # a marked way leaves with its edges
 
 
+def test_a_removed_cycleway_leaves_no_trace():
+    """The way, its observation and its count at the node leave, and the last entity of the file keeps its own type."""
+    d = export()
+    n = pd.read_parquet(d / "nodes.parquet")
+    pd.concat([n[n.eid != 11], pd.DataFrame({"eid": [20, 21, 22, 23, 24], "uko_class": ["uko:Way", "uko:Way", "uko:WalkNode", "uko:ComfortObservation", "uko:IntersectionControlType"],
+                                             "src": ["ped", "ped", "pnode", "comfort", "uko_individual"], "urn": ["y1", "y2", "k1", "o2", "sig"]})]).to_parquet(d / "nodes.parquet")
+    pd.DataFrame({"subj": [3], "obj": [24], "pid": [254], "value_m": [np.nan]}).to_parquet(d / "edges" / "rel_119_uko_hasControlType.parquet")
+    pd.DataFrame({"eid": [20, 21], "from_node": ["k1", "k1"], "to_node": [None, None], "geom_wkb_hex": [pt(), pt()]}).to_parquet(d / "attributes" / "pedestrian_edge.parquet")
+    pd.DataFrame({"eid": [22], "degree": [2], "geom_wkb_hex": [pt()]}).to_parquet(d / "attributes" / "pedestrian_node.parquet")
+    c = pd.read_parquet(d / "values" / "comfort.parquet")
+    pd.concat([c, c.assign(eid=23, feature_eid=20)]).to_parquet(d / "values" / "comfort.parquet")
+    deg = lambda g: float(np.expm1(block(g, "uko:WalkNode")[0].num[0, 0]).round(3))
+    g = G(d)
+    assert deg(g) == 2 and g.lookup[23] >= 0
+    g = G(d, crash_marks=marks(way="y1"))
+    assert g.lookup[[20, 23]].tolist() == [-1, -1] and g.lookup[21] >= 0 and g.lookup[10] >= 0 and deg(g) == 1
+    assert g.kind[-1] == "uko_individual" and block(g, "uko:IntersectionControlType")[0].vocab["individual"] == [None, "sig"]
+    assert g.man["deciding_run"]["walkway_nodes"] == {"lost a way": 1, "left with no way": 0}
+
+
 def test_crash_marks():
     import crash_marks as K
     line = lambda y, a=0, b=100: shapely.LineString([(a, y), (b, y)])
