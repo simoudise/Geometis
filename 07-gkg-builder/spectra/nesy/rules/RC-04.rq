@@ -8,7 +8,7 @@
 # Writes: reo:crashShareFor reo:VehiclePedestrianAccidentEvent
 # Fires on Low: yes, where lanes are tagged
 # Fires on missing data: yes: a missing one-way tag reads as two-way
-# Caveat: This is the ratio of these crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians; the manual gives other values for divided streets. The values come from the April 2009 text of the manual.
+# Caveat: This is the ratio of these crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians; the manual gives other values for divided streets. The values come from the April 2009 text of the manual. The graph must hold lanes, speed limits and one-way tags for core segments only; the rule text does not check the core area.
 PREFIX uko: <urn:urban-kg:>
 PREFIX reo: <urn:route-event-kg:>
 PREFIX mlo: <urn:mobility-label-kg:>

@@ -85,10 +85,11 @@ for r in road[arterial | road.eid.isin(adj.obj)].itertuples():
             g.add((ent(r.eid), U.isOneWay, Literal(bool(r.oneway))))
 for r, p in zip(stop.itertuples(), xy(stop)):
     put(r.eid, r.uko_class, p)
-keep = place.uko_class.astype(str).str.contains("School") | place.taxonomy_primary.notna()
+is_school = place.uko_class.astype(str).str.removeprefix("uko:").isin([str(k)[13:] for k in onto.transitive_subjects(RDFS.subClassOf, U.School)])      # Preschool included
+keep = is_school | place.taxonomy_primary.notna()
 cats = set((rules / "RC-03.rq").read_text().split('IN ("bar"')[1].split("))")[0].replace('"', "").replace(" ", "").split(",")) - {""} | {"bar"}
-for r, p, k in zip(place.itertuples(), xy(place), keep):
-    if k and ("School" in str(r.uko_class) or r.taxonomy_primary in cats):
+for r, p, k, sc in zip(place.itertuples(), xy(place), keep, is_school):
+    if k and (sc or r.taxonomy_primary in cats):
         put(r.eid, r.uko_class, p)
         if isinstance(r.taxonomy_primary, str):
             g.add((ent(r.eid), U.placeCategory, Literal(r.taxonomy_primary)))
@@ -104,7 +105,7 @@ ok = ((node.eid.map(legs) == 4) & node.eid.isin(art)).to_numpy()
 count = lambda q: np.array([len(x) for x in cKDTree(q).query_ball_point(P["n"], 304.8)]) if len(q) else np.zeros(len(node), int)
 st = stop[~stop.uko_class.isin(["StationEntrance", "TransitStation"])]
 k1 = count(xy(st))
-k2 = count(xy(place[place.uko_class.astype(str).str.contains("School")]))
+k2 = count(xy(place[place.uko_class.astype(str).str.removeprefix("uko:").isin(["School", "PrivateSchool", "HighSchool", "MiddleSchool", "ElementarySchool", "Preschool"])]))
 k3 = count(xy(place[place.taxonomy_primary.isin(cats)]))
 want = {}
 for i, k, f in (("RC-01", k1, lambda n: 4.15 if n >= 3 else 2.78), ("RC-02", k2, lambda n: 1.35), ("RC-03", k3, lambda n: 1.56 if n >= 9 else 1.12)):
@@ -112,13 +113,27 @@ for i, k, f in (("RC-01", k1, lambda n: 4.15 if n >= 3 else 2.78), ("RC-02", k2,
 seg = road[arterial & (road.oneway != True) & road.lanes.isin([2, 3, 4, 5]) & road.speed_limit_mph.notna()]      # noqa: E712
 for i, v in (("RC-04", {2: (.036, .005), 3: (.041, .013), 4: (.022, .009), 5: (.030, .023)}), ("RC-05", {2: (.018, .004), 3: (.027, .007), 4: (.011, .002), 5: (.050, .012)})):
     want[i] = {int(e): v[int(n)][0 if s <= 30 else 1] for e, n, s in zip(seg.eid, seg.lanes, seg.speed_limit_mph)}
+# the same rules as SQL views
+import duckdb                                                                       # noqa: E402
+db = duckdb.connect()
+sn = pd.DataFrame({"eid": node.eid, "x": P["n"][:, 0], "y": P["n"][:, 1]})
+lg = adj[["subj", "obj"]].rename(columns={"subj": "node", "obj": "seg"})
+sg = pd.DataFrame({"eid": road.eid, "class": road.road_classification, "lanes": pd.to_numeric(road.lanes), "mph": road.speed_limit_mph, "oneway": road.oneway.astype("boolean"), "arterial_core": arterial})
+th = pd.concat([d.assign(category=d.get("taxonomy_primary"), x=xy(d)[:, 0], y=xy(d)[:, 1])[["eid", "uko_class", "category", "x", "y"]].astype({"uko_class": str, "category": object}) for d in (stop, place)])
+th["uko_class"] = th.uko_class.str.removeprefix("uko:")
+ia = pd.DataFrame([(str(k)[13:], c) for c in ("School", "TransitStop", "TransitStation", "StationEntrance") for k in onto.transitive_subjects(RDFS.subClassOf, U[c])], columns=["class", "ancestor"])
+for name, d in (("signal_node", sn), ("leg", lg), ("segment", sg), ("thing", th), ("is_a", ia)):
+    db.register("in_" + name, d)
+    db.execute(f"CREATE TABLE {name} AS SELECT * FROM in_{name}")
+db.execute((rules / "sql" / "codified.sql").read_text())
 bad = 0
 for i in [r["id"] for r in json.loads((rules / "rules.json").read_text())]:
     f = g.query((rules / f"{i}.rq").read_text()).graph
     got = {int(str(o).split(":e")[-1]): float(f.value(s, M.labelNumericValue)) for s, o in f.subject_objects(M.attachedTo)}
     same = got == want[i]
-    bad += not same or not got
-    print(" ", i, "facts", len(got), "same as pandas", same, "by value", pd.Series(got).value_counts().sort_index().to_dict() if got else {})
+    view = {int(e): float(v) for e, v in db.execute(f"SELECT eid, value FROM {i.lower().replace('-', '_')}").fetchall()}
+    bad += not same or not got or view != got
+    print(" ", i, "facts", len(got), "same as pandas", same, "same as SQL", view == got, "by value", pd.Series(got).value_counts().sort_index().to_dict() if got else {})
 km = road.set_index("eid").length_m
 s4 = pd.Index(want["RC-04"])
 print("  RC-04 km", round(km[s4].sum() / 1000, 1), "with a one-way tag of 'no'", round(km[seg.eid[seg.oneway == False]].sum() / 1000, 1))      # noqa: E712

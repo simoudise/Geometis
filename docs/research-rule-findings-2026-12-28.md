@@ -207,7 +207,7 @@ The core area of each Low draw holds 9,182 nodes where three or more streets mee
 
 The road-class counts and the stops near intersections in the log cover all 40,222 nodes, so they are not in the table. **Legs and one-way streets alone reach far more places than RC-01 to RC-05**, but the network already reads both.
 
-**The leg counts are not counts of real intersections.** The code does not merge nodes, so a divided street that crosses another street gives two four-leg nodes, and a ramp merge counts as three legs. One-way segments include motorways and probably the halves of divided streets. Only 30% of the segments have a lane tag, so the lane counts are minimums.
+**The leg counts are not counts of real intersections.** The code does not merge nodes, so a divided street that crosses another street gives two four-leg nodes, and a ramp merge counts as three legs. One-way segments include motorways and probably the halves of divided streets. Only 30% of the segments have a lane tag, so the lane counts are minimums. The school row leaves out the 260 preschools of Low.
 
 ## 10. Rules That the Findings Would Give, and Open Points
 

@@ -47,7 +47,8 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - **Decided (register v74).** K: Austin's lane value at intersections (1.45) can become a rule after the search ends. L: New York's bus-stop value stays out.
 - **Waiting for Evangelos.** docs/rule-set-expert-2026-12-29.md, draft 2, holds six candidate expert rules (RE-01 to RE-05, RE-07) and three questions (M, N, O). A devil's-advocate agent checked both drafts. His answers are provisional until he has seen the maps. rules/proposed_terms.ttl holds the draft terms.
 - **After December 30, 23:59 UTC.** Write the research rules, have an agent check them against the sources, run all rules on Low, compile them to SQL views, freeze the rule set, propose the ontology release, and hand item B4 to the verification chat. Nothing trains before B1 to B6 pass.
-- **Job numbers.** The next main-queue job is 639. The next status job is s748, and the build chat uses numbers up to s759.
+- **SQL views.** rules/sql/codified.sql holds the five codified rules as SQL views (jobs 640 and 641). The research and expert rules still need theirs.
+- **Job numbers.** The next main-queue job is 642. The next status job is s751, and the build chat uses numbers up to s759.
 
 ## State on December 29, 2026, 01:10 UTC (BUILD chat; B1 to B3 confirmed by the verification chat; decisions wait)
 
@@ -107,7 +108,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - **Item B2 is READY for the verification chat.** Low draws r4, job 626: ~/geometis-data/low/low-draw1-2026-12-27-r4 (16aca7698fa0...) and low-draw2-2026-12-27-r4 (dfceb677b252...). An independent agent confirmed them. Nobody uses r2 or r3.
 - **Item B3 is NOT READY.** The loader (work/spectra/r626; gkgload.py ff07c9f38643...) removes exactly what v65 names: signals from 2024 on or without a year in every run, and the crash-following inputs in the deciding run. The streets are named in ~/geometis-data/low/crash-marks-2026-12-27.parquet (cdd08a231c78...), outside Low. Some removed information still shows through other inputs. Decisions A and B are in docs/crash-following-inputs-and-kerbs-2026-12-27.md, section 1.1. An independent agent checked both notes, and its fixes are applied.
 - **A small defect waits for the same rebuild:** crash_marks.py says that it counts streets changed in 2024-2025, and it does not.
-- **Codified rules, draft 2** (docs/rule-set-codified-2026-12-27.md). An independent agent found that three of the six rules returned nothing on the real graph. They are corrected, RC-06 is removed, and job 629 matched every rule on both draws with separate code. Nobody has read the 2010 Highway Safety Manual; its values rest on the April 2009 text. Decisions D1 to D3 are in section 2. The search for research findings waits for D1.
+- **Codified rules, draft 2** (docs/rule-set-codified-2026-12-27.md). An independent agent found that three of the six rules returned nothing on the real graph. They are corrected, RC-06 is removed, and job 629 matched every rule on both draws with separate code (job 641 replaces it: RC-02 has 209 and 204 facts, because job 629 dropped the preschools). Nobody has read the 2010 Highway Safety Manual; its values rest on the April 2009 text. Decisions D1 to D3 are in section 2. The search for research findings waits for D1.
 - **Main objection from that check:** E1 already reads the inputs of these rules, so the rules add published weights and no new data.
 - The Mac mini has no rdflib; jobs 628 and 629 load it from wheel files beside the script. The MacBook's shell does not start for lack of free disk space (it needs up to 17 GB). Jobs still run through file copies.
 - Main queue: last 629 (next 630). Status lane: last s693 (next s696).

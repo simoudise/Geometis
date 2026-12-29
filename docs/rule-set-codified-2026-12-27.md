@@ -6,12 +6,12 @@ INTERNAL. Build chat. No model has trained, and no rule has been compared with a
 
 **First finding: these rules add published weights, not new data.** The network without reasoning (E1) already reads the signals, stops, schools and places that the rules use. E2 must beat E1 by about 1,900 to 2,100 points of deviance. On December 25 the full attribute table gained only 1,432 over the common table. A larger rule set does not remove this difficulty by itself.
 
-**Second finding: the rules reach little of Low.** Job 629 ran the queries on both draws of the Low graph (r4). Separate pandas code returned the same facts for every rule. The table gives draw 1; draw 2 has 230, 189, 194 and 3,304 facts.
+**Second finding: the rules reach little of Low.** Job 640 ran the queries on both draws of the Low graph (r4). Separate pandas code and the SQL views returned the same facts for every rule. The table gives draw 1; draw 2 has 230, 204, 194 and 3,304 facts. (Job 629 gave 186 and 189 for RC-02, because the test runner left the preschools out of both the graph and the pandas check. The rule did not change.)
 
 | Rule | Facts in draw 1 | Share |
 |---|---|---|
 | RC-01, bus stops | 242 intersections (234 with the top value) | 2.7% of the 8,986 intersections with three or more legs that are not service roads or tracks |
-| RC-02, schools | 186 intersections | 2.1% |
+| RC-02, schools | 209 intersections | 2.3% |
 | RC-03, alcohol sales | 209 intersections | 2.3% |
 | RC-04 and RC-05, crash-type shares | 3,280 segments, 135 km | 8% of the 1,794 km of streets without service roads, tracks, motorways and unclassified ways of unknown type |
 
@@ -20,7 +20,7 @@ INTERNAL. Build chat. No model has trained, and no rule has been compared with a
 - **RC-04 and RC-05 are not risk conditions.** They give the ratio of pedestrian or bicycle crashes to other crashes, so they cannot enter E2 as facts about risk. They also fire on missing data: 120 of the 135 km carry no one-way tag, and the rules read such a street as two-way.
 - **The build chat tested two sources, not every codified standard.** It has not searched FHWA's Crash Modification Factors Clearinghouse, the MUTCD or NACTO's guides.
 
-**What follows.** These five rules alone cannot give the reasoning a fair test. It does not follow that more rules will. **Claim C5 cannot pass with these rules alone.** C5 needs three rules with at least 100 intersections where each could newly fire. Draw 1 has 258 four-leg marked intersections, which leaves at most 16, 72 and 49. C5 would then be descriptive only.
+**What follows.** These five rules alone cannot give the reasoning a fair test. It does not follow that more rules will. **Claim C5 cannot pass with these rules alone.** C5 needs three rules with at least 100 intersections where each could newly fire. Draw 1 has 258 four-leg marked intersections, which leaves at most 16, 49 and 49. C5 would then be descriptive only.
 
 ## 2. Decisions, Approved December 28 (Register v67)
 
@@ -99,7 +99,7 @@ rules/proposed_terms.ttl drafts them. They ship only as a release that Evangelos
 - **MLO:** the classes ReasoningRule (one individual per rule) and RuleSourceClass (three individuals); the properties producedByRule, ruleSourceClass, ruleSourceCitation, ruleVersion and firesOnMissingData.
 - **REO:** the class RiskCondition with one individual per R1 rule; the properties riskCondition, inferredProperty and crashShareFor.
 
-The compilation to SQL views is not written yet.
+rules/sql/codified.sql holds the five codified rules as SQL views (design decision N5). Jobs 640 and 641 confirmed on both draws that each view gives exactly the facts of its SPARQL text on these inputs. An independent agent recounted RC-01 to RC-03 and compared the views with the texts on made-up graphs. It found three differences that Low does not contain, and the views were corrected before job 641. The views run in DuckDB on the exported graph; the database geometis does not change.
 
 ## Sources
 

@@ -23,7 +23,7 @@ Design section 3.1 marks the rule on unsignalized crossings of four or more lane
 
 **The place factors in San Francisco.** The build chat counted how many of the 1,224 signalized core intersections fall in each factor level, without reading any outcome (status job s622):
 - 97% have three or more stops within 1,000 feet, so the transit factor is the same almost everywhere and cannot separate intersections.
-- 77% have a school.
+- 77% have a school (the count left out preschools).
 - With bars, wineries and breweries only, 19% have no outlet, 49% have one to eight and 33% have nine or more. Only the alcohol factor varies enough to be useful.
 
 **Decision R1, approved (register v64).** Load OpenStreetMap signals into Low and thin them to the 25th-percentile city. The build chat recommended it for one reason: a real 25th-percentile city has this data, and leaving it out gives Low less data than the city it stands for. E1 reads the signals too, so the change does not favor the reasoning.
