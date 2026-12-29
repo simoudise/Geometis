@@ -42,6 +42,13 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 29, 2026, 01:10 UTC (BUILD chat; B1 to B3 confirmed by the verification chat; decisions wait)
+
+- **Items B1, B2 and B3 are CONFIRMED** (docs/verification-b1-b3-2026-12-28.md, commit 7454a72).
+- **Open with Evangelos:** decisions H, I and J (crash-following note, section 1.4), and the eight protocol points of the research search (docs/research-rule-findings-2026-12-28.md, section 10).
+- **Items B4, B5 and B6 are not ready.** B4 needs the frozen rule set and the ontology release; B5 needs Step 0; B6 needs the gate.
+- Main queue: last 638 (next 639). Status lane: next s740 (use s740 to s759 only; the verification chat used s760 to s789).
+
 ## State on December 29, 2026, 00:00 UTC (BUILD chat; register v71; job 638 done; B3 ready)
 
 - **Register v70** (branch ontology-audit 15cc21e; project; Drive addition file): on Slow Streets the bicycle and foot designations leave the deciding run and the weight limits stay; walkway nodes left without a way leave.

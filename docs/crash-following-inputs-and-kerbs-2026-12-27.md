@@ -74,6 +74,23 @@ Three traces stay. Evangelos accepted them as stated limits (register v71 and v7
 
 Version 70 weakened the main leak. The groups of access rules that hold a quarter of the Slow Streets were 98% Slow Streets before version 70, 33% after it and 1.5% after version 71, against 0.9% of all segments. Two unused paths in the loader could have misread an entity that left; both are closed in job 638, but no unit test covers them.
 
+### 1.4 Verification Chat's Report on B1 to B3, and Three Open Decisions (December 29)
+
+The verification chat confirmed B1, B2 and B3 with its own code (docs/verification-b1-b3-2026-12-28.md). It did not compare the deciding run value by value. The build chat's independent agent had done that on all three graphs (status jobs s700 to s734).
+
+| No. | Question | Recommendation |
+|---|---|---|
+| H | The loader leaves out 133 identifier fields and 54 bookkeeping fields without a ruling. May one rule keep them out of every model? | Yes. The rule also covers map-editing traces (check dates, survey dates, the edit count of a way) and the parking meter's zone, a location code. Routes at a stop still enter through the graph's links. |
+| I | May the limits in section 1.2 and the report's three small traces (way splits, walks computed over removed cycleways, class medians) stand as stated limits? | Yes |
+| J | Should the gate and step 1 also report each gain without the streets whose 20 mph limit, protected lane or Slow Street status was removed? The added table decides nothing and needs no training. | Yes |
+
+**Two corrections to the report's reasoning.**
+
+- The report says that only the limits accepted in versions 71 and 72 can favor the full graph. The first limit in section 1.2 can too: missing speed values point to removed 20 mph streets more strongly in the full graph (27% and 31%) than in Low (13% and 21%). Decision J makes both leaks visible.
+- The report says that Low's extra links can only favor Low. Some of them are wrong links, because a building links to the nearest sidewalk that remains, so they can also hurt Low. They match what a data-poor city would produce, which is why the build chat recommends accepting them.
+
+**Lanes and bikeways in Low.** They show on 24.7% and 4.0% of road km, below the survey's 29% and 7%. The survey counts tags in OpenStreetMap, and the Common export stores fewer of them (39.9% against 46.5% for lanes; 17.8% against 36.9% for bikeways). A data-poor city that passed through the same export would lose tags in the same way, so the draws need no rebuild.
+
 ## 2. The Origin of the Kerb Tags (A1)
 
 **Finding.** San Francisco's kerb tags look like the work of many mappers over several years, from surveys and images. The build chat found no sign of one bulk import.
