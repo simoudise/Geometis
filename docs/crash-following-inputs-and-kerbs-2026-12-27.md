@@ -66,11 +66,11 @@ Job 637 applies them (gkgload.py b51a83c75934; manifests in work/spectra/r637). 
 | F | An access point links one intersection to one walkway node. In each graph, 30 access points lost their walkway node, and no other access point lacks one, so they mark where the cycleways were. Should they leave the deciding run? | Yes; it completes decision E |
 | G | The rule "walking allowed" is on 156 of 578 Slow Street segments. Where it is the only access rule, 150 of 457 segments (33%) are Slow Streets, against 0.9% of all segments. Should it leave Slow Streets? | Yes |
 
-Traces that stay. Evangelos accepted the first two as stated limits; the third is a question to him:
+Three traces stay. Evangelos accepted them as stated limits (register v71 and v72):
 
 - **The 3-ton limits (decision D).** Where the limit for all vehicles is the only access rule, 48 of 200 segments (24%) are Slow Streets.
 - **City 20 mph streets.** "Buses allowed" is on 167 segments, and 120 of them are 20 mph streets. A 5.5-ton limit is on 153, and 79 of them are 20 mph streets.
-- **Bikeway fields (open, December 29).** Together with road class, speed source and access rules, they still point to Slow Streets, mainly in the full graph. The best groups that hold a quarter of the Slow Streets are 57% Slow Streets in the full graph, 11% and 10% in Low. The agent chose the groups after seeing the answer, so the shares are upper estimates. The leak can favor the full graph over Low. Slow Streets are 0.9% of the segments. The build chat recommends accepting it as a stated limit, because removing real bikeways would take true street data away.
+- **Bikeway fields.** Together with road class, speed source and access rules, they still point to Slow Streets, mainly in the full graph. The best groups that hold a quarter of the Slow Streets are 57% Slow Streets in the full graph, 11% and 10% in Low. The agent chose the groups after seeing the answer, so the shares are upper estimates. The leak can favor the full graph over Low. Slow Streets are 0.9% of the segments. Removing real bikeways would take true street data away, so the report states the limit instead.
 
 Version 70 weakened the main leak. The groups of access rules that hold a quarter of the Slow Streets were 98% Slow Streets before version 70, 33% after it and 1.5% after version 71, against 0.9% of all segments. Two unused paths in the loader could have misread an entity that left; both are closed in job 638, but no unit test covers them.
 
