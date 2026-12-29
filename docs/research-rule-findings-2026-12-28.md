@@ -240,11 +240,17 @@ No study reports all injury crashes. **The protocol leaves eight points open.** 
 | 7 | May places stand in for commercial parcels? | No (criterion 5) |
 | 8 | May injuries of vehicle occupants alone give a rule? | No (criterion 3) |
 
-## 11. Work Left Before the End Date
+## 11. Last Searches (December 29, 01:00 UTC)
 
-- Parks (S12): the Los Angeles study. Schools (S5): only Report 1064 gives a usable effect so far.
-- The Clearinghouse, searched three times, holds countermeasures and few conditions of the kind the protocol asks for. Entry 3088 remains to be read.
-- Kumfer et al. 2019 sits behind a paywall.
+- **Parks (S12).** The Los Angeles study (PMC5512561) reports 1.52 times as many injuries per person near parks. Extracts show separate models for areas near and far from parks, not one adjusted effect of a park with an interval. The fetch service refused the full page four times. No other study with an interval came up, so S12 gives no rule unless the full text shows one.
+- **Schools (S5).** The Toronto and Montreal studies cover children only and compare areas around schools. Report 1064 stays the only usable source.
+- **Clearinghouse entry 3088** (New York, 2002 to 2006) gives an equation as a picture, for the share of one-lane streets in a census tract. The paper itself (Ukkusuri et al. 2012) is not open. Low's units are streets and intersections, so the build chat does not use it.
+- **Originals.** The paper behind the Seattle pedestrian values is Transportation Research Record 2659, pages 212 to 223 (doi 10.3141/2659-23). The build chat found no open copy. The PDF of the Austin paper has not been read, so its misprint is not confirmed.
+
+## 12. Work Left Before the End Date
+
+- Evangelos decides the eight points in section 10.
+- The Austin PDF, the Los Angeles study's full text and the two Seattle papers, if Evangelos can supply them before December 30, 23:59 UTC.
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*
