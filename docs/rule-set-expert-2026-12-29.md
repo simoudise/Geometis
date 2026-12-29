@@ -1,6 +1,6 @@
 # Expert Rules for Step 1: Candidates for Evangelos's Decision (Draft 2, December 29, 2026)
 
-INTERNAL. Build chat. Register v65 makes Evangelos the first rule expert, and he accepts each expert rule one by one. Register v67 (D3) asks him to write one line, before he accepts a rule, on the results he had already seen. **Evangelos accepted RE-01, RE-02, RE-03, RE-05 and RE-07 provisionally on December 29 (register v75 to v81); his reasons for RE-05 and RE-07 are still open. Nothing else is accepted, and nothing is coded or frozen.** A devil's-advocate agent reviewed draft 1 and recounted its rules, and this draft applies its corrections. The agent then matched every number of draft 2 to the job logs; it did not recount RE-03 without closed schools or the intersections. The build chat read no crash record. On December 29 Evangelos named one San Francisco crash of May 2024 in the chat (register v78).
+INTERNAL. Build chat. Register v65 makes Evangelos the first rule expert, and he accepts each expert rule one by one. Register v67 (D3) asks him to write one line, before he accepts a rule, on the results he had already seen. **Evangelos accepted all six rules provisionally on December 29 (register v75 to v82), and answered yes to questions M, N and O. Nothing is frozen.** A devil's-advocate agent reviewed draft 1 and recounted its rules, and this draft applies its corrections. The agent then matched every number of draft 2 to the job logs; it did not recount RE-03 without closed schools or the intersections. The build chat read no crash record. On December 29 Evangelos named one San Francisco crash of May 2024 in the chat (register v78).
 
 **Terms.** T1 is the crash-prediction task. Low is the San Francisco graph thinned to the data that a data-poor city has. GKG is the geospatial knowledge graph. An arterial here is a street that OpenStreetMap classes as trunk, primary, secondary or tertiary. The codified rules leave out trunk streets. C1 to C5 are the design's claims, and E1 to E9 are its experiments. C1 tests accuracy, C2 confidence, and C5 whether predictions follow the rules. E2 gives the network the rules' facts. E4 replaces them with facts mined from the data, and E5 moves them to the wrong streets.
 
@@ -95,18 +95,18 @@ Step 2 runs only after step 1 reports and Evangelos decides to continue. Both ru
 
 | Rule | Accept, edit or reject | Reason from his own knowledge | His distances and counts | Results he had already seen (one line) |
 |---|---|---|---|---|
-| RE-01 | Accept as stated, provisional (December 29, register v75) | Nashville, Austin and New York have such districts. | No change; the distances appear right to him | None besides the three cities (he still has to confirm that this covers crash results) |
-| RE-02 | Accept as stated, provisional (December 29, register v76 and v77) | He often goes to the SAP Center in San Jose and to the Opera at the War Memorial in San Francisco, and he sees the risk of accidents there. | No change | Two incidents near the SAP Center in San Jose; San Francisco crash results not stated yet |
-| RE-03 | Accept as stated, provisional (December 29, register v78 and v79) | He has seen children crossing in Menlo Park and San Francisco. He has not witnessed a crash there. | No change | One San Francisco crash inside T1's outcome window (May 2024, near Francisco Middle School) and two in San Jose. He found them by searching a database while he judged the rules; what else he saw there is open. |
-| RE-04 | | | | |
-| RE-05 | Accept as stated, provisional (December 29, register v80) | Open. He named one crash, an 89-year-old man struck in a crosswalk at a hospital in Santa Clara; one crash does not show the claim. | No change | The Santa Clara case; his answer on the database he searched is open |
-| RE-07 | Accept as stated, provisional (December 29, register v81) | Open. He named one crash, a pedestrian struck on an arterial beside Orlando's nightlife district in November 2021; one crash does not show the claim. | No change | The Orlando case; his answer on the database he searched is open |
+| RE-01 | Accept as stated, provisional (December 29, register v75) | Nashville, Austin and New York have such districts. | No change; the distances appear right to him | As for RE-03 |
+| RE-02 | Accept as stated, provisional (December 29, register v76 and v77) | He often goes to the SAP Center in San Jose and to the Opera at the War Memorial in San Francisco, and he sees the risk of accidents there. | No change | Two incidents near the SAP Center in San Jose; for San Francisco, as for RE-03 |
+| RE-03 | Accept as stated, provisional (December 29, register v78 and v79) | He has seen children crossing in Menlo Park and San Francisco. He has not witnessed a crash there. | No change | One San Francisco crash inside T1's outcome window (May 2024, near Francisco Middle School) and two in San Jose. He found them in a database of incidents that his firm maintains, while he judged the rules. It is the only San Francisco crash of 2024 or 2025 that he saw there (register v82). |
+| RE-04 | Accept as stated, provisional (December 29, register v82) | He has seen riders hurry across Mission Road and McLellan Drive between the BART (Bay Area Rapid Transit) station and the buses, in both directions. | No change | As for RE-03 |
+| RE-05 | Accept as stated, provisional (December 29, register v80 and v82) | He has seen older people cross slowly near Kensington Place, a memory-care home in Redwood City. | No change | A crash at a hospital in Santa Clara; for San Francisco, as for RE-03 |
+| RE-07 | Accept as stated, provisional (December 29, register v81 and v82) | He has seen people walk between venues across a busy street at night, on Broadway near Times Square in New York. | No change | A crash in Orlando in 2021; for San Francisco, as for RE-03 |
 
 The last column should name any crash map of San Francisco he remembers, the December 25 teacher check, and the research values he read on December 28, where they bear on the rule.
 
 These answers are provisional. The build chat then writes each rule as a SPARQL query (SPARQL is a query language for graphs), and an independent agent checks it. Evangelos sees a map of a sample of streets where the rule fires, with no crash shown. He then gives his final answer, and only that answer lets the rule enter step 1. The rule set freezes only after the research search ends on December 30, 23:59 UTC.
 
-**Three questions for all rules.**
+**Three questions for all rules, answered on December 29: yes to M, N and O (register v82).** For N, his reasons in the table above say what each rule adds.
 
 | No. | Question | Build chat's recommendation |
 |---|---|---|
