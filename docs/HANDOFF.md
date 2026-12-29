@@ -42,6 +42,13 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 29, 2026, 01:50 UTC (BUILD chat; register v74; expert rules wait for Evangelos)
+
+- **Decided (register v74).** K: Austin's lane value at intersections (1.45) can become a rule after the search ends. L: New York's bus-stop value stays out.
+- **Waiting for Evangelos.** docs/rule-set-expert-2026-12-29.md, draft 2, holds six candidate expert rules (RE-01 to RE-05, RE-07) and three questions (M, N, O). A devil's-advocate agent checked both drafts. His answers are provisional until he has seen the maps. rules/proposed_terms.ttl holds the draft terms.
+- **After December 30, 23:59 UTC.** Write the research rules, have an agent check them against the sources, run all rules on Low, compile them to SQL views, freeze the rule set, propose the ontology release, and hand item B4 to the verification chat. Nothing trains before B1 to B6 pass.
+- **Job numbers.** The next main-queue job is 639. The next status job is s748, and the build chat uses numbers up to s759.
+
 ## State on December 29, 2026, 01:10 UTC (BUILD chat; B1 to B3 confirmed by the verification chat; decisions wait)
 
 - **Items B1, B2 and B3 are CONFIRMED** (docs/verification-b1-b3-2026-12-28.md, commit 7454a72).

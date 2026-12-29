@@ -15,7 +15,7 @@ mlo:ReasoningRule a owl:Class ; rdfs:label "Reasoning Rule"@en ;
     rdfs:comment "A rule that writes facts about streets, intersections, places, spaces or stops from other facts of the graph. Stored as a SPARQL CONSTRUCT query with an identifier and a version."@en .
 mlo:RuleSourceClass a owl:Class ; rdfs:label "Rule Source Class"@en ; rdfs:comment "Where a rule comes from."@en .
 mlo:RULE_CODIFIED a owl:NamedIndividual, mlo:RuleSourceClass ; rdfs:label "codified"@en ; rdfs:comment "Published standard, statute or research."@en .
-mlo:RULE_EXPERT_DEFINED a owl:NamedIndividual, mlo:RuleSourceClass ; rdfs:label "expert-defined"@en ; rdfs:comment "Written by a named expert."@en .
+mlo:RULE_EXPERT_DEFINED a owl:NamedIndividual, mlo:RuleSourceClass ; rdfs:label "expert-defined"@en ; rdfs:comment "Written or accepted by a named expert. The rule source citation names who proposed the rule."@en .
 mlo:RULE_SYSTEM_GENERATED a owl:NamedIndividual, mlo:RuleSourceClass ; rdfs:label "system-generated"@en ; rdfs:comment "Mined by the System and accepted by a named expert."@en .
 mlo:ruleSourceClass a owl:ObjectProperty ; rdfs:domain mlo:ReasoningRule ; rdfs:range mlo:RuleSourceClass ; rdfs:label "rule source class"@en .
 mlo:ruleSourceCitation a owl:DatatypeProperty ; rdfs:domain mlo:ReasoningRule ; rdfs:range xsd:string ; rdfs:label "rule source citation"@en .
@@ -40,23 +40,23 @@ mlo:RC-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Pedestrian shar
 mlo:RC-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Bicycle share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
 
 # CANDIDATE EXPERT RULES (docs/rule-set-expert-2026-12-29.md). Evangelos has accepted none of them yet; a rejected rule's terms leave this file.
-mlo:claimedDirection a owl:DatatypeProperty ; rdfs:domain mlo:ReasoningRule ; rdfs:range xsd:string ; rdfs:label "claimed direction"@en ;
+uko:operatingStatus a owl:DatatypeProperty ; rdfs:domain uko:PointOfInterest ; rdfs:range xsd:string ; rdfs:label "operating status"@en ;
+    rdfs:comment "Whether the source marks a place as open or closed (Overture: operating_status)."@en .
+mlo:claimedDirection a owl:DatatypeProperty ; rdfs:domain mlo:ReasoningRule ; rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "raises" "lowers" "none" ) ] ; rdfs:label "claimed direction"@en ;
     rdfs:comment "Whether the rule says that its condition raises or lowers the named risk, or claims neither: raises, lowers, none."@en .
+mlo:claimedCrashType a owl:ObjectProperty ; rdfs:domain mlo:ReasoningRule ; rdfs:range reo:CrashTypeGroup ; rdfs:label "claimed crash type"@en ;
+    rdfs:comment "The crash type that the rule speaks of. A rule without this property makes no claim about one crash type."@en .
 reo:FunctionalRole a owl:Class ; rdfs:label "Functional Role"@en ; rdfs:comment "The job that a street, place, space or stop does in the city, as a rule concludes it (fact kind R2)."@en .
 reo:functionalRole a owl:ObjectProperty ; rdfs:domain mlo:LabelAssignment ; rdfs:range reo:FunctionalRole ; rdfs:label "functional role"@en .
 reo:ROLE_ENTERTAINMENT_DISTRICT_STREET a owl:NamedIndividual, reo:FunctionalRole ; rdfs:label "street in an entertainment district"@en .
-reo:ROLE_PARK_PATH_ALTERNATIVE a owl:NamedIndividual, reo:FunctionalRole ; rdfs:label "high-stress street beside a park with a path"@en .
-reo:RC_BETWEEN_VENUE_AND_STOP a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street between a large venue and its nearest transit stop"@en .
+reo:RC_BETWEEN_VENUE_AND_STOP a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street between a venue and its nearest transit stop"@en .
 reo:RC_BETWEEN_SCHOOL_AND_PARK a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street between a school and the nearest park or playground"@en .
-reo:RC_BETWEEN_TRANSFER_STOPS a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street between two stops that riders change between"@en .
-reo:RC_FRAIL_WALKERS_NEAR_ARTERIAL a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "arterial near a hospital, assisted living home or senior service"@en .
-reo:RC_RAMP_MEETS_CITY_STREET a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "city street that meets the end of a freeway ramp"@en .
+reo:RC_BETWEEN_STOPS_OF_TWO_ROUTES a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street between two nearby stops that share no route"@en .
+reo:RC_OLDER_WALKERS_NEAR_ARTERIAL a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "arterial near a hospital, assisted living home or senior service"@en .
 reo:RC_ARTERIAL_IN_ENTERTAINMENT_DISTRICT a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "arterial in an entertainment district"@en .
 mlo:RE-01 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Entertainment district street"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "none" .
-mlo:RE-02 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between a large venue and its stop"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" .
-mlo:RE-03 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between a school and a park"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" .
-mlo:RE-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between transfer stops"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" .
-mlo:RE-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Arterial near frail walkers"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" .
-mlo:RE-06 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Freeway ramp meets a city street"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" .
-mlo:RE-07 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Arterial in an entertainment district"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" .
-mlo:RE-08 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Park path beside a high-stress street"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "none" .
+mlo:RE-02 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between a venue and its stop"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RE-03 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between a school and a park"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RE-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between stops of two routes"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RE-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Arterial near older walkers"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RE-07 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Arterial in an entertainment district"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
