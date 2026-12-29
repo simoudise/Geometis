@@ -152,5 +152,21 @@ The six rules are written as SPARQL queries (rules/expert) and as SQL views (rul
 
 The maps show the whole city and four places drawn at random for each rule, with no crash.
 
+## 11. Evangelos's Answers on the Maps (December 29, Register v83)
+
+He confirmed RE-02 and RE-04 and said yes to P, Q and R. He named two faults, and the build chat looked for their causes (jobs 650 and 651). Neither change below is made before he decides. RE-03 has no answer on the map yet.
+
+**S. The Tenderloin in RE-01 and RE-07.** He said that the Tenderloin is not an entertainment district. No count of venues separates it from the districts he accepts, because it is one of the densest parts of the city: RE-01 marks 256 of its 562 street pieces, and it still marks 198 with 15 venues and 149 with 20. The city's outline of the Tenderloin also holds the theater district: the Geary, Curran, Golden Gate and Warfield theaters and the Great American Music Hall. Options:
+- *S1, recommended:* keep the rule. It then says that venues are dense there, not that the neighborhood is known for entertainment. The report states his objection.
+- *S2:* leave out every street inside the city's outline of the Tenderloin. The theaters leave too. Low holds no neighborhoods (register v63), so the outline would be a fixed exception for San Francisco that no other city can reuse.
+
+**T. The hospitals in RE-05.** He was right about close-up 2. The listings tagged as hospitals there include "V1 Private Jets" and a listing of St. Jude Children's Research Hospital, whose hospital is in Memphis. Of the 169 such listings in Low, 72 lie more than 100 m from any building that the map marks as a hospital. Proposal: read the 44 buildings mapped as hospitals instead of the listings. With decision R the rule then marks 2,271 street pieces instead of 3,065. The proposal has two costs: the building layer lacks some real hospitals (Laguna Honda, St. Mary's and the Van Ness campus of California Pacific Medical Center), and some doubtful senior listings stay. Near the Embarcadero, within 500 m, the marks fall from 173 to 73 street pieces. The rest come from "Overcoming The Challenge", "Verne S Doxey Inc", "Seniorly" and On Lok Senior Health Services.
+
+**His reasons (register v84).** The Tenderloin "is a dangerous area", and the other area "is inside a mall (The Embarcadero center)".
+- *Danger.* A rule must not leave out a place because of its known crashes, since the test predicts those crashes. If he means crime, the reason does not concern venues. Either way, S1 stands as the recommendation.
+- *Mall.* The graph links none of these listings to a mall, and they lie 236 to 573 m from the listings of the Embarcadero Center (job 653). A condition on malls would therefore change nothing; proposal T removes the hospital listings.
+
+An independent agent recounted the numbers of this section with its own code (job 652).
+
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*
