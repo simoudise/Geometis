@@ -1,0 +1,32 @@
+# Rule: RE-05
+# Title: Arterial near older walkers
+# Fact kind: R1
+# Risk type: vehicle-pedestrian crashes
+# Source class: expert-defined
+# Source: Evangelos Simoudis, accepted provisionally on December 29, 2026 (register v75 to v82); proposed by the build chat, docs/rule-set-expert-2026-12-29.md
+# Reads: uko:RoadSegment, uko:IntersectionNode, uko:adjacentSegment, uko:Hospital, uko:AssistedLivingFacility, uko:placeCategory, uko:operatingStatus, uko:roadClassification, geometry
+# Writes: reo:riskCondition reo:RC_OLDER_WALKERS_NEAR_ARTERIAL
+# Fires on Low: yes
+# Fires on missing data: no
+# Caveat: Most of the places are tagged as hospitals, and some are probably departments or offices. The distance runs to a map point. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RE-05 ; reo:riskCondition reo:RC_OLDER_WALKERS_NEAR_ARTERIAL .
+} WHERE {
+  { SELECT DISTINCT ?seg WHERE {
+    { ?v a/rdfs:subClassOf* uko:Hospital } UNION { ?v a/rdfs:subClassOf* uko:AssistedLivingFacility } UNION { ?v uko:placeCategory "senior_citizen_service" }
+    ?v geo:hasGeometry/geo:asWKT ?gv .
+    FILTER NOT EXISTS { ?v uko:operatingStatus "permanently_closed" }
+    ?seg a uko:RoadSegment ; geo:hasGeometry/geo:asWKT ?gs . ?seg uko:roadClassification ?class . FILTER(?class IN ("trunk", "primary", "secondary", "tertiary"))
+    FILTER(geof:distance(?gs, ?gv, uom:metre) <= 150)
+  } }
+  # the street itself, and the intersections at its ends (register v82, M)
+  ?unit uko:adjacentSegment? ?seg .
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RE-05:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}

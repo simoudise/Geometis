@@ -1,0 +1,42 @@
+# Rule: RE-02
+# Title: Street between a venue and its stop
+# Fact kind: R1
+# Risk type: vehicle-pedestrian crashes
+# Source class: expert-defined
+# Source: Evangelos Simoudis, accepted provisionally on December 29, 2026 (register v75 to v82); proposed by the build chat, docs/rule-set-expert-2026-12-29.md
+# Reads: uko:RoadSegment, uko:IntersectionNode, uko:adjacentSegment, uko:placeCategory, uko:operatingStatus, uko:TransitStop and its subclasses without uko:StationEntrance, geometry
+# Writes: reo:riskCondition reo:RC_BETWEEN_VENUE_AND_STOP
+# Fires on Low: yes
+# Fires on missing data: no
+# Caveat: A straight line is not a walking route. The graph holds no venue capacity, so small venues count too. A stop comes from the transit schedules; a station that only the place data list does not count. Two stops at the same distance both count as nearest. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RE-02 ; reo:riskCondition reo:RC_BETWEEN_VENUE_AND_STOP .
+} WHERE {
+  { SELECT DISTINCT ?seg WHERE {
+    { SELECT DISTINCT ?line WHERE {
+    { SELECT ?v ?gv (MIN(?d) AS ?dmin) WHERE {
+      ?v uko:placeCategory ?cv ; geo:hasGeometry/geo:asWKT ?gv . FILTER(?cv IN ("music_venue", "theatre_venue", "performing_arts_venue", "stadium_arena", "arena", "baseball_stadium", "football_stadium", "soccer_stadium", "tennis_stadium", "track_stadium"))
+      FILTER NOT EXISTS { ?v uko:operatingStatus "permanently_closed" }
+      ?t a/rdfs:subClassOf* uko:TransitStop ; geo:hasGeometry/geo:asWKT ?gt .
+      FILTER NOT EXISTS { ?t a/rdfs:subClassOf* uko:StationEntrance } FILTER NOT EXISTS { ?t uko:placeCategory ?any }
+      BIND(geof:distance(?gv, ?gt, uom:metre) AS ?d) FILTER(?d <= 400)
+    } GROUP BY ?v ?gv }
+    ?t a/rdfs:subClassOf* uko:TransitStop ; geo:hasGeometry/geo:asWKT ?gt .
+      FILTER NOT EXISTS { ?t a/rdfs:subClassOf* uko:StationEntrance } FILTER NOT EXISTS { ?t uko:placeCategory ?any }
+    FILTER(geof:distance(?gv, ?gt, uom:metre) = ?dmin)
+    BIND(STRDT(CONCAT("LINESTRING(", STRBEFORE(STRAFTER(STR(?gv), "("), ")"), ", ", STRBEFORE(STRAFTER(STR(?gt), "("), ")"), ")"), geo:wktLiteral) AS ?line)
+    } }
+    ?seg a uko:RoadSegment ; geo:hasGeometry/geo:asWKT ?gs .
+    FILTER(geof:sfIntersects(?gs, ?line))
+  } }
+  # the street itself, and the intersections at its ends (register v82, M)
+  ?unit uko:adjacentSegment? ?seg .
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RE-02:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}

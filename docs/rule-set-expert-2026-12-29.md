@@ -127,5 +127,30 @@ rules/proposed_terms.ttl holds the draft. The terms ship only as a release that 
 - **District classes.** Register v63 and the design say that the GKG has no district class. The ontology has uko:EntertainmentDistrict and uko:NightlifeDistrict (UKO 15.16.1), but no node of Low uses either. RE-01 marks streets instead of creating districts, because T1 scores streets and intersections, and because it counts theaters and bars together.
 - **Safety concerns.** uko:SafetyConcern records a concern that somebody reported or identified. As a precaution, UKO also marks it as derived from crash data, so no rule may write it.
 
+## 10. Queries and Maps (December 29)
+
+The six rules are written as SPARQL queries (rules/expert) and as SQL views (rules/sql/expert.sql). Job 648 ran them on both draws of Low. The SQL views and separately written code gave the same streets and intersections for every rule, and the counts equal section 4. The SPARQL text agreed with both in five areas of 500 m by 500 m; it is too slow in our test tool for the whole city. An independent agent recounted every rule on draw 1 with its own code and got the same numbers. It read the queries against section 2 and found that they follow the accepted wording.
+
+**Readings that the queries make.** A stop comes from the transit schedules; a station that only the place data list does not count. RE-02 also reads tennis and track stadiums, which changes no count. RE-04 reads only pairs that the graph links as a transfer, which leaves out 13 streets.
+
+**Three questions that the maps raised.**
+
+| No. | Question | Build chat's recommendation |
+|---|---|---|
+| P | The map cuts streets into short pieces, often a few meters before a crossroads. A marked piece then does not touch the crossroads, and the rule misses it. Should the rule go on along the street to the next intersection, up to 20 m? | Yes. This is what "the intersections at the ends of its streets" means to a reader. |
+| Q | RE-02 does not read the place category for opera and ballet (7 places). Should it? | Yes. It adds one street piece, and the Opera is his own example. |
+| R | RE-05 does not read retirement homes (79 places). Should it? | Yes. Older people live there. It adds 748 street pieces to 2,317. The category "nursing" (55 places) stays out, because it does not say whether it means a home or a service. |
+
+| Rule | Intersections now | With P |
+|---|---|---|
+| RE-01 | 874 | 1,065 |
+| RE-02 | 249 | 453 |
+| RE-03 | 442 | 835 |
+| RE-04 | 890 | 1,220 |
+| RE-05 | 1,092 | 1,263 |
+| RE-07 | 650 | 770 |
+
+The maps show the whole city and four places drawn at random for each rule, with no crash.
+
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*

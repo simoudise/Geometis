@@ -39,7 +39,7 @@ mlo:RC-03 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Alcohol sales n
 mlo:RC-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Pedestrian share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
 mlo:RC-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Bicycle share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
 
-# CANDIDATE EXPERT RULES (docs/rule-set-expert-2026-12-29.md). Evangelos has accepted none of them yet; a rejected rule's terms leave this file.
+# EXPERT RULES (docs/rule-set-expert-2026-12-29.md). Evangelos accepted all six provisionally on December 29, 2026 (register v75 to v82).
 uko:operatingStatus a owl:DatatypeProperty ; rdfs:domain uko:PointOfInterest ; rdfs:range xsd:string ; rdfs:label "operating status"@en ;
     rdfs:comment "Whether the source marks a place as open or closed (Overture: operating_status)."@en .
 mlo:claimedDirection a owl:DatatypeProperty ; rdfs:domain mlo:ReasoningRule ; rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "raises" "lowers" "none" ) ] ; rdfs:label "claimed direction"@en ;
