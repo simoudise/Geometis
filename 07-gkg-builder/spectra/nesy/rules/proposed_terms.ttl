@@ -56,7 +56,7 @@ reo:ROLE_ENTERTAINMENT_DISTRICT_STREET a owl:NamedIndividual, reo:FunctionalRole
 reo:RC_BETWEEN_VENUE_AND_STOP a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street between a venue and its nearest transit stop"@en .
 reo:RC_BETWEEN_SCHOOL_AND_PARK a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street between a school and the nearest park or playground"@en .
 reo:RC_BETWEEN_STOPS_OF_TWO_ROUTES a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street between two nearby stops that share no route"@en .
-reo:RC_OLDER_WALKERS_NEAR_ARTERIAL a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "arterial near a hospital, assisted living home or senior service"@en .
+reo:RC_OLDER_WALKERS_NEAR_ARTERIAL a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "arterial near a hospital building, assisted living home, senior service or retirement home"@en .
 reo:RC_ARTERIAL_IN_ENTERTAINMENT_DISTRICT a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "arterial in an entertainment district"@en .
 mlo:RE-01 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Entertainment district street"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "none" .
 mlo:RE-02 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between a venue and its stop"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .

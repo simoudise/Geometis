@@ -176,7 +176,7 @@ He decided S1 (keep the Tenderloin) and T (hospital buildings), and he confirmed
 - **RE-05 (R, T)** reads buildings that the map marks as hospitals, assisted living homes, senior services and retirement homes. The listings tagged as hospitals no longer count.
 - **RE-01 and RE-07 (S)** do not change. They mark dense venues. The report says that Evangelos does not consider the Tenderloin an entertainment district.
 
-Job 654 ran the final form on both draws. The SQL views and separately written code agree for every rule on the whole core, and the SPARQL text agrees with both in six windows. Both draws give the same counts.
+Job 654 ran the final form on both draws. The SQL views and separately written code agree for every rule on the whole core, and the SPARQL text agrees with both in six windows. Both draws give the same counts. An independent agent recounted draw 1 with its own code and marked exactly the same streets and intersections (job s800).
 
 | Rule | Street pieces, of 35,478 | Intersections, of 16,640 |
 |---|---|---|
