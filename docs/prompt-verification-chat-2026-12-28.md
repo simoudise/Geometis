@@ -1,5 +1,7 @@
 # Prompt for the Verification Chat: Items B1, B2 and B3 (December 28, 2026)
 
+An independent agent reviewed this prompt, and its corrections are applied.
+
 Paste everything below the line into the existing GeoMetis verification chat.
 
 ---
@@ -13,7 +15,7 @@ Run checks B1, B2 and B3 of Part B now. The build chat reports all three ready. 
 4. **Limits.** Read no crash outcome, train nothing, print counts only, and change nothing that you did not create.
 
 **Reading order.** Update your clone first.
-1. The register, docs/decision-register.md, version 72 (branch ontology-audit, or the project copy). Versions 63 to 72 hold every ruling since your last report. Versions 65, 68, 70, 71 and 72 govern B3.
+1. The register, docs/decision-register.md, version 72 (branch ontology-audit, or the project copy). Versions 63 to 72 hold every ruling since your last report. Versions 65, 68, 70, 71 and 72 govern the deciding run of B3.
 2. On branch gkg-full: docs/HANDOFF.md (newest entries); docs/decision-class-criteria-2026-12-27.md; docs/sf-common-levels-definition-2026-12-26.md, section 2, Low column; docs/rule-inputs-low-2026-12-27.md; docs/crash-following-inputs-and-kerbs-2026-12-27.md, section 1.
 3. The code on branch gkg-full: 07-gkg-builder/spectra/low/thin_low.py and 07-gkg-builder/spectra/nesy (fields.py, gkgload.py, crash_marks.py, test_gkgload.py).
 
@@ -29,10 +31,10 @@ Run checks B1, B2 and B3 of Part B now. The build chat reports all three ready. 
 | low-draw1-2026-12-27-r4 | 16aca7698fa03192538fd18f1b66e790241152b7b1e4a28d2571a2ec2e30066f |
 | low-draw2-2026-12-27-r4 | dfceb677b252b1ce0a462eb79ee63b79ea577d190fab5393fc886a3b57d193cb |
 
-- Confirm each hash. Each draw's manifest.json explains what the hash covers.
-- Compare each draw with the Low targets, including the three targets that register version 64 added for other walking ways and the signal target. Check the pattern by road class and by distance from downtown.
-- Check that speeds, traffic stress, walking distances and walksheds are recomputed on the thinned map (register version 56), and that a walk stays blank where the place was off the main walking network before thinning (version 65).
-- Confirm that Low holds no city-published data and no AlphaEarth values.
+- Confirm each hash. To recompute draw_sha256, hash every .parquet file, write one line "relative path:SHA-256" per file in path order, end each line with a newline, and take the SHA-256 of that text. The hash leaves out manifest.json.
+- Compare each draw with the Low targets. docs/rule-inputs-low-2026-12-27.md, sections 1 and 3, holds the targets that register version 64 added for signals and other walking ways. The crossings target is 1.92 lines per road km. The program does not thin the sidewalk tag. Check the pattern by road class and by distance from downtown.
+- Check that speeds, traffic stress, walking distances and walksheds are recomputed on the thinned map (register version 56), and that a walk stays blank where the Common export lacks it and the place or landmark was off the main walking network before thinning (version 65).
+- Check the sources, columns and relations of each draw against section 3 of docs/sf-common-levels-definition-2026-12-26.md. Low must hold no city-published data and no AlphaEarth values. Transit feeds count as open data.
 
 ## B3. The Loader
 
@@ -53,9 +55,9 @@ The full graph is ~/geometis-data/spectra-export/2026-12-17-r2/teacher. One load
 
 - Confirm that the loader reads every table and column of each export, and that each field it leaves out has a rule of mine behind it. List any field without one.
 - Recompute the crash-following marks from the export with your own code. The build chat's last two checks took the marks file as given.
-- Confirm that the deciding run leaves out exactly what versions 65, 68, 70 and 71 name, on all three graphs, and that no other value changes.
-- Confirm that dates inside 2024 and 2025, signals without a year, pending marks, names and free text stay out of every run.
-- Look for traces of removed inputs that the build chat missed. I have accepted those in section 1 of the crash-following note as stated limits (versions 71 and 72). Say whether any new trace could change a verdict, above all by favoring the full graph over Low.
+- Confirm that the deciding run leaves out exactly what versions 65, 68, 70 and 71 name, on all three graphs, and that no other value changes except those that follow from a removal: traffic stress, walkway node counts, and the observations and links of the removed cycleways.
+- Check the exclusions of every run against versions 44, 57 (D2), 64 and 65. Confirm that dates inside 2024 and 2025, signals without a year, pending marks, names and free text stay out of every run.
+- Look for traces of removed inputs that the build chat missed. I have accepted the three traces at the end of section 1.3 of the crash-following note (versions 71 and 72). Section 1.2 lists other limits that I have not ruled on. Say whether any new trace could change a verdict, above all by favoring the full graph over Low.
 
 ## Report
 
