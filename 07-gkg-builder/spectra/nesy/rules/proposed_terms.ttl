@@ -39,9 +39,13 @@ mlo:RC-03 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Alcohol sales n
 mlo:RC-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Pedestrian share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
 mlo:RC-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Bicycle share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
 
-# EXPERT RULES (docs/rule-set-expert-2026-12-29.md). Evangelos accepted all six provisionally on December 29, 2026 (register v75 to v82).
+# EXPERT RULES (docs/rule-set-expert-2026-12-29.md). Evangelos accepted all six on December 29, 2026 (register v75 to v85).
 uko:operatingStatus a owl:DatatypeProperty ; rdfs:domain uko:PointOfInterest ; rdfs:range xsd:string ; rdfs:label "operating status"@en ;
     rdfs:comment "Whether the source marks a place as open or closed (Overture: operating_status)."@en .
+uko:buildingClass a owl:DatatypeProperty ; rdfs:domain uko:Building ; rdfs:range xsd:string ; rdfs:label "building class"@en ;
+    rdfs:comment "The use that the source gives a building (Overture: class), for example hospital."@en .
+uko:reachesIntersection a owl:ObjectProperty ; rdfs:domain uko:RoadSegment ; rdfs:range uko:IntersectionNode ; rdfs:label "reaches intersection"@en ;
+    rdfs:comment "Computed. The intersection where a street segment ends, or the first intersection up to 20 m on along the street where the map only splits the street."@en .
 mlo:claimedDirection a owl:DatatypeProperty ; rdfs:domain mlo:ReasoningRule ; rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "raises" "lowers" "none" ) ] ; rdfs:label "claimed direction"@en ;
     rdfs:comment "Whether the rule says that its condition raises or lowers the named risk, or claims neither: raises, lowers, none."@en .
 mlo:claimedCrashType a owl:ObjectProperty ; rdfs:domain mlo:ReasoningRule ; rdfs:range reo:CrashTypeGroup ; rdfs:label "claimed crash type"@en ;

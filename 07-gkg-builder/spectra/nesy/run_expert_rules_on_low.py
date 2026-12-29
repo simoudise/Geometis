@@ -47,22 +47,23 @@ geom = lambda d: shapely.transform(shapely.from_wkb(d.geom_wkb_hex.to_numpy(obje
 CL = ["trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street"]
 road, node, place, stop = A("road_segment"), A("intersection_node"), A("place"), A("transit_stop")
 road = road[road.in_core & road.road_classification.isin(CL) & ~road.subclass.eq("link")]
-street = pd.DataFrame({"eid": road.eid.to_numpy(), "class": road.road_classification.to_numpy(), "g": geom(road)})
-node = node[node.in_core & node.node_kind.eq("intersection")]
-end = E("uko_adjacentSegment").rename(columns={"subj": "node", "obj": "seg"})
-end = end[end.node.isin(node.eid) & end.seg.isin(street.eid)].drop_duplicates()
+street = pd.DataFrame({"eid": road.eid.to_numpy(), "class": road.road_classification.to_numpy(), "length": road.length_m.to_numpy(float), "g": geom(road)})
+t1 = set(node.urn[node.in_core & node.node_kind.eq("intersection")]); urn = dict(zip(node.urn, node.eid))
+end = pd.concat([pd.DataFrame({"seg": road.eid.to_numpy(), "node": road[c].map(urn).to_numpy(int), "t1": road[c].isin(t1).to_numpy()}) for c in ("from_node", "to_node")]).drop_duplicates()
+building = A("building"); building = building[building["class"].notna()]
+building = pd.DataFrame({"eid": building.eid.to_numpy(), "class": building["class"].astype(str).to_numpy(), "g": geom(building)})
 thing = pd.concat([pd.DataFrame({"eid": d.eid.to_numpy(), "uko_class": d.uko_class.astype(str).str.removeprefix("uko:").to_numpy(), "category": d.taxonomy_primary.to_numpy(object) if "taxonomy_primary" in d else None,
                                  "status": d.operating_status.to_numpy(object) if "operating_status" in d else None, "g": geom(d)}) for d in (place, stop)], ignore_index=True)
 transfer, serves = E("uko_hasTransferTo").set_axis(["a", "b"], axis=1), E("uko_servesStop").set_axis(["route", "stop"], axis=1)
 onto = Graph().parse(uko)
-SUB = {c: {str(k)[13:] for k in onto.transitive_subjects(RDFS.subClassOf, U[c])} for c in ("School", "Preschool", "TransitStop", "StationEntrance", "Hospital", "AssistedLivingFacility")}
+SUB = {c: {str(k)[13:] for k in onto.transitive_subjects(RDFS.subClassOf, U[c])} for c in ("School", "Preschool", "TransitStop", "StationEntrance", "AssistedLivingFacility")}
 is_a = pd.DataFrame([(k, c) for c, ks in SUB.items() for k in ks], columns=["class", "ancestor"])
 IDS = [r["id"] for r in json.loads((rules / "expert" / "rules.json").read_text())]
 
 
-def by_sql(st, en, th, tr, sv):
+def by_sql(st, en, th, tr, sv, bu):
     db = duckdb.connect(); db.execute("LOAD spatial")
-    for name, d in (("street", st), ("node_end", en), ("thing", th), ("transfer", tr), ("serves", sv), ("is_a", is_a)):
+    for name, d in (("street", st), ("street_end", en), ("thing", th), ("transfer", tr), ("serves", sv), ("building", bu), ("is_a", is_a)):
         d = d.assign(g=shapely.to_wkb(d.g.to_numpy())) if "g" in d else d
         db.register("in_" + name, d)
         db.execute(f"CREATE TABLE {name} AS SELECT * " + ("REPLACE (ST_GeomFromWKB(g) AS g) " if "g" in d else "") + f"FROM in_{name}")
@@ -70,7 +71,25 @@ def by_sql(st, en, th, tr, sv):
     return {i: {int(e) for (e,) in db.execute(f"SELECT eid FROM {i.lower().replace('-', '_')}").fetchall()} for i in IDS}
 
 
-def by_shapely(st, en, th, tr, sv):
+def reach(st, en):
+    """Street -> the intersections it reaches: at an end, or up to 20 m on while exactly one other street goes on."""
+    ends, t, ln, at, out = en.groupby("seg").node.agg(list).to_dict(), set(en.node[en.t1]), dict(zip(st.eid, st.length)), {}, {}
+    for s, ns in ends.items():
+        for n in ns: at.setdefault(n, set()).add(s)
+    for s0 in ends:
+        for n in ends[s0]:
+            s, d = s0, 0.
+            while n not in t:
+                nx = at[n] - {s}
+                if len(nx) != 1: break
+                s = next(iter(nx)); d += ln[s]; o = [x for x in ends[s] if x != n]
+                if d > 20 or not o: break
+                n = o[0]
+            if n in t and d <= 20: out.setdefault(s0, set()).add(n)
+    return out
+
+
+def by_shapely(st, en, th, tr, sv, bu):
     """Written apart from the SQL: trees and loops, no joins."""
     tree, ids, xy = shapely.STRtree(st.g.to_numpy()), st.eid.to_numpy(), lambda g: np.c_[shapely.get_x(g), shapely.get_y(g)].reshape(-1, 2)
     th = th[~(th.status == "permanently_closed")]
@@ -93,22 +112,22 @@ def by_shapely(st, en, th, tr, sv):
                 r += [shapely.linestrings([p.coords[0], t.coords[0]]) for t in b[d == d.min()]]
         return r
     stops = pick(th.uko_class.isin(SUB["TransitStop"] - SUB["StationEntrance"]) & th.category.isna())
-    hall = "music_venue theatre_venue performing_arts_venue stadium_arena arena baseball_stadium football_stadium soccer_stadium tennis_stadium track_stadium".split()
+    hall = "music_venue theatre_venue performing_arts_venue stadium_arena arena baseball_stadium football_stadium soccer_stadium tennis_stadium track_stadium opera_and_ballet".split()
     out["RE-02"] = cross(lines(pick(th.category.isin(hall)), stops))
     out["RE-03"] = cross(lines(pick(th.uko_class.isin(SUB["School"] - {"Preschool"})), pick(th.category.isin(["park", "playground"]))))
     routes, g = sv.groupby("stop").route.agg(set).to_dict(), dict(zip(th.eid, th.g))
     out["RE-04"] = cross([shapely.linestrings([g[a].coords[0], g[b].coords[0]]) for a, b in zip(tr.a, tr.b)
                           if a in g and b in g and a in routes and b in routes and not routes[a] & routes[b] and 0 < g[a].distance(g[b]) <= 100])
     art = set(st.eid[st["class"].isin(CL[:4])])
-    out["RE-05"] = near(pick(th.uko_class.isin(["Hospital", "AssistedLivingFacility"]) | th.category.eq("senior_citizen_service")), 150) & art
+    out["RE-05"] = (near(pick(th.uko_class.eq("AssistedLivingFacility") | th.category.isin(["senior_citizen_service", "retirement_home"])), 150) | near(bu.g[bu["class"] == "hospital"].to_numpy(), 150)) & art
     out["RE-07"] = out["RE-01"] & art
-    nodes = en.groupby("seg").node.agg(set).to_dict()
+    nodes = reach(st, en)
     return {i: {int(e) for e in s} | {int(n) for e in s for n in nodes.get(e, ())} for i, s in out.items()}
 
 
-def by_sparql(st, en, th, tr, sv):
+def by_sparql(st, en, th, tr, sv, bu):
     g, ent = Graph(), lambda e: URIRef(f"urn:urban-kg:e{e}")
-    for c in ("School", "TransitStop", "Hospital", "AssistedLivingFacility"):
+    for c in ("School", "TransitStop", "AssistedLivingFacility"):
         for k in onto.transitive_subjects(RDFS.subClassOf, U[c]):
             for up in onto.objects(k, RDFS.subClassOf):
                 if isinstance(up, URIRef):
@@ -117,12 +136,14 @@ def by_sparql(st, en, th, tr, sv):
         g.add((ent(e), RDF.type, U[c])); g.add((ent(e), G.hasGeometry, ent(f"{e}g"))); g.add((ent(f"{e}g"), G.asWKT, Literal(shapely.to_wkt(x, rounding_precision=-1).replace("POINT (", "POINT("))))
     for r in st.itertuples(index=False):
         put(r.eid, "RoadSegment", r.g); g.add((ent(r.eid), U.roadClassification, Literal(r[1])))
+    for r in bu.itertuples(index=False):
+        put(r.eid, "Building", r.g); g.add((ent(r.eid), U.buildingClass, Literal(r[1])))
     for r in th.itertuples():
         put(r.eid, r.uko_class, r.g)
         if isinstance(r.category, str): g.add((ent(r.eid), U.placeCategory, Literal(r.category)))
         if isinstance(r.status, str): g.add((ent(r.eid), U.operatingStatus, Literal(r.status)))
-    for n, s in en.itertuples(index=False):
-        g.add((ent(n), RDF.type, U.IntersectionNode)); g.add((ent(n), U.adjacentSegment, ent(s)))
+    for s, ns in reach(st, en).items():
+        for n in ns: g.add((ent(n), RDF.type, U.IntersectionNode)); g.add((ent(s), U.reachesIntersection, ent(n)))
     for a, b in tr.itertuples(index=False): g.add((ent(a), U.hasTransferTo, ent(b)))
     for r, s in sv.itertuples(index=False): g.add((ent(r), U.servesStop, ent(s)))
     out = {}
@@ -135,21 +156,22 @@ def by_sparql(st, en, th, tr, sv):
 
 
 bad = 0
-full = (street, end, thing, transfer, serves)
+full = (street, end, thing, transfer, serves, building)
 sql, py = by_sql(*full), by_shapely(*full)
 isseg = set(street.eid)
-print(low.name, "streets", len(street), "intersections", len(node))
+print(low.name, "streets", len(street), "intersections", len(t1), "hospital buildings", int((building["class"] == "hospital").sum()))
 for i in IDS:
     s = sum(e in isseg for e in sql[i]); bad += sql[i] != py[i] or not sql[i]
     print(" ", i, "streets", s, "intersections", len(sql[i]) - s, "SQL same as shapely", sql[i] == py[i], "differences", len(sql[i] ^ py[i]))
 text = "".join(f.read_text() for f in (rules / "expert").glob("*.rq"))
-used = lambda th: th.category.map(lambda c: f'"{c}"' in text) | th.uko_class.isin(SUB["School"] | SUB["TransitStop"] | {"Hospital", "AssistedLivingFacility"})
+used = lambda th: th.category.map(lambda c: f'"{c}"' in text) | th.uko_class.isin(SUB["School"] | SUB["TransitStop"] | {"AssistedLivingFacility"})
 fired = {i: 0 for i in IDS}
-for name, lon, lat in (("Civic Center", -122.4209, 37.7786), ("Union Square", -122.4098, 37.7880), ("16th and Mission", -122.4194, 37.7650), ("Parnassus", -122.4580, 37.7631), ("North Beach", -122.4100, 37.8010)):
+for name, lon, lat in (("Civic Center", -122.4209, 37.7786), ("Union Square", -122.4098, 37.7880), ("16th and Mission", -122.4194, 37.7650), ("Parnassus", -122.4580, 37.7631), ("North Beach", -122.4100, 37.8010), ("Potrero Avenue", -122.4065, 37.7560)):
     x, y = T.transform(lon, lat); box = shapely.box(x - 250, y - 250, x + 250, y + 250)
     st, th = street[shapely.within(street.g.to_numpy(), box)], thing[shapely.within(thing.g.to_numpy(), box)]
     th = th[used(th) | (np.arange(len(th)) % 10 == 0)]                  # every place that a rule could read, and a tenth of the others
-    w = (st, end[end.seg.isin(st.eid)], th, transfer[transfer.a.isin(th.eid) & transfer.b.isin(th.eid)], serves[serves.stop.isin(th.eid)])
+    bu = building[shapely.within(building.g.to_numpy(), box)]; bu = bu[(bu["class"] == "hospital") | (np.arange(len(bu)) % 20 == 0)]
+    w = (st, end[end.seg.isin(st.eid)], th, transfer[transfer.a.isin(th.eid) & transfer.b.isin(th.eid)], serves[serves.stop.isin(th.eid)], bu)
     a, b, c = by_sparql(*w), by_sql(*w), by_shapely(*w)
     ok = a == b == c; bad += not ok
     for i in IDS: fired[i] += len(a[i])

@@ -3,11 +3,11 @@ import json
 PRE="".join(f"PREFIX {a}: <{b}>\n" for a,b in (("uko","urn:urban-kg:"),("reo","urn:route-event-kg:"),("mlo","urn:mobility-label-kg:"),("geo","http://www.opengis.net/ont/geosparql#"),("geof","http://www.opengis.net/def/function/geosparql/"),("uom","http://www.opengis.net/def/uom/OGC/1.0/"),("rdfs","http://www.w3.org/2000/01/rdf-schema#")))
 STAGE="music_venue theatre_venue performing_arts_venue jazz_and_blues_venue comedy_club dance_club nightlife_venue karaoke_venue cabaret dinner_theater".split()
 BARS="bar beer_bar beer_garden brewery cocktail_bar dive_bar gastropub gay_bar hotel_bar irish_pub lounge pub sake_bar sports_bar tiki_bar whiskey_bar wine_bar".split()
-HALL="music_venue theatre_venue performing_arts_venue stadium_arena arena baseball_stadium football_stadium soccer_stadium tennis_stadium track_stadium".split()
+HALL="music_venue theatre_venue performing_arts_venue stadium_arena arena baseball_stadium football_stadium soccer_stadium tennis_stadium track_stadium opera_and_ballet".split()
 q=lambda l:", ".join(f'"{x}"' for x in l)
 SEG='?seg a uko:RoadSegment ; geo:hasGeometry/geo:asWKT ?gs .'
-ENDS='''  # the street itself, and the intersections at its ends (register v82, M)
-  ?unit uko:adjacentSegment? ?seg .'''
+ENDS='''  # the street itself, and the intersections at its ends or up to 20 m on along the street (register v82, M; v83, P)
+  ?seg uko:reachesIntersection? ?unit .'''
 OPEN='FILTER NOT EXISTS {{ ?{0} uko:operatingStatus "permanently_closed" }}'
 LINE='BIND(STRDT(CONCAT("LINESTRING(", STRBEFORE(STRAFTER(STR(?{0}), "("), ")"), ", ", STRBEFORE(STRAFTER(STR(?{1}), "("), ")"), ")"), geo:wktLiteral) AS ?line)'
 STOP='?t a/rdfs:subClassOf* uko:TransitStop ; geo:hasGeometry/geo:asWKT ?gt .\n      FILTER NOT EXISTS { ?t a/rdfs:subClassOf* uko:StationEntrance } FILTER NOT EXISTS { ?t uko:placeCategory ?any }'
@@ -26,7 +26,7 @@ PARK='?t uko:placeCategory ?ct ; geo:hasGeometry/geo:asWKT ?gt . FILTER(?ct IN (
 ART='("trunk", "primary", "secondary", "tertiary")'
 D=[
 ("RE-01","Entertainment district street","R2","none","reo:functionalRole reo:ROLE_ENTERTAINMENT_DISTRICT_STREET","uko:placeCategory, uko:operatingStatus, geometry",
- "The number of streets depends strongly on the count of venues. The rule claims nothing about crashes.",
+ "The number of streets depends strongly on the count of venues. The rule claims nothing about crashes. It marks dense venues; the Tenderloin stays in, although Evangelos does not consider it an entertainment district (register v85, S).",
  f'''  {{ SELECT DISTINCT ?seg WHERE {{
     {{ SELECT ?v ?gv (COUNT(DISTINCT ?w) AS ?n) (COUNT(DISTINCT ?sw) AS ?stages) WHERE {{
       ?v uko:placeCategory ?cv ; geo:hasGeometry/geo:asWKT ?gv . FILTER(?cv IN ({q(STAGE+BARS)}))
@@ -73,25 +73,26 @@ D=[
     {SEG}
     FILTER(geof:sfIntersects(?gs, ?line))
   }} }}'''),
-("RE-05","Arterial near older walkers","R1","vehicle-pedestrian crashes","reo:riskCondition reo:RC_OLDER_WALKERS_NEAR_ARTERIAL","uko:Hospital, uko:AssistedLivingFacility, uko:placeCategory, uko:operatingStatus, uko:roadClassification, geometry",
- "Most of the places are tagged as hospitals, and some are probably departments or offices. The distance runs to a map point.",
+("RE-05","Arterial near older walkers","R1","vehicle-pedestrian crashes","reo:riskCondition reo:RC_OLDER_WALKERS_NEAR_ARTERIAL","uko:Building, uko:buildingClass, uko:AssistedLivingFacility, uko:placeCategory, uko:operatingStatus, uko:roadClassification, geometry",
+ "A hospital is a building that the map marks as one (register v85, T); the map lacks some real hospitals, such as Laguna Honda. Some senior-service listings are doubtful. The distance runs to the edge of a hospital building and to the map point of any other place.",
  f'''  {{ SELECT DISTINCT ?seg WHERE {{
-    {{ ?v a/rdfs:subClassOf* uko:Hospital }} UNION {{ ?v a/rdfs:subClassOf* uko:AssistedLivingFacility }} UNION {{ ?v uko:placeCategory "senior_citizen_service" }}
+    {{ ?v a uko:Building ; uko:buildingClass "hospital" }} UNION {{ ?v a/rdfs:subClassOf* uko:AssistedLivingFacility }}
+    UNION {{ ?v uko:placeCategory "senior_citizen_service" }} UNION {{ ?v uko:placeCategory "retirement_home" }}
     ?v geo:hasGeometry/geo:asWKT ?gv .
     {OPEN.format("v")}
     {SEG} ?seg uko:roadClassification ?class . FILTER(?class IN {ART})
     FILTER(geof:distance(?gs, ?gv, uom:metre) <= 150)
   }} }}'''),
 ("RE-07","Arterial in an entertainment district","R1","vehicle-pedestrian crashes","reo:riskCondition reo:RC_ARTERIAL_IN_ENTERTAINMENT_DISTRICT","the facts that RE-01 writes, uko:roadClassification",
- "It rests on the same evidence as RE-01 and runs after it.",
+ "It rests on the same evidence as RE-01 and runs after it. The Tenderloin stays in, although Evangelos does not consider it an entertainment district (register v85, S).",
  f'''  ?f mlo:producedByRule mlo:RE-01 ; mlo:attachedTo ?seg ; reo:functionalRole reo:ROLE_ENTERTAINMENT_DISTRICT_STREET .
   ?seg a uko:RoadSegment ; uko:roadClassification ?class . FILTER(?class IN {ART})'''),
 ]
-LIM=" Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this."
+LIM=" Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this. uko:reachesIntersection must be computed first: the intersection where a street ends, or the first one up to 20 m on where the map only splits the street."
 out=[]
-SRC="Evangelos Simoudis, accepted provisionally on December 29, 2026 (register v75 to v82); proposed by the build chat, docs/rule-set-expert-2026-12-29.md"
+SRC="Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md"
 for i,t,k,risk,w,reads,cav,body in D:
-    reads="uko:RoadSegment, uko:IntersectionNode, uko:adjacentSegment, "+reads; cav+=LIM
+    reads="uko:RoadSegment, uko:IntersectionNode, uko:reachesIntersection, "+reads; cav+=LIM
     h=[("Rule",i),("Title",t),("Fact kind",k),("Risk type",risk),("Source class","expert-defined"),("Source",SRC),("Reads",reads),("Writes",w),("Fires on Low","yes"),("Fires on missing data","no"),("Caveat",cav)]
     open(f"rules/expert/{i}.rq","w").write("".join(f"# {a}: {b}\n" for a,b in h)+PRE+f'''CONSTRUCT {{
   ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:{i} ; {w} .
@@ -108,8 +109,19 @@ OP="{0}.status IS DISTINCT FROM 'permanently_closed'"
 KIND="{0}.eid IN (SELECT t.eid FROM thing t JOIN is_a k ON k.class = t.uko_class WHERE k.ancestor = '{1}')"
 A="('trunk', 'primary', 'secondary', 'tertiary')"
 sql=f'''-- The expert rules as SQL views (DuckDB with its spatial extension; the same functions exist in PostGIS). The SPARQL files are the rule text.
--- Input tables: street(eid, class, g), T1's street segments in the core; node_end(node, seg), T1's intersections and the segments that meet there;
--- thing(eid, uko_class, category, status, g), places and stops; transfer(a, b); serves(route, stop); is_a(class, ancestor). Coordinates are meters (EPSG 3310).
+-- Input tables: street(eid, class, length, g), T1's street segments in the core; street_end(seg, node, t1), both ends of each and whether the end is one of T1's intersections;
+-- thing(eid, uko_class, category, status, g), places and stops; building(eid, class, g); transfer(a, b); serves(route, stop); is_a(class, ancestor). Coordinates are meters (EPSG 3310).
+-- the intersections that a street reaches: at its end, or up to 20 m on along the street while exactly one other street goes on (register v83, P)
+CREATE OR REPLACE VIEW re_reach AS
+WITH RECURSIVE w(seg, at_seg, node, t1, d, hops) AS (
+  SELECT seg, seg, node, t1, 0.0::DOUBLE, 0 FROM street_end
+  UNION ALL
+  SELECT w.seg, n.seg, e.node, e.t1, w.d + s.length, w.hops + 1
+  FROM w JOIN (SELECT a.node, a.seg AS from_seg, min(b.seg) AS seg FROM street_end a JOIN street_end b ON b.node = a.node AND b.seg <> a.seg GROUP BY a.node, a.seg HAVING count(DISTINCT b.seg) = 1) n
+    ON n.node = w.node AND n.from_seg = w.at_seg
+  JOIN street s ON s.eid = n.seg JOIN street_end e ON e.seg = n.seg AND e.node <> w.node
+  WHERE NOT w.t1 AND w.d + s.length <= 20 AND w.hops < 50)
+SELECT DISTINCT seg, node FROM w WHERE t1;
 CREATE OR REPLACE VIEW re_venue AS
 SELECT eid, g, category IN ({s(STAGE)}) AS stage FROM thing
 WHERE category IN ({s(STAGE+BARS)}) AND {OP.format("thing")};
@@ -134,10 +146,12 @@ WHERE ST_Distance(a.g, b.g) > 0 AND ST_Distance(a.g, b.g) <= 100
 '''
 for n in("02","03","04"): sql+=f"CREATE OR REPLACE VIEW re_{n}_street AS SELECT DISTINCT s.eid FROM street s JOIN re_line_{n} l ON ST_Intersects(s.g, l.g);\n"
 sql+=f'''CREATE OR REPLACE VIEW re_05_street AS
-SELECT DISTINCT s.eid FROM street s JOIN thing v ON ST_DWithin(s.g, v.g, 150)
-WHERE s.class IN {A} AND (v.uko_class IN ('Hospital', 'AssistedLivingFacility') OR v.category = 'senior_citizen_service') AND {OP.format("v")};
+SELECT DISTINCT s.eid FROM street s JOIN (
+  SELECT g FROM building WHERE class = 'hospital'
+  UNION ALL SELECT g FROM thing WHERE (uko_class = 'AssistedLivingFacility' OR category IN ('senior_citizen_service', 'retirement_home')) AND {OP.format("thing")}) v ON ST_DWithin(s.g, v.g, 150)
+WHERE s.class IN {A};
 CREATE OR REPLACE VIEW re_07_street AS SELECT s.eid FROM street s JOIN re_01_street d ON d.eid = s.eid WHERE s.class IN {A};
--- each rule marks its streets and the intersections at their ends (register v82, M)
+-- each rule marks its streets and the intersections that they reach
 '''
-for n in("01","02","03","04","05","07"): sql+=f"CREATE OR REPLACE VIEW re_{n} AS SELECT eid FROM re_{n}_street UNION SELECT e.node FROM node_end e JOIN re_{n}_street s ON s.eid = e.seg;\n"
+for n in("01","02","03","04","05","07"): sql+=f"CREATE OR REPLACE VIEW re_{n} AS SELECT eid FROM re_{n}_street UNION SELECT e.node FROM re_reach e JOIN re_{n}_street s ON s.eid = e.seg;\n"
 open("rules/sql/expert.sql","w").write(sql)

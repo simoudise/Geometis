@@ -5,12 +5,12 @@
   "kind": "R2",
   "risk": "none",
   "source_class": "expert-defined",
-  "source": "Evangelos Simoudis, accepted provisionally on December 29, 2026 (register v75 to v82); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
-  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:adjacentSegment, uko:placeCategory, uko:operatingStatus, geometry",
+  "source": "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
+  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:reachesIntersection, uko:placeCategory, uko:operatingStatus, geometry",
   "writes": "reo:functionalRole reo:ROLE_ENTERTAINMENT_DISTRICT_STREET",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": "The number of streets depends strongly on the count of venues. The rule claims nothing about crashes. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this.",
+  "caveat": "The number of streets depends strongly on the count of venues. The rule claims nothing about crashes. It marks dense venues; the Tenderloin stays in, although Evangelos does not consider it an entertainment district (register v85, S). Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this. uko:reachesIntersection must be computed first: the intersection where a street ends, or the first one up to 20 m on where the map only splits the street.",
   "direction": "none"
  },
  {
@@ -19,12 +19,12 @@
   "kind": "R1",
   "risk": "vehicle-pedestrian crashes",
   "source_class": "expert-defined",
-  "source": "Evangelos Simoudis, accepted provisionally on December 29, 2026 (register v75 to v82); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
-  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:adjacentSegment, uko:placeCategory, uko:operatingStatus, uko:TransitStop and its subclasses without uko:StationEntrance, geometry",
+  "source": "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
+  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:reachesIntersection, uko:placeCategory, uko:operatingStatus, uko:TransitStop and its subclasses without uko:StationEntrance, geometry",
   "writes": "reo:riskCondition reo:RC_BETWEEN_VENUE_AND_STOP",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": "A straight line is not a walking route. The graph holds no venue capacity, so small venues count too. A stop comes from the transit schedules; a station that only the place data list does not count. Two stops at the same distance both count as nearest. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this.",
+  "caveat": "A straight line is not a walking route. The graph holds no venue capacity, so small venues count too. A stop comes from the transit schedules; a station that only the place data list does not count. Two stops at the same distance both count as nearest. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this. uko:reachesIntersection must be computed first: the intersection where a street ends, or the first one up to 20 m on where the map only splits the street.",
   "direction": "raises"
  },
  {
@@ -33,12 +33,12 @@
   "kind": "R1",
   "risk": "vehicle-pedestrian crashes",
   "source_class": "expert-defined",
-  "source": "Evangelos Simoudis, accepted provisionally on December 29, 2026 (register v75 to v82); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
-  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:adjacentSegment, uko:School and its subclasses without uko:Preschool, uko:placeCategory, uko:operatingStatus, geometry",
+  "source": "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
+  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:reachesIntersection, uko:School and its subclasses without uko:Preschool, uko:placeCategory, uko:operatingStatus, geometry",
   "writes": "reo:riskCondition reo:RC_BETWEEN_SCHOOL_AND_PARK",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": "A park is one point here, not its edge. The research search found no usable value for parks. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this.",
+  "caveat": "A park is one point here, not its edge. The research search found no usable value for parks. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this. uko:reachesIntersection must be computed first: the intersection where a street ends, or the first one up to 20 m on where the map only splits the street.",
   "direction": "raises"
  },
  {
@@ -47,12 +47,12 @@
   "kind": "R1",
   "risk": "vehicle-pedestrian crashes",
   "source_class": "expert-defined",
-  "source": "Evangelos Simoudis, accepted provisionally on December 29, 2026 (register v75 to v82); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
-  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:adjacentSegment, uko:hasTransferTo, uko:servesStop, geometry",
+  "source": "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
+  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:reachesIntersection, uko:hasTransferTo, uko:servesStop, geometry",
   "writes": "reo:riskCondition reo:RC_BETWEEN_STOPS_OF_TWO_ROUTES",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": "The graph computed almost all of these links from distance, and no data show that riders change there. The rule mostly marks places with many stops. It reads only pairs that the graph links as a transfer. It tests that no shared route is recorded, so a missing route link could make it fire. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this.",
+  "caveat": "The graph computed almost all of these links from distance, and no data show that riders change there. The rule mostly marks places with many stops. It reads only pairs that the graph links as a transfer. It tests that no shared route is recorded, so a missing route link could make it fire. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this. uko:reachesIntersection must be computed first: the intersection where a street ends, or the first one up to 20 m on where the map only splits the street.",
   "direction": "raises"
  },
  {
@@ -61,12 +61,12 @@
   "kind": "R1",
   "risk": "vehicle-pedestrian crashes",
   "source_class": "expert-defined",
-  "source": "Evangelos Simoudis, accepted provisionally on December 29, 2026 (register v75 to v82); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
-  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:adjacentSegment, uko:Hospital, uko:AssistedLivingFacility, uko:placeCategory, uko:operatingStatus, uko:roadClassification, geometry",
+  "source": "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
+  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:reachesIntersection, uko:Building, uko:buildingClass, uko:AssistedLivingFacility, uko:placeCategory, uko:operatingStatus, uko:roadClassification, geometry",
   "writes": "reo:riskCondition reo:RC_OLDER_WALKERS_NEAR_ARTERIAL",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": "Most of the places are tagged as hospitals, and some are probably departments or offices. The distance runs to a map point. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this.",
+  "caveat": "A hospital is a building that the map marks as one (register v85, T); the map lacks some real hospitals, such as Laguna Honda. Some senior-service listings are doubtful. The distance runs to the edge of a hospital building and to the map point of any other place. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this. uko:reachesIntersection must be computed first: the intersection where a street ends, or the first one up to 20 m on where the map only splits the street.",
   "direction": "raises"
  },
  {
@@ -75,12 +75,12 @@
   "kind": "R1",
   "risk": "vehicle-pedestrian crashes",
   "source_class": "expert-defined",
-  "source": "Evangelos Simoudis, accepted provisionally on December 29, 2026 (register v75 to v82); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
-  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:adjacentSegment, the facts that RE-01 writes, uko:roadClassification",
+  "source": "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md",
+  "reads": "uko:RoadSegment, uko:IntersectionNode, uko:reachesIntersection, the facts that RE-01 writes, uko:roadClassification",
   "writes": "reo:riskCondition reo:RC_ARTERIAL_IN_ENTERTAINMENT_DISTRICT",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": "It rests on the same evidence as RE-01 and runs after it. Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this.",
+  "caveat": "It rests on the same evidence as RE-01 and runs after it. The Tenderloin stays in, although Evangelos does not consider it an entertainment district (register v85, S). Points must be plain well-known text in one coordinate system. The graph must hold only T1's units in the core: its street segments as uko:RoadSegment and its intersections as uko:IntersectionNode. The rule text does not check this. uko:reachesIntersection must be computed first: the intersection where a street ends, or the first one up to 20 m on where the map only splits the street.",
   "direction": "raises"
  }
 ]

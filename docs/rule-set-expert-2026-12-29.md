@@ -1,6 +1,6 @@
 # Expert Rules for Step 1: Candidates for Evangelos's Decision (Draft 2, December 29, 2026)
 
-INTERNAL. Build chat. Register v65 makes Evangelos the first rule expert, and he accepts each expert rule one by one. Register v67 (D3) asks him to write one line, before he accepts a rule, on the results he had already seen. **Evangelos accepted all six rules provisionally on December 29 (register v75 to v82), and answered yes to questions M, N and O. Nothing is frozen.** A devil's-advocate agent reviewed draft 1 and recounted its rules, and this draft applies its corrections. The agent then matched every number of draft 2 to the job logs; it did not recount RE-03 without closed schools or the intersections. The build chat read no crash record. On December 29 Evangelos named one San Francisco crash of May 2024 in the chat (register v78).
+INTERNAL. Build chat. Register v65 makes Evangelos the first rule expert, and he accepts each expert rule one by one. Register v67 (D3) asks him to write one line, before he accepts a rule, on the results he had already seen. **Evangelos accepted all six rules on December 29 (register v75 to v85). Section 12 gives their final form, which replaces the conditions of section 2 where they differ. Nothing is frozen.** A devil's-advocate agent reviewed draft 1 and recounted its rules, and this draft applies its corrections. The agent then matched every number of draft 2 to the job logs; it did not recount RE-03 without closed schools or the intersections. The build chat read no crash record. On December 29 Evangelos named one San Francisco crash of May 2024 in the chat (register v78).
 
 **Terms.** T1 is the crash-prediction task. Low is the San Francisco graph thinned to the data that a data-poor city has. GKG is the geospatial knowledge graph. An arterial here is a street that OpenStreetMap classes as trunk, primary, secondary or tertiary. The codified rules leave out trunk streets. C1 to C5 are the design's claims, and E1 to E9 are its experiments. C1 tests accuracy, C2 confidence, and C5 whether predictions follow the rules. E2 gives the network the rules' facts. E4 replaces them with facts mined from the data, and E5 moves them to the wrong streets.
 
@@ -167,6 +167,27 @@ He confirmed RE-02 and RE-04 and said yes to P, Q and R. He named two faults, an
 - *Mall.* The graph links none of these listings to a mall, and they lie 236 to 573 m from the listings of the Embarcadero Center (job 653). A condition on malls would therefore change nothing; proposal T removes the hospital listings.
 
 An independent agent recounted the numbers of this section with its own code (job 652).
+
+## 12. Final Form of the Six Rules (December 29, Register v85)
+
+He decided S1 (keep the Tenderloin) and T (hospital buildings), and he confirmed RE-03 on its map. These changes against section 2 apply:
+- **Every rule (M, P)** marks its streets and the intersections that they reach: the intersection where a street piece ends, or the first one up to 20 m on along the street where the map only splits the street.
+- **RE-02 (Q)** also reads opera and ballet venues.
+- **RE-05 (R, T)** reads buildings that the map marks as hospitals, assisted living homes, senior services and retirement homes. The listings tagged as hospitals no longer count.
+- **RE-01 and RE-07 (S)** do not change. They mark dense venues. The report says that Evangelos does not consider the Tenderloin an entertainment district.
+
+Job 654 ran the final form on both draws. The SQL views and separately written code agree for every rule on the whole core, and the SPARQL text agrees with both in six windows. Both draws give the same counts.
+
+| Rule | Street pieces, of 35,478 | Intersections, of 16,640 |
+|---|---|---|
+| RE-01 | 2,077 | 1,065 |
+| RE-02 | 317 | 455 |
+| RE-03 | 592 | 835 |
+| RE-04 | 1,325 | 1,220 |
+| RE-05 | 2,271 | 1,244 |
+| RE-07 | 1,358 | 770 |
+
+Two more terms join the proposed release: uko:buildingClass and uko:reachesIntersection.
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*
