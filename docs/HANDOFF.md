@@ -48,7 +48,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - **Expert rules accepted.** Evangelos accepted all six rules of docs/rule-set-expert-2026-12-29.md as stated on December 29 (register v75 to v82) and said yes to M, N and O. He saw one San Francisco crash of 2024 or 2025 before he accepted them (May 2024, near Francisco Middle School); the report must say so. The rules are written as SPARQL and SQL and checked (job 648; an independent agent). He saw the maps, confirmed RE-02 and RE-04 and said yes to P, Q and R (register v83, v84). On December 29 he gave his final answers (register v85). Section 12 of the note holds the final form and the counts (job 654). The expert rules are done; they freeze with the research rules.
 - **After December 30, 23:59 UTC.** Write the research rules, have an agent check them against the sources, run all rules on Low, compile them to SQL views, freeze the rule set, propose the ontology release, and hand item B4 to the verification chat. Nothing trains before B1 to B6 pass.
 - **SQL views.** rules/sql/codified.sql holds the five codified rules as SQL views (jobs 640 and 641). rules/sql/expert.sql holds the six expert rules. The research rules still need theirs.
-- **Job numbers.** The next main-queue job is 655. Quick checks use s800 to s849 (register v85); the next is s801.
+- **Job numbers.** The next main-queue job is 655. The build chat has no free status numbers and sends its checks through the main queue. Leave s800 to s899 alone: the daily Sophos check uses them.
 
 ## State on December 29, 2026, 01:10 UTC (BUILD chat; B1 to B3 confirmed by the verification chat; decisions wait)
 
