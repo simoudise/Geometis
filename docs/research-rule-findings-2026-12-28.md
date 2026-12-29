@@ -253,8 +253,8 @@ Evangelos supplied the Austin paper's PDF on December 28. An independent agent r
 | Status | Findings |
 |---|---|
 | Can become rules after the search ends | Pedestrian, midblock (Austin): each lane 1.51, a transit stop within 0.25 mile 1.91, density 1.70 per 10,000 residents per square mile, one-way 0.24. Pedestrian: each school, four-lane streets 1.17 (Report 1064); in the dark, 30 mph 3.62, 35 mph 5.32, one-way 0.55 (NCHRP 893). Bicycle: two lanes on one-way streets 0.40, each stop on two-lane streets 1.028, each alcohol seller on one-way streets 1.023 (Report 1064); four legs 2.41 and a major road 1.32 (Montreal). |
-| Two questions to Evangelos | (K) May the PDF's figure and text confirm Austin's lane value at intersections (1.45)? Recommended: yes for lanes, no for density, because the text contradicts it. (L) May New York's bus-stop value (2.20) step in at intersections, because Austin's value is blocked? Recommended: no. The approved readings do not settle this case, and he knows the value. |
-| No rule | Pedestrian: legs and major roads at intersections, alcohol, commercial places. Slope and parks for both |
+| Decided on December 28 (register v74) | (K) Yes: Austin's lane value at intersections, 1.45 for each lane (pedestrian), can become a rule after the search ends. Density at intersections gives no rule. (L) No: New York's bus-stop value (2.20) does not step in, so no research rule covers stops at intersections. |
+| No rule | Pedestrian: legs, major roads, density and transit stops at intersections, alcohol, commercial places. Slope and parks for both |
 
 **One case still needs care.** Montreal's bicycle finding pools intersections with and without signals, while Report 1064 shows no effect of a fourth leg at signalized ones. The rule text must say which intersections it covers, and an independent agent checks it.
 
