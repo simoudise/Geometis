@@ -45,7 +45,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 ## State on December 29, 2026, 01:10 UTC (BUILD chat; B1 to B3 confirmed by the verification chat; decisions wait)
 
 - **Items B1, B2 and B3 are CONFIRMED** (docs/verification-b1-b3-2026-12-28.md, commit 7454a72).
-- **Register v73** (branch ontology-audit df277b5; project; Drive addition file): decisions H, I and J (crash-following note, section 1.4) and eight readings of the research protocol are approved. The research rules that survive are in docs/research-rule-findings-2026-12-28.md, section 10.1. Austin's values wait for the paper's PDF, which Evangelos may supply before December 30, 23:59 UTC.
+- **Register v73** (branch ontology-audit df277b5; project; Drive addition file): decisions H, I and J (crash-following note, section 1.4) and eight readings of the research protocol are approved. The research rules that survive are in docs/research-rule-findings-2026-12-28.md, section 10.1. Evangelos supplied the Austin PDF; questions K and L there wait for him.
 - **Next:** a draft of the expert rules for Evangelos's one-by-one acceptance; the ontology term list; the research rules after the search ends.
 - **Items B4, B5 and B6 are not ready.** B4 needs the frozen rule set and the ontology release; B5 needs Step 0; B6 needs the gate.
 - Main queue: last 638 (next 639). Status lane: next s740 (use s740 to s759 only; the verification chat used s760 to s789).

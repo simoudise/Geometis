@@ -242,13 +242,19 @@ No study reports all injury crashes. **The protocol left eight points open.** Ev
 
 ### 10.1 What the Approved Readings Leave Today
 
-**Austin's intersection values wait for the paper's PDF.** They come from the misprinted half of Table 5, so point 4 blocks them. The midblock half of the same table shows no fault, but the build chat will confirm it in the PDF too before it writes a rule. The Seattle bicycle values with an asterisk wait for the original paper (point 5), and the commercial-property values leave (point 7).
+Evangelos supplied the Austin paper's PDF on December 28. An independent agent read its tables and measured the bars of Figure 6, which shows the effect of each variable.
+
+**Intersections.** The PDF carries the same misprint. Figure 6 proves the shift: the bar for approaches (8.3%) fits the coefficient 0.123 and no other. The approaches value is therefore 1.13 (0.99 to 1.29), no effect shown. The text contradicts the table on lane width, minor-street medians, minor one-way streets and transit stops. The figure and the text both agree with the table on lanes (1.45). For density the figure agrees (7.4%) and the text does not (15%).
+
+**Midblock.** The values for lanes, transit stops, density and one-way streets recompute correctly. The arterial value rounds to no effect, and the authors call it inconclusive, so it gives no rule. The one-way variable probably includes the halves of divided highways. Density is measured by traffic zone, while Low holds census tracts.
+
+**Speed limits.** The paper gives a mean limit of about 57 mph in Austin, although about 71% of the roads are local. The variable cannot be the posted limit that Low holds, so criterion 5 rejects the finding (0.84). The conflict with NCHRP 893 disappears.
 
 | Status | Findings |
 |---|---|
-| Can become rules now | Pedestrian: each school, four-lane streets (1.17, Report 1064); crashes in the dark at 30 and 35 mph and on one-way streets (NCHRP 893). Bicycle: two lanes on one-way streets (0.40), each stop on two-lane streets (1.028), each alcohol seller on one-way streets (1.023), all Report 1064; four legs (2.41) and a major road (1.32), Montreal. |
-| Wait for the Austin PDF | Pedestrian: lanes, stops, density, speed limits, one-way streets, arterial roads |
-| No rule | Pedestrian: legs, alcohol, commercial places. Slope and parks for both |
+| Can become rules after the search ends | Pedestrian, midblock (Austin): each lane 1.51, a transit stop within 0.25 mile 1.91, density 1.70 per 10,000 residents per square mile, one-way 0.24. Pedestrian: each school, four-lane streets 1.17 (Report 1064); in the dark, 30 mph 3.62, 35 mph 5.32, one-way 0.55 (NCHRP 893). Bicycle: two lanes on one-way streets 0.40, each stop on two-lane streets 1.028, each alcohol seller on one-way streets 1.023 (Report 1064); four legs 2.41 and a major road 1.32 (Montreal). |
+| Two questions to Evangelos | (K) May the PDF's figure and text confirm Austin's lane value at intersections (1.45)? Recommended: yes for lanes, no for density, because the text contradicts it. (L) May New York's bus-stop value (2.20) step in at intersections, because Austin's value is blocked? Recommended: no. The approved readings do not settle this case, and he knows the value. |
+| No rule | Pedestrian: legs and major roads at intersections, alcohol, commercial places. Slope and parks for both |
 
 **One case still needs care.** Montreal's bicycle finding pools intersections with and without signals, while Report 1064 shows no effect of a fourth leg at signalized ones. The rule text must say which intersections it covers, and an independent agent checks it.
 
@@ -257,11 +263,11 @@ No study reports all injury crashes. **The protocol left eight points open.** Ev
 - **Parks (S12).** The Los Angeles study (PMC5512561) reports 1.52 times as many injuries per person near parks. Extracts show separate models for areas near and far from parks, not one adjusted effect of a park with an interval. The fetch service refused the full page four times. No other study with an interval came up, so S12 gives no rule unless the full text shows one.
 - **Schools (S5).** The Toronto and Montreal studies cover children only and compare areas around schools. Report 1064 stays the only usable source.
 - **Clearinghouse entry 3088** (New York, 2002 to 2006) gives an equation as a picture, for the share of one-lane streets in a census tract. The paper itself (Ukkusuri et al. 2012) is not open. Low's units are streets and intersections, so the build chat does not use it.
-- **Originals.** The paper behind the Seattle pedestrian values is Transportation Research Record 2659, pages 212 to 223 (doi 10.3141/2659-23). The build chat found no open copy. The PDF of the Austin paper has not been read, so its misprint is not confirmed.
+- **Originals.** The paper behind the Seattle pedestrian values is Transportation Research Record 2659, pages 212 to 223 (doi 10.3141/2659-23). The build chat found no open copy. The PDF of the Austin paper confirms its misprint (section 10.1).
 
 ## 12. Work Left Before the End Date
 
-- The Austin PDF, the Los Angeles study's full text and the two Seattle papers, if Evangelos can supply them before December 30, 23:59 UTC.
+- The Los Angeles study's full text and the two Seattle papers, if Evangelos can supply them before December 30, 23:59 UTC.
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*
