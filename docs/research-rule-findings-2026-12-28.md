@@ -227,9 +227,9 @@ The independent agent applied the protocol to every study in this note. An aster
 | S10 | One-way, Austin midblock: 0.24; in the dark, NCHRP 893: 0.55 | None |
 | S11, S12 | None | None |
 
-No study reports all injury crashes. **The protocol leaves eight points open.** The build chat proposes the most literal reading of the frozen text for each, and Evangelos decides when the search ends:
+No study reports all injury crashes. **The protocol left eight points open.** Evangelos approved the most literal reading of the frozen text for each on December 28 (register v73). He knew the studies' values when he did so:
 
-| No. | Point | Proposal |
+| No. | Point | Approved reading |
 |---|---|---|
 | 1 | The best-ranked study shows no effect. Does the next one step in? | No |
 | 2 | Do ranking and the opposite-sign rule apply to each kind of place, or to the condition as a whole? | Each kind of place (section 3, point 7) |
@@ -240,6 +240,18 @@ No study reports all injury crashes. **The protocol leaves eight points open.** 
 | 7 | May places stand in for commercial parcels? | No (criterion 5) |
 | 8 | May injuries of vehicle occupants alone give a rule? | No (criterion 3) |
 
+### 10.1 What the Approved Readings Leave Today
+
+**Austin's intersection values wait for the paper's PDF.** They come from the misprinted half of Table 5, so point 4 blocks them. The midblock half of the same table shows no fault, but the build chat will confirm it in the PDF too before it writes a rule. The Seattle bicycle values with an asterisk wait for the original paper (point 5), and the commercial-property values leave (point 7).
+
+| Status | Findings |
+|---|---|
+| Can become rules now | Pedestrian: each school, four-lane streets (1.17, Report 1064); crashes in the dark at 30 and 35 mph and on one-way streets (NCHRP 893). Bicycle: two lanes on one-way streets (0.40), each stop on two-lane streets (1.028), each alcohol seller on one-way streets (1.023), all Report 1064; four legs (2.41) and a major road (1.32), Montreal. |
+| Wait for the Austin PDF | Pedestrian: lanes, stops, density, speed limits, one-way streets, arterial roads |
+| No rule | Pedestrian: legs, alcohol, commercial places. Slope and parks for both |
+
+**One case still needs care.** Montreal's bicycle finding pools intersections with and without signals, while Report 1064 shows no effect of a fourth leg at signalized ones. The rule text must say which intersections it covers, and an independent agent checks it.
+
 ## 11. Last Searches (December 29, 01:00 UTC)
 
 - **Parks (S12).** The Los Angeles study (PMC5512561) reports 1.52 times as many injuries per person near parks. Extracts show separate models for areas near and far from parks, not one adjusted effect of a park with an interval. The fetch service refused the full page four times. No other study with an interval came up, so S12 gives no rule unless the full text shows one.
@@ -249,7 +261,6 @@ No study reports all injury crashes. **The protocol leaves eight points open.** 
 
 ## 12. Work Left Before the End Date
 
-- Evangelos decides the eight points in section 10.
 - The Austin PDF, the Los Angeles study's full text and the two Seattle papers, if Evangelos can supply them before December 30, 23:59 UTC.
 
 ---

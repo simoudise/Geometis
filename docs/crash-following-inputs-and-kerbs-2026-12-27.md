@@ -74,11 +74,11 @@ Three traces stay. Evangelos accepted them as stated limits (register v71 and v7
 
 Version 70 weakened the main leak. The groups of access rules that hold a quarter of the Slow Streets were 98% Slow Streets before version 70, 33% after it and 1.5% after version 71, against 0.9% of all segments. Two unused paths in the loader could have misread an entity that left; both are closed in job 638, but no unit test covers them.
 
-### 1.4 Verification Chat's Report on B1 to B3, and Three Open Decisions (December 29)
+### 1.4 Verification Chat's Report on B1 to B3, and Three Decisions (December 29)
 
 The verification chat confirmed B1, B2 and B3 with its own code (docs/verification-b1-b3-2026-12-28.md). It did not compare the deciding run value by value. The build chat's independent agent had done that on all three graphs (status jobs s700 to s734).
 
-| No. | Question | Recommendation |
+| No. | Question | Decision (register v73) |
 |---|---|---|
 | H | The loader leaves out 133 identifier fields and 54 bookkeeping fields without a ruling. May one rule keep them out of every model? | Yes. The rule also covers map-editing traces (check dates, survey dates, the edit count of a way) and the parking meter's zone, a location code. Routes at a stop still enter through the graph's links. |
 | I | May the limits in section 1.2 and the report's three small traces (way splits, walks computed over removed cycleways, class medians) stand as stated limits? | Yes |
