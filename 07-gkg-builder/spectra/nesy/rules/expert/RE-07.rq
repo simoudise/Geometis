@@ -4,6 +4,7 @@
 # Risk type: vehicle-pedestrian crashes
 # Source class: expert-defined
 # Source: Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md
+# Claimed direction: raises
 # Reads: uko:RoadSegment, uko:IntersectionNode, uko:reachesIntersection, the facts that RE-01 writes, uko:roadClassification
 # Writes: reo:riskCondition reo:RC_ARTERIAL_IN_ENTERTAINMENT_DISTRICT
 # Fires on Low: yes

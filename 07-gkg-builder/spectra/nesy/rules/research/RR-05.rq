@@ -1,0 +1,41 @@
+# Rule: RR-05
+# Title: Lanes of the major street at an intersection
+# Fact kind: R1
+# Risk type: vehicle-pedestrian crashes at intersections
+# Source class: codified (published research)
+# Source: Texas study, Sustainability 2022, 14(12), 7164 (https://doi.org/10.3390/su14127164), City of Austin model, crashes at intersections, coefficient 0.375 for each lane of the major approach
+# Base case: one lane
+# Claimed direction: raises
+# Reads: uko:IntersectionNode, uko:adjacentSegment, uko:roadClassification, uko:numberOfLanes
+# Writes: reo:riskCondition reo:RC_MAJOR_STREET_LANES, mlo:labelNumericValue (times the crashes of the base case)
+# Fires on Low: yes, where lanes are tagged
+# Fires on missing data: no
+# Caveat: The rule covers intersections of three or more legs; service roads, tracks and unknown ways are not legs. The major street is the leg of the highest road class, without motorways and their ramps; the rule takes the largest lane tag among the legs of that class and gives no fact if none has a tag. The study pools intersections with and without signals. The study treats a divided road's crossing as one intersection, while the graph may hold two. The study leaves out freeways and highways; trunk streets count here. The graph must hold only T1's street segments as uko:RoadSegment and only T1's intersections as uko:IntersectionNode.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RR-05 ; mlo:labelNumericValue ?value ; reo:riskCondition reo:RC_MAJOR_STREET_LANES .
+} WHERE {
+  { SELECT ?unit (MAX(?lanes) AS ?n) WHERE {
+      { SELECT ?unit (MIN(?r) AS ?top) WHERE {
+        ?unit a uko:IntersectionNode ; uko:adjacentSegment/uko:roadClassification ?c .
+        VALUES (?c ?r) { ("trunk" 1) ("primary" 2) ("secondary" 3) ("tertiary" 4) ("unclassified" 5) ("residential" 6) ("living_street" 7) }
+      } GROUP BY ?unit }
+      ?unit uko:adjacentSegment ?leg . ?leg uko:roadClassification ?c2 ; uko:numberOfLanes ?lanes .
+      VALUES (?c2 ?r2) { ("trunk" 1) ("primary" 2) ("secondary" 3) ("tertiary" 4) ("unclassified" 5) ("residential" 6) ("living_street" 7) }
+      FILTER(?r2 = ?top)
+    } GROUP BY ?unit }
+  { SELECT ?unit (COUNT(DISTINCT ?l) AS ?legs) WHERE {
+      ?unit a uko:IntersectionNode ; uko:adjacentSegment ?l . ?l uko:roadClassification ?class . FILTER(?class NOT IN ("service", "track", "unknown"))
+    } GROUP BY ?unit }
+  FILTER(?legs >= 3)
+  FILTER(?n >= 2)
+  BIND(IF(?n > 6, 6, ?n) AS ?k)
+  VALUES (?k0 ?value) { (2 1.45) (3 2.12) (4 3.08) (5 4.48) (6 6.52) } FILTER(?k = ?k0)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RR-05:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}

@@ -42,6 +42,16 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 31, 2026, 01:10 UTC (BUILD chat; register v85; research rules wait for Evangelos)
+
+- **Expert rules (RE):** accepted, register v75 to v85. No open point.
+- **Search for research findings:** closed December 30, 23:59 UTC. A study that turns up later does not enter step 1.
+- **Research rules (RR):** 13 rules plus three twins for streets without a one-way tag, in 07-gkg-builder/spectra/nesy/rules/research (generator make_research_rules.py, SQL rules/sql/research.sql, runner run_research_rules_on_low.py). Job 661 ran them on both draws. An independent agent recounted all 16 with its own code (job 662) and found the same facts and values. Read docs/rule-set-research-2026-12-31.md.
+- **Waiting for Evangelos:** acceptance of the research rules and questions U to Y (section 7 of that note).
+- **Ontology release:** draft of 73 terms in rules/proposed_terms.ttl, whose rule individuals rules/make_terms.py writes. It goes to him after his answers.
+- **Next:** apply his answers and record them in the register (v86); rerun and recount what changes; propose the ontology release; freeze the rule set with a hash in the test plan's change log; mark B4 ready and write the verification chat's prompt. Then Step 0 (B5) and the gate (B6). Nothing trains before B1 to B6 pass.
+- **Job numbers:** main queue 662 was the last; next 663. Send quick checks through the main queue; s800 to s899 belongs to the daily Sophos check.
+
 ## State on December 29, 2026, 01:50 UTC (BUILD chat; register v74; expert rules wait for Evangelos)
 
 - **Decided (register v74).** K: Austin's lane value at intersections (1.45) can become a rule after the search ends. L: New York's bus-stop value stays out.

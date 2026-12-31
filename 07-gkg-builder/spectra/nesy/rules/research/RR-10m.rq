@@ -1,0 +1,33 @@
+# Rule: RR-10m
+# Title: Transit stops near a two-lane street (no one-way tag)
+# Fact kind: R1
+# Risk type: vehicle-bicycle crashes on street segments
+# Source class: codified (published research)
+# Source: NCHRP Research Report 1064, Pedestrian and Bicycle Safety Performance Functions, Table 99, coefficient 0.028 for each stop within 1,000 ft of the segment's center; Table 41
+# Base case: no stop within 1,000 feet
+# Claimed direction: raises
+# Reads: uko:RoadSegment, uko:numberOfLanes, uko:isOneWay, uko:TransitStop and its subclasses without uko:TransitStation and uko:StationEntrance, geometry
+# Writes: reo:riskCondition reo:RC_STOPS_NEAR_TWO_LANE_STREET, mlo:labelNumericValue (times the crashes of the base case)
+# Fires on Low: yes, where lanes are tagged
+# Fires on missing data: yes: the map records no one-way tag, and the rule reads the street as two-way
+# Caveat: A street without a lane tag gets no fact. Only streets without a one-way tag count; some of them may be one-way. The report covers undivided streets; the graph does not map medians. The report's table ends at '11 or more' stops, so the rule stops at 11. Points must be plain well-known text in one coordinate system. The graph must hold only T1's street segments as uko:RoadSegment and only T1's intersections as uko:IntersectionNode.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RR-10m ; mlo:labelNumericValue ?value ; reo:riskCondition reo:RC_STOPS_NEAR_TWO_LANE_STREET .
+} WHERE {
+  { SELECT ?unit (COUNT(DISTINCT ?x) AS ?n) WHERE {
+      ?unit a uko:RoadSegment . ?unit uko:numberOfLanes 2 . FILTER NOT EXISTS { ?unit uko:isOneWay ?tag }
+      ?unit geo:hasGeometry/geo:asWKT ?gs . BIND(geof:centroid(?gs) AS ?mid)
+      ?x a/rdfs:subClassOf* uko:TransitStop . FILTER NOT EXISTS { ?x a/rdfs:subClassOf* uko:TransitStation } FILTER NOT EXISTS { ?x a/rdfs:subClassOf* uko:StationEntrance } FILTER NOT EXISTS { ?x uko:placeCategory ?any }
+      ?x geo:hasGeometry/geo:asWKT ?gx . FILTER(geof:distance(?mid, ?gx, uom:metre) <= 304.8)
+    } GROUP BY ?unit }
+  BIND(IF(?n > 11, 11, ?n) AS ?k)
+  VALUES (?k0 ?value) { (1 1.03) (2 1.06) (3 1.09) (4 1.12) (5 1.15) (6 1.18) (7 1.22) (8 1.25) (9 1.29) (10 1.32) (11 1.36) } FILTER(?k = ?k0)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RR-10m:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}

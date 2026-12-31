@@ -1,0 +1,33 @@
+# Rule: RR-11
+# Title: Alcohol sales near a one-way street
+# Fact kind: R1
+# Risk type: vehicle-bicycle crashes on street segments
+# Source class: codified (published research)
+# Source: NCHRP Research Report 1064, Pedestrian and Bicycle Safety Performance Functions, Table 103, coefficient 0.023 for each alcohol sales establishment within 1,000 ft of the segment's center; Table 43
+# Base case: no seller within 1,000 feet
+# Claimed direction: raises
+# Reads: uko:RoadSegment, uko:isOneWay, uko:numberOfLanes, uko:placeCategory, uko:operatingStatus, geometry
+# Writes: reo:riskCondition reo:RC_ALCOHOL_SALES_NEAR_ONE_WAY_STREET, mlo:labelNumericValue (times the crashes of the base case)
+# Fires on Low: yes, where lanes are tagged
+# Fires on missing data: no
+# Caveat: A street without a lane tag gets no fact. A one-way street in the graph may be half of a divided road, which the study treats as another type of road. The report covers one-way streets of one to three lanes. The rule counts the same sure sellers as RC-03 and misses restaurants and shops that also sell alcohol. The report's table ends at '10 or more' sellers, so the rule stops at 10. Points must be plain well-known text in one coordinate system. The graph must hold only T1's street segments as uko:RoadSegment and only T1's intersections as uko:IntersectionNode.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RR-11 ; mlo:labelNumericValue ?value ; reo:riskCondition reo:RC_ALCOHOL_SALES_NEAR_ONE_WAY_STREET .
+} WHERE {
+  { SELECT ?unit (COUNT(DISTINCT ?x) AS ?n) WHERE {
+      ?unit a uko:RoadSegment . ?unit uko:isOneWay true . ?unit uko:numberOfLanes ?lanes . FILTER(?lanes <= 3)
+      ?unit geo:hasGeometry/geo:asWKT ?gs . BIND(geof:centroid(?gs) AS ?mid)
+      ?x uko:placeCategory ?cat . FILTER(?cat IN ("bar", "beer_bar", "beer_garden", "beer_wine_spirits_store", "brewery", "cigar_bar", "cocktail_bar", "dive_bar", "gastropub", "gay_bar", "hotel_bar", "irish_pub", "liquor_store", "lounge", "pub", "sake_bar", "sports_bar", "tapas_bar", "tiki_bar", "whiskey_bar", "wine_bar", "winery", "bar_and_grill_restaurant")) FILTER NOT EXISTS { ?x uko:operatingStatus "permanently_closed" }
+      ?x geo:hasGeometry/geo:asWKT ?gx . FILTER(geof:distance(?mid, ?gx, uom:metre) <= 304.8)
+    } GROUP BY ?unit }
+  BIND(IF(?n > 10, 10, ?n) AS ?k)
+  VALUES (?k0 ?value) { (1 1.02) (2 1.05) (3 1.07) (4 1.1) (5 1.12) (6 1.15) (7 1.17) (8 1.2) (9 1.23) (10 1.26) } FILTER(?k = ?k0)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RR-11:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}

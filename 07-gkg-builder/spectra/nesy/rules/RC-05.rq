@@ -4,6 +4,7 @@
 # Risk type: share of vehicle-bicycle crashes on the segment
 # Source class: codified
 # Source: AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-9 and Equation 12-20
+# Claimed direction: none
 # Reads: road class, lane count, one-way tag, speed limit
 # Writes: reo:crashShareFor reo:VehicleBicyclistAccidentEvent
 # Fires on Low: yes, where lanes are tagged

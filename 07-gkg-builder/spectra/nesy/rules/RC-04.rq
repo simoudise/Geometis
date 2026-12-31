@@ -4,6 +4,7 @@
 # Risk type: share of vehicle-pedestrian crashes on the segment
 # Source class: codified
 # Source: AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-8 and Equation 12-19
+# Claimed direction: none
 # Reads: road class, lane count, one-way tag, speed limit
 # Writes: reo:crashShareFor reo:VehiclePedestrianAccidentEvent
 # Fires on Low: yes, where lanes are tagged

@@ -1,0 +1,28 @@
+# Rule: RR-01m
+# Title: Lanes of a street (no one-way tag)
+# Fact kind: R1
+# Risk type: vehicle-pedestrian crashes on street segments (midblock)
+# Source class: codified (published research)
+# Source: Texas study, Sustainability 2022, 14(12), 7164 (https://doi.org/10.3390/su14127164), City of Austin model, midblock crashes, coefficient 0.411 for each lane
+# Base case: one lane
+# Claimed direction: raises
+# Reads: uko:RoadSegment, uko:numberOfLanes, uko:isOneWay
+# Writes: reo:riskCondition reo:RC_MORE_THAN_ONE_LANE, mlo:labelNumericValue (times the crashes of the base case)
+# Fires on Low: yes, where lanes are tagged
+# Fires on missing data: yes: the map records no one-way tag, and the rule reads the street as two-way
+# Caveat: A street without a lane tag gets no fact. Only streets without a one-way tag count; some of them may be one-way. One-way streets get no fact: there Report 1064, Table 91, finds fewer pedestrian crashes with three lanes than with one (0.45, 0.23 to 0.88), so the two studies conflict and the protocol gives no rule (section 3, point 5). The study saw one to six lanes, mean 2.27. The study leaves out freeways and highways; trunk streets count here. The graph must hold only T1's street segments as uko:RoadSegment and only T1's intersections as uko:IntersectionNode.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RR-01m ; mlo:labelNumericValue ?value ; reo:riskCondition reo:RC_MORE_THAN_ONE_LANE .
+} WHERE {
+  ?unit a uko:RoadSegment . FILTER NOT EXISTS { ?unit uko:isOneWay ?tag } ?unit uko:numberOfLanes ?n . FILTER(?n >= 2)
+  BIND(IF(?n > 6, 6, ?n) AS ?k)
+  VALUES (?k0 ?value) { (2 1.51) (3 2.28) (4 3.43) (5 5.18) (6 7.81) } FILTER(?k = ?k0)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RR-01m:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}

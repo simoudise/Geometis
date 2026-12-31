@@ -1,0 +1,27 @@
+# Rule: RR-04
+# Title: One-way street
+# Fact kind: R1
+# Risk type: vehicle-pedestrian crashes on street segments (midblock)
+# Source class: codified (published research)
+# Source: Texas study, Sustainability 2022, 14(12), 7164 (https://doi.org/10.3390/su14127164), City of Austin model, midblock crashes, coefficient -1.437
+# Base case: two-way street
+# Claimed direction: lowers
+# Reads: uko:RoadSegment, uko:isOneWay
+# Writes: reo:riskCondition reo:RC_ONE_WAY_STREET, mlo:labelNumericValue (times the crashes of the base case)
+# Fires on Low: yes
+# Fires on missing data: no
+# Caveat: The study's one-way streets probably include the halves of divided highways. The study leaves out freeways and highways; trunk streets count here. The graph must hold only T1's street segments as uko:RoadSegment and only T1's intersections as uko:IntersectionNode.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RR-04 ; mlo:labelNumericValue ?value ; reo:riskCondition reo:RC_ONE_WAY_STREET .
+} WHERE {
+  ?unit a uko:RoadSegment . ?unit uko:isOneWay true .
+  BIND(0.24 AS ?value)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RR-04:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}

@@ -1,0 +1,27 @@
+# Rule: RR-09
+# Title: Two lanes on a one-way street
+# Fact kind: R1
+# Risk type: vehicle-bicycle crashes on street segments
+# Source class: codified (published research)
+# Source: NCHRP Research Report 1064, Pedestrian and Bicycle Safety Performance Functions, Table 103, indicator for two lanes, coefficient -0.913
+# Base case: one lane
+# Claimed direction: lowers
+# Reads: uko:RoadSegment, uko:isOneWay, uko:numberOfLanes
+# Writes: reo:riskCondition reo:RC_TWO_LANE_ONE_WAY_STREET, mlo:labelNumericValue (times the crashes of the base case)
+# Fires on Low: yes, where lanes are tagged
+# Fires on missing data: no
+# Caveat: A street without a lane tag gets no fact. A one-way street in the graph may be half of a divided road, which the study treats as another type of road. The report shows no effect for three lanes, so the rule gives none. The graph must hold only T1's street segments as uko:RoadSegment and only T1's intersections as uko:IntersectionNode.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RR-09 ; mlo:labelNumericValue ?value ; reo:riskCondition reo:RC_TWO_LANE_ONE_WAY_STREET .
+} WHERE {
+  ?unit a uko:RoadSegment . ?unit uko:isOneWay true . ?unit uko:numberOfLanes 2 .
+  BIND(0.40 AS ?value)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RR-09:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}

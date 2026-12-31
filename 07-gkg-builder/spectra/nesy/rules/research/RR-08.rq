@@ -1,0 +1,27 @@
+# Rule: RR-08
+# Title: One-way street, in the dark
+# Fact kind: R1
+# Risk type: vehicle-pedestrian crashes on street segments in the dark
+# Source class: codified (published research)
+# Source: NCHRP Research Report 893, Systemic Pedestrian Safety Analysis, contractor's technical report (2018), Table 17, model of crashes in the dark, coefficient -0.5942
+# Base case: two-way street
+# Claimed direction: lowers
+# Reads: uko:RoadSegment, uko:isOneWay
+# Writes: reo:riskCondition reo:RC_ONE_WAY_STREET, mlo:labelNumericValue (times the crashes of the base case)
+# Fires on Low: yes
+# Fires on missing data: no
+# Caveat: A one-way street in the graph may be half of a divided road, which the study treats as another type of road. The study covers Seattle, 2007 to 2014. The graph must hold only T1's street segments as uko:RoadSegment and only T1's intersections as uko:IntersectionNode.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RR-08 ; mlo:labelNumericValue ?value ; reo:riskCondition reo:RC_ONE_WAY_STREET .
+} WHERE {
+  ?unit a uko:RoadSegment . ?unit uko:isOneWay true .
+  BIND(0.55 AS ?value)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RR-08:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}

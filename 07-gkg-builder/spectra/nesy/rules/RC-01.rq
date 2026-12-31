@@ -4,6 +4,7 @@
 # Risk type: vehicle-pedestrian crashes at the intersection
 # Source class: codified
 # Source: AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-28
+# Claimed direction: raises
 # Reads: uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:TransitStop and its subclasses, geometry
 # Writes: reo:riskCondition reo:RC_TRANSIT_STOPS_NEAR_SIGNAL
 # Fires on Low: yes

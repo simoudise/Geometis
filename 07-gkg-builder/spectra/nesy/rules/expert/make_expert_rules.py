@@ -93,7 +93,7 @@ out=[]
 SRC="Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md"
 for i,t,k,risk,w,reads,cav,body in D:
     reads="uko:RoadSegment, uko:IntersectionNode, uko:reachesIntersection, "+reads; cav+=LIM
-    h=[("Rule",i),("Title",t),("Fact kind",k),("Risk type",risk),("Source class","expert-defined"),("Source",SRC),("Reads",reads),("Writes",w),("Fires on Low","yes"),("Fires on missing data","no"),("Caveat",cav)]
+    h=[("Rule",i),("Title",t),("Fact kind",k),("Risk type",risk),("Source class","expert-defined"),("Source",SRC),("Claimed direction","none" if i=="RE-01" else "raises"),("Reads",reads),("Writes",w),("Fires on Low","yes"),("Fires on missing data","no"),("Caveat",cav)]
     open(f"rules/expert/{i}.rq","w").write("".join(f"# {a}: {b}\n" for a,b in h)+PRE+f'''CONSTRUCT {{
   ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:{i} ; {w} .
 }} WHERE {{

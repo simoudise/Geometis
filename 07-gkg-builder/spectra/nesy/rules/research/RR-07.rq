@@ -1,0 +1,27 @@
+# Rule: RR-07
+# Title: Posted speed limit of 30 or 35 mph, in the dark
+# Fact kind: R1
+# Risk type: vehicle-pedestrian crashes on street segments in the dark
+# Source class: codified (published research)
+# Source: NCHRP Research Report 893, Systemic Pedestrian Safety Analysis, contractor's technical report (2018), Table 17, model of crashes in the dark, coefficients 1.2872 (30 mph) and 1.6719 (35 mph)
+# Base case: 25 mph
+# Claimed direction: raises
+# Reads: uko:RoadSegment, uko:speedLimit, uko:speedLimitSource
+# Writes: reo:riskCondition reo:RC_SPEED_LIMIT_30_OR_35, mlo:labelNumericValue (times the crashes of the base case)
+# Fires on Low: yes
+# Fires on missing data: no
+# Caveat: The study shows no significant effect at 40 mph and above, where it holds few segments, so the rule gives none. Only posted limits count. In the study the speed limit follows the road class closely. The graph must hold only T1's street segments as uko:RoadSegment and only T1's intersections as uko:IntersectionNode.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RR-07 ; mlo:labelNumericValue ?value ; reo:riskCondition reo:RC_SPEED_LIMIT_30_OR_35 .
+} WHERE {
+  ?unit a uko:RoadSegment . ?unit uko:speedLimit ?mph . FILTER EXISTS { ?unit uko:speedLimitSource "posted" }
+  VALUES (?limit ?value) { (30 3.62) (35 5.32) } FILTER(?mph = ?limit)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RR-07:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}

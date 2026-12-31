@@ -29,15 +29,8 @@ reo:riskCondition a owl:ObjectProperty ; rdfs:domain mlo:LabelAssignment ; rdfs:
 reo:RC_TRANSIT_STOPS_NEAR_SIGNAL a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "transit stops within 1,000 feet of a signalized arterial intersection"@en .
 reo:RC_SCHOOL_NEAR_SIGNAL a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "school within 1,000 feet of a signalized arterial intersection"@en .
 reo:RC_ALCOHOL_SALES_NEAR_SIGNAL a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "alcohol sales within 1,000 feet of a signalized arterial intersection"@en .
-reo:inferredProperty a owl:ObjectProperty ; rdfs:domain mlo:LabelAssignment ; rdfs:range rdf:Property ; rdfs:label "inferred property"@en ;
-    rdfs:comment "The property whose missing value the rule supplies (fact kind R3)."@en .
 reo:crashShareFor a owl:ObjectProperty ; rdfs:domain mlo:LabelAssignment ; rdfs:range owl:Class ; rdfs:label "crash share for"@en ;
     rdfs:comment "The crash type whose ratio to other crashes the value gives. Used only inside a reasoned label (R5), never as a risk condition."@en .
-mlo:RC-01 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Bus stops near a signalized intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
-mlo:RC-02 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "School near a signalized intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
-mlo:RC-03 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Alcohol sales near a signalized intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
-mlo:RC-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Pedestrian share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
-mlo:RC-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Bicycle share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED .
 
 # EXPERT RULES (docs/rule-set-expert-2026-12-29.md). Evangelos accepted all six on December 29, 2026 (register v75 to v85).
 uko:operatingStatus a owl:DatatypeProperty ; rdfs:domain uko:PointOfInterest ; rdfs:range xsd:string ; rdfs:label "operating status"@en ;
@@ -58,9 +51,108 @@ reo:RC_BETWEEN_SCHOOL_AND_PARK a owl:NamedIndividual, reo:RiskCondition ; rdfs:l
 reo:RC_BETWEEN_STOPS_OF_TWO_ROUTES a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street between two nearby stops that share no route"@en .
 reo:RC_OLDER_WALKERS_NEAR_ARTERIAL a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "arterial near a hospital building, assisted living home, senior service or retirement home"@en .
 reo:RC_ARTERIAL_IN_ENTERTAINMENT_DISTRICT a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "arterial in an entertainment district"@en .
-mlo:RE-01 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Entertainment district street"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "none" .
-mlo:RE-02 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between a venue and its stop"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
-mlo:RE-03 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between a school and a park"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
-mlo:RE-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between stops of two routes"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
-mlo:RE-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Arterial near older walkers"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
-mlo:RE-07 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Arterial in an entertainment district"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+
+# RESEARCH RULES (docs/rule-set-research-2026-12-31.md). NOT YET ACCEPTED by Evangelos.
+uko:speedLimitSource a owl:DatatypeProperty ; rdfs:domain uko:Road ; rdfs:range xsd:string ; rdfs:label "speed limit source"@en ;
+    rdfs:comment "Where the speed limit value comes from: posted (a map tag), statutory (set by law for the road class), class_median (the median of the road class, used where no limit is known), or none."@en .
+uko:residentsPerSquareMile a owl:DatatypeProperty ; rdfs:domain uko:CensusTract ; rdfs:range xsd:decimal ; rdfs:label "residents per square mile"@en ;
+    rdfs:comment "Computed. The tract's population divided by its area, which may include water."@en .
+mlo:baseCase a owl:DatatypeProperty ; rdfs:domain mlo:ReasoningRule ; rdfs:range xsd:string ; rdfs:label "base case"@en ;
+    rdfs:comment "The condition against which the rule's value compares crashes or injured people. A value of 1.51 means 1.51 times as many as in the base case."@en .
+mlo:claimedLighting a owl:ObjectProperty ; rdfs:domain mlo:ReasoningRule ; rdfs:range reo:LightingCondition ; rdfs:label "claimed lighting"@en ;
+    rdfs:comment "The light in which the crashes that the rule speaks of happen. Two or more values mean any one of them. A rule without this property speaks of crashes in any light."@en .
+reo:RC_MORE_THAN_ONE_LANE a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street with two or more lanes"@en .
+reo:RC_TRANSIT_STOP_WITHIN_QUARTER_MILE a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street with a transit stop within 0.25 mile"@en .
+reo:RC_DENSE_NEIGHBORHOOD a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street in a tract of 10,000 or more residents per square mile"@en .
+reo:RC_ONE_WAY_STREET a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "one-way street"@en .
+reo:RC_MAJOR_STREET_LANES a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "intersection whose major street has two or more lanes"@en .
+reo:RC_SCHOOLS_NEAR_FOUR_LANE_STREET a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "four-lane two-way street with a school within 1,000 feet of its middle"@en .
+reo:RC_SPEED_LIMIT_30_OR_35 a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "street with a posted speed limit of 30 or 35 mph"@en .
+reo:RC_TWO_LANE_ONE_WAY_STREET a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "one-way street with two lanes"@en .
+reo:RC_STOPS_NEAR_TWO_LANE_STREET a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "two-lane two-way street with a transit stop within 1,000 feet of its middle"@en .
+reo:RC_ALCOHOL_SALES_NEAR_ONE_WAY_STREET a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "one-way street of one to three lanes with an alcohol seller within 1,000 feet of its middle"@en .
+reo:RC_FOUR_LEGS a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "intersection of four legs"@en .
+reo:RC_MAJOR_ROAD_AT_INTERSECTION a owl:NamedIndividual, reo:RiskCondition ; rdfs:label "intersection with at least one major road"@en .
+
+# RULES, written by rules/make_terms.py from the three rules.json files.
+mlo:RC-01 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Bus stops near a signalized intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-28" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RC-02 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "School near a signalized intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-29" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RC-03 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Alcohol sales near a signalized intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-30" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RC-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Pedestrian share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-8 and Equation 12-19" ;
+    mlo:firesOnMissingData true ; mlo:claimedDirection "none" .
+mlo:RC-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Bicycle share of crashes on an arterial segment"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-9 and Equation 12-20" ;
+    mlo:firesOnMissingData true ; mlo:claimedDirection "none" .
+mlo:RE-01 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Entertainment district street"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "none" .
+mlo:RE-02 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between a venue and its stop"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RE-03 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between a school and a park"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RE-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Street between stops of two routes"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RE-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Arterial near older walkers"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RE-07 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Arterial in an entertainment district"@en ; mlo:ruleSourceClass mlo:RULE_EXPERT_DEFINED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Evangelos Simoudis, accepted on December 29, 2026 (register v75 to v85); proposed by the build chat, docs/rule-set-expert-2026-12-29.md" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN .
+mlo:RR-01 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Lanes of a street"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Texas study, Sustainability 2022, 14(12), 7164 (https://doi.org/10.3390/su14127164), City of Austin model, midblock crashes, coefficient 0.411 for each lane" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN ; mlo:baseCase "one lane" .
+mlo:RR-02 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Transit stop within a quarter mile of a street"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Texas study, Sustainability 2022, 14(12), 7164 (https://doi.org/10.3390/su14127164), City of Austin model, midblock crashes, indicator of a stop within 0.25 mile, coefficient 0.647" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN ; mlo:baseCase "no stop within 0.25 mile" .
+mlo:RR-03 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Dense neighborhood"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Texas study, Sustainability 2022, 14(12), 7164 (https://doi.org/10.3390/su14127164), City of Austin model, midblock crashes, population density, 1.70 for each 10,000 residents per square mile" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN ; mlo:baseCase "no residents; the rule gives the value of one full step of 10,000" .
+mlo:RR-04 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "One-way street"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Texas study, Sustainability 2022, 14(12), 7164 (https://doi.org/10.3390/su14127164), City of Austin model, midblock crashes, coefficient -1.437" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "lowers" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN ; mlo:baseCase "two-way street" .
+mlo:RR-05 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Lanes of the major street at an intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Texas study, Sustainability 2022, 14(12), 7164 (https://doi.org/10.3390/su14127164), City of Austin model, crashes at intersections, coefficient 0.375 for each lane of the major approach" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN ; mlo:baseCase "one lane" .
+mlo:RR-06 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Schools near a four-lane street"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "NCHRP Research Report 1064, Pedestrian and Bicycle Safety Performance Functions, Table 88, coefficient 0.160 for each school within 1,000 ft of the segment's center; Table 42" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN ; mlo:baseCase "no school within 1,000 feet" .
+mlo:RR-07 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Posted speed limit of 30 or 35 mph, in the dark"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "NCHRP Research Report 893, Systemic Pedestrian Safety Analysis, contractor's technical report (2018), Table 17, model of crashes in the dark, coefficients 1.2872 (30 mph) and 1.6719 (35 mph)" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN ; mlo:baseCase "25 mph" ; mlo:claimedLighting reo:LIGHTING_DARK_STREET_LIGHTS, reo:LIGHTING_DARK_NO_LIGHTS .
+mlo:RR-08 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "One-way street, in the dark"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "NCHRP Research Report 893, Systemic Pedestrian Safety Analysis, contractor's technical report (2018), Table 17, model of crashes in the dark, coefficient -0.5942" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "lowers" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN ; mlo:baseCase "two-way street" ; mlo:claimedLighting reo:LIGHTING_DARK_STREET_LIGHTS, reo:LIGHTING_DARK_NO_LIGHTS .
+mlo:RR-09 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Two lanes on a one-way street"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "NCHRP Research Report 1064, Pedestrian and Bicycle Safety Performance Functions, Table 103, indicator for two lanes, coefficient -0.913" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "lowers" ; mlo:claimedCrashType reo:CTG_CYCLIST ; mlo:baseCase "one lane" .
+mlo:RR-10 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Transit stops near a two-lane street"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "NCHRP Research Report 1064, Pedestrian and Bicycle Safety Performance Functions, Table 99, coefficient 0.028 for each stop within 1,000 ft of the segment's center; Table 41" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_CYCLIST ; mlo:baseCase "no stop within 1,000 feet" .
+mlo:RR-11 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Alcohol sales near a one-way street"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "NCHRP Research Report 1064, Pedestrian and Bicycle Safety Performance Functions, Table 103, coefficient 0.023 for each alcohol sales establishment within 1,000 ft of the segment's center; Table 43" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_CYCLIST ; mlo:baseCase "no seller within 1,000 feet" .
+mlo:RR-12 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Four legs"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Morency et al. 2012, American Journal of Public Health (PMC3483951), Montreal, model 4 for injured cyclists, four legs against three, 2.41 (2.18 to 2.66)" ;
+    mlo:firesOnMissingData true ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_CYCLIST ; mlo:baseCase "three legs" .
+mlo:RR-13 a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Major road at an intersection"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Morency et al. 2012, American Journal of Public Health (PMC3483951), Montreal, model 4 for injured cyclists, at least one major road, 1.32 (1.17 to 1.50)" ;
+    mlo:firesOnMissingData false ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_CYCLIST ; mlo:baseCase "only minor roads" .
+mlo:RR-01m a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Lanes of a street (no one-way tag)"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "Texas study, Sustainability 2022, 14(12), 7164 (https://doi.org/10.3390/su14127164), City of Austin model, midblock crashes, coefficient 0.411 for each lane" ;
+    mlo:firesOnMissingData true ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN ; mlo:baseCase "one lane" .
+mlo:RR-06m a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Schools near a four-lane street (no one-way tag)"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "NCHRP Research Report 1064, Pedestrian and Bicycle Safety Performance Functions, Table 88, coefficient 0.160 for each school within 1,000 ft of the segment's center; Table 42" ;
+    mlo:firesOnMissingData true ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_PEDESTRIAN ; mlo:baseCase "no school within 1,000 feet" .
+mlo:RR-10m a owl:NamedIndividual, mlo:ReasoningRule ; rdfs:label "Transit stops near a two-lane street (no one-way tag)"@en ; mlo:ruleSourceClass mlo:RULE_CODIFIED ; mlo:ruleVersion "1.0" ;
+    mlo:ruleSourceCitation "NCHRP Research Report 1064, Pedestrian and Bicycle Safety Performance Functions, Table 99, coefficient 0.028 for each stop within 1,000 ft of the segment's center; Table 41" ;
+    mlo:firesOnMissingData true ; mlo:claimedDirection "raises" ; mlo:claimedCrashType reo:CTG_CYCLIST ; mlo:baseCase "no stop within 1,000 feet" .

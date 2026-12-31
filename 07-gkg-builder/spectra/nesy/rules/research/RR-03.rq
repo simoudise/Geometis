@@ -1,0 +1,29 @@
+# Rule: RR-03
+# Title: Dense neighborhood
+# Fact kind: R1
+# Risk type: vehicle-pedestrian crashes on street segments (midblock)
+# Source class: codified (published research)
+# Source: Texas study, Sustainability 2022, 14(12), 7164 (https://doi.org/10.3390/su14127164), City of Austin model, midblock crashes, population density, 1.70 for each 10,000 residents per square mile
+# Base case: no residents; the rule gives the value of one full step of 10,000
+# Claimed direction: raises
+# Reads: uko:RoadSegment, uko:CensusTract, uko:residentsPerSquareMile, geometry
+# Writes: reo:riskCondition reo:RC_DENSE_NEIGHBORHOOD, mlo:labelNumericValue (times the crashes of the base case)
+# Fires on Low: yes
+# Fires on missing data: no
+# Caveat: The study measured density by traffic zone; the graph holds census tracts. The study's mean was 3,775 residents per square mile and its standard deviation 3,282, so the rule stops at one step of 10,000 and does not multiply further. A tract's area may include water. The study leaves out freeways and highways; trunk streets count here. Points must be plain well-known text in one coordinate system. The graph must hold only T1's street segments as uko:RoadSegment and only T1's intersections as uko:IntersectionNode.
+PREFIX uko: <urn:urban-kg:>
+PREFIX reo: <urn:route-event-kg:>
+PREFIX mlo: <urn:mobility-label-kg:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX uom: <http://www.opengis.net/def/uom/OGC/1.0/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?fact a mlo:LabelAssignment ; mlo:attachedTo ?unit ; mlo:producedByRule mlo:RR-03 ; mlo:labelNumericValue ?value ; reo:riskCondition reo:RC_DENSE_NEIGHBORHOOD .
+} WHERE {
+  ?unit a uko:RoadSegment . ?unit geo:hasGeometry/geo:asWKT ?gs . BIND(geof:centroid(?gs) AS ?mid)
+  ?tract a uko:CensusTract ; uko:residentsPerSquareMile ?d ; geo:hasGeometry/geo:asWKT ?gt . FILTER(?d >= 10000)
+  FILTER(geof:sfContains(?gt, ?mid))
+  BIND(1.70 AS ?value)
+  BIND(IRI(CONCAT("urn:mobility-label-kg:fact:RR-03:", STRAFTER(STR(?unit), "urn:"))) AS ?fact)
+}
