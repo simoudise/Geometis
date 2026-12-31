@@ -42,6 +42,15 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 31, 2026, 18:05 UTC (BUILD chat; register v88; the shared folder of the Mac mini is not mounted)
+
+- **FF and GG: yes** (register v88). T1 now covers the 52,118 units in the city, and the margins are recomputed on them. The formula and scripts of the reasoned label R5 are frozen (docs/rule-set-freeze-2026-12-31.md).
+- **Blocked:** the MacBook lost the shared folder /Volumes/Geometis-mini at about 17:55 UTC. Evangelos reconnects it.
+- **Ready to send:** job 670 (the city's label table and the corrected M2; files in /mnt/user-data/outputs/r670, script in nesy/checks) and job 671 (refit of B0 and M2, new margins, about 75 minutes). Check the log of 670 before you send 671. Neither has run.
+- **After 671:** an independent agent recomputes the margins; then they go into the test plan's change log and replace 1,460.71.
+- **Item B4 is ready** for the verification chat (docs/prompt-verification-chat-2026-12-31.md).
+- **Still to compute before the gate:** the margins of claims C2 (interval score) and C4 (streets without earlier crashes), and the power estimates of item B6.
+
 ## State on December 31, 2026, 18:00 UTC (BUILD chat; register v87; item B4 ready; questions FF and GG wait)
 
 - **Ontology release built** (register v87): UKO 15.17.0, TKO 8.7.4, MLO 1.13.0, REO 1.9.0, FKO 1.2.17 (01-ontologies/tools/make_release_2026_12_31.py). An independent agent confirmed that exactly the 71 approved terms were added.
