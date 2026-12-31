@@ -42,12 +42,19 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 31, 2026, 19:00 UTC (BUILD chat; register v88; job 671 runs)
+## State on December 31, 2026, 19:40 UTC (BUILD chat; register v88; job 671 runs; B4 reported)
 
 - **FF and GG: yes** (register v88). T1 now covers the 52,118 units in the city, and the margins are recomputed on them. The formula and scripts of the reasoned label R5 are frozen (docs/rule-set-freeze-2026-12-31.md).
 - **The shared folder is back** (seen 18:47 UTC). Job 670 passed: 52,118 units; the corrected M2 differs from the old one only in the traffic-stress columns (718 segments of the full table change). Files in ~/geometis-data/stage0/city.
 - **Job 671 runs since 18:50 UTC:** refit of B0 and M2 and the new margins, about 75 minutes. Output: ~/geometis-data/stage0/frozen-t1-city-2026-12-31.json.
 - **Small note:** M2 still reads 16 signals in the city that have no recorded year. The loader leaves them out of the models. Ruling GG did not name them, so M2 keeps them.
+- **The link to the MacBook is down** (tried 19:30 to 19:38 UTC). Job 671 runs on the Mac mini and does not need the link.
+- **Item B4 reported** (docs/verification-b4-2026-12-31.md): the rule set, sources, counts and release pass; four discrepancies. Evangelos has not ruled yet. Step 0 (twins_check.py, labels_by_type.py, r5_score.py) waits for his ruling on HH.
+  - *Schools "classified by name": the report misreads the field.* gkg/stage3_places.py, classify(), compares Overture's category (for example "school") with the names of UKO's classes. It never receives the place's own name. No decision is needed; tell the verification chat.
+  - *HH, open: RE-04 can fire on a missing route link.* The approved supplement (section 4) then sends it to E2m, a consequence the report does not state. Build chat's recommendation: keep it in E2 and state the exception, because the thinning script (low/thin_low.py) removes no stops and no route links, so thinning cannot make RE-04 fire.
+  - *II, open:* RC-04/RC-05 stay out of every input; the comment in codified.sql, the table numbers in rules.json and RE-04's mark wait for the next version; section 2 of the expert document is corrected now; the register records that the verification chat saw crash counts.
+  - *Status numbers:* the report asks for s900 to s939, but s900 onward belongs to other chats. Find a free range on the Mac mini first.
+  - *Crashes at the city line:* a crash counts for the unit it was attached to (labels_crash.py). With FF, crashes attached to units outside the city leave T1; those attached to city units stay.
 - **After 671:** an independent agent recomputes the margins; then they go into the test plan's change log and replace 1,460.71.
 - **Item B4 is ready** for the verification chat (docs/prompt-verification-chat-2026-12-31.md).
 - **Still to compute before the gate:** the margins of claims C2 (interval score) and C4 (streets without earlier crashes), and the power estimates of item B6.
