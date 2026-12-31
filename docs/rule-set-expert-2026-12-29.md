@@ -27,7 +27,7 @@ Evangelos should judge each claim from his own knowledge before he reads the cou
 | RE-05 Older walkers | An arterial passes within 150 m of the map point of a hospital, an assisted living home or a senior service. | Older and less mobile people cross a busy street slowly, which raises pedestrian crashes. |
 | RE-07 District arterial | An arterial belongs to an entertainment district (RE-01). | Through traffic meets people who walk between venues at night, which raises pedestrian crashes. If Evangelos rejects RE-01, RE-07 leaves too. |
 
-RE-01, RE-02, RE-03 and RE-05 leave out places that the source marks as permanently closed. A place without a status counts as open: 333 of the 1,753 bars and venues have none. Every rule fires on Low. No rule fires because a street, stop or place is missing.
+RE-01, RE-02, RE-03 and RE-05 leave out places that the source marks as permanently closed. A place without a status counts as open: 333 of the 1,753 bars and venues have none. Every rule fires on Low. No rule fires because a street, stop or place is missing. (Correction, December 31, register v89: RE-04 can fire because a route link is missing. It stays in E2 as a stated exception.)
 
 ## 3. Overlap with the Research Search
 
