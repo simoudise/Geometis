@@ -1,5 +1,7 @@
 # Verification of Item B4: The Rule Set and the Ontology Release (December 31, 2026)
 
+**Correction of December 31, 2026 (item B5).** Discrepancy 1 below is withdrawn. The graph did not class schools by their names: gkg/stage3_places.py, classify(), matches Overture's category or a taxonomy level with the names of UKO's classes, and "classified_by = name" records that match. Section 5 of docs/verification-b5-2026-12-31.md gives the evidence. Item (i) has no discrepancy, and question 1 falls away.
+
 INTERNAL. Verification chat. Evangelos asked for check B4 of Part B on December 31 (docs/prompt-verification-chat-2026-12-31.md). I read register version 88 and the documents his prompt lists, on branch gkg-full at commit 6501245. I wrote my own code for every count in this report. I used none of the build chat's counts or scripts as evidence; I ran the build chat's frozen SQL and SPARQL texts only where item (k) asks me to test them.
 
 ## 1. Summary
@@ -8,7 +10,7 @@ INTERNAL. Verification chat. Evangelos asked for check B4 of Part B on December 
 
 **Found.** Four discrepancies, none of which changes a count in the notes:
 
-1. Every school in Low got its class from its name. Four rules read that class (item i).
+1. ~~Every school in Low got its class from its name.~~ Withdrawn on December 31 (see the correction above).
 2. RE-04 can fire because a route link is missing, but its mark says it cannot (item j).
 3. RC-04 and RC-05 read 20 mph limits that the deciding run removes. A comment in codified.sql says the reverse (item g).
 4. I broke the reading limit once: a status job printed a file of crash counts (section 3).
@@ -150,7 +152,7 @@ UKO defines the class uko:CrashModificationFactor, but nothing in the full graph
   - Speeds come from OpenStreetMap tags, statutory defaults or class medians.
   - Tract populations come from the 2024 American Community Survey.
   - Places and buildings come from Overture.
-- **Discrepancy.** In the place table, the graph set the class of all 739 school places in Low from the place's name (classified_by = "name"). RC-02, RR-06, RR-06m and RE-03 read these classes. No rule reads a name, but four rules read a class that only a name supports. Section 4, question 1 asks for a decision.
+- ~~Discrepancy.~~ **Withdrawn.** The B4 text read classified_by = "name" as the place's own name. It records a match between the place's Overture category (or a taxonomy level) and a UKO class name; the code never reads the place's name (verification-b5-2026-12-31.md, section 5).
 
 ### (j) Rules that can fire because a feature is missing
 
