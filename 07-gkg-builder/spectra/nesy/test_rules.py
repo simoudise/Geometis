@@ -38,6 +38,7 @@ def graph():
     put("en1", "StationEntrance", 20005); put("en2", "StationEntrance", 20006)      # not stops: n4 keeps one stop
     put("sch", "ElementarySchool", 200)
     g.add((U.Preschool, RDFS.subClassOf, U.School)); put("pre", "Preschool", 30100)      # n6 has only a preschool
+    put("shut", "ElementarySchool", 20010, operatingStatus="permanently_closed"); put("shutbar", "Bar", 20010, placeCategory="bar", operatingStatus="permanently_closed")      # closed: no rule fires on n4
     put("both", "BusStop", 30010); g.add((U.both, RDF.type, U.StationEntrance))         # a stop that is also an entrance does not count
     add("n1s0", RDF.type, U.Street)                                                     # a second class of a leg does not count the leg twice
     for i in range(9):
@@ -59,8 +60,8 @@ def views(g):
             "leg(node TEXT, seg TEXT)": [(s(a), s(b)) for a, b in g.subject_objects(U.adjacentSegment)],
             "segment(eid TEXT, class TEXT, lanes DOUBLE, mph DOUBLE, oneway BOOLEAN, arterial_core BOOLEAN)":
                 [(s(e), val(e, "roadClassification"), val(e, "numberOfLanes"), val(e, "speedLimit"), val(e, "isOneWay"), True) for e in g.subjects(RDF.type, U.RoadSegment) for _ in g.objects(e, RDF.type)],
-            "thing(eid TEXT, uko_class TEXT, category TEXT, x DOUBLE, y DOUBLE)":
-                [(s(e), s(c), val(e, "placeCategory"), *xy(e)) for e, c in g.subject_objects(RDF.type) if g.value(e, G.hasGeometry) and not g.value(e, U.hasControlType)],
+            "thing(eid TEXT, uko_class TEXT, category TEXT, status TEXT, x DOUBLE, y DOUBLE)":
+                [(s(e), s(c), val(e, "placeCategory"), val(e, "operatingStatus"), *xy(e)) for e, c in g.subject_objects(RDF.type) if g.value(e, G.hasGeometry) and not g.value(e, U.hasControlType)],
             "is_a(class TEXT, ancestor TEXT)": [(s(k), c) for c in ("School", "TransitStop", "TransitStation", "StationEntrance") for k in g.transitive_subjects(RDFS.subClassOf, U[c])]}
     for t, r in rows.items():
         db.execute(f"CREATE TABLE {t}"); db.executemany(f"INSERT INTO {t.split('(')[0]} VALUES ({', '.join('?' * len(r[0]))})", r)

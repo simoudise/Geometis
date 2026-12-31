@@ -11,7 +11,7 @@ INTERNAL. Build chat. No model has trained, and no rule has been compared with a
 | Rule | Facts in draw 1 | Share |
 |---|---|---|
 | RC-01, bus stops | 242 intersections (234 with the top value) | 2.7% of the 8,986 intersections with three or more legs that are not service roads or tracks |
-| RC-02, schools | 209 intersections | 2.3% |
+| RC-02, schools | 203 intersections (209 before register v86) | 2.2% |
 | RC-03, alcohol sales | 209 intersections | 2.3% |
 | RC-04 and RC-05, crash-type shares | 3,280 segments, 135 km | 8% of the 1,794 km of streets without service roads, tracks, motorways and unclassified ways of unknown type |
 
@@ -40,6 +40,8 @@ Approved. The search starts with the Clearinghouse, because it rates the quality
 **D2. A comparison on the streets the rules reach.** The report would also give E2's gain over E1 on only the units where a rule fires. The same units also compare E2 with E4 and E5, so that the comparison does not favor E2. It decides no claim. It shows whether reasoning helped where it could. The frozen supplement does not contain it, so the test plan's change log records it. Approved.
 
 **D3. A record for the expert's rules.** Evangelos is the first named expert, and he already knows earlier results. Before he accepts a rule, he writes one line on what he had seen. Approved.
+
+**Change of December 31 (register v86).** RC-02 and RC-03 no longer count places marked as permanently closed. RC-02 now marks 203 and 197 intersections in draws 1 and 2 (209 and 204 before). RC-03 marks the same 209 and 194, but its higher value of 1.56 falls from 100 to 91 in draw 1 and from 90 to 83 in draw 2. Jobs 663 and 664 agree. RC-04 and RC-05 enter no experiment of step 1.
 
 ## 3. The Rules
 

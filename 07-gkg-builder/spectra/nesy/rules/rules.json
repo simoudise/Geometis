@@ -5,13 +5,14 @@
   "kind": "R1",
   "risk": "vehicle-pedestrian crashes at the intersection",
   "source_class": "codified",
-  "source": "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-28",
+  "source": "AASHTO, Highway Safety Manual, 1st edition (2010; values read in the April 2009 text), Table 12-28",
   "reads": "uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:TransitStop and its subclasses, geometry",
   "writes": "reo:riskCondition reo:RC_TRANSIT_STOPS_NEAR_SIGNAL",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
   "caveat": "Almost every signalized intersection in San Francisco has three or more stops, so the factor barely varies. Stations and station entrances do not count as stops. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet.",
-  "direction": "raises"
+  "direction": "raises",
+  "base_case": "no transit stop within 1,000 feet"
  },
  {
   "id": "RC-02",
@@ -19,13 +20,14 @@
   "kind": "R1",
   "risk": "vehicle-pedestrian crashes at the intersection",
   "source_class": "codified",
-  "source": "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-29",
-  "reads": "uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:School and its subclasses, geometry",
+  "source": "AASHTO, Highway Safety Manual, 1st edition (2010; values read in the April 2009 text), Table 12-29",
+  "reads": "uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:School and its subclasses, uko:operatingStatus, geometry",
   "writes": "reo:riskCondition reo:RC_SCHOOL_NEAR_SIGNAL",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": "The distance runs to a point, not to the edge of the school grounds, so the rule can miss a school. Preschools count as schools, and the text read does not say which school types it means. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet.",
-  "direction": "raises"
+  "caveat": "Places marked as permanently closed do not count (register v86). The distance runs to a point, not to the edge of the school grounds, so the rule can miss a school. Preschools count as schools, and the text read does not say which school types it means. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet.",
+  "direction": "raises",
+  "base_case": "no school within 1,000 feet"
  },
  {
   "id": "RC-03",
@@ -33,13 +35,14 @@
   "kind": "R1",
   "risk": "vehicle-pedestrian crashes at the intersection",
   "source_class": "codified",
-  "source": "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-30",
-  "reads": "uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:placeCategory (Overture taxonomy_primary), geometry",
+  "source": "AASHTO, Highway Safety Manual, 1st edition (2010; values read in the April 2009 text), Table 12-30",
+  "reads": "uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:placeCategory (Overture taxonomy_primary), uko:operatingStatus, geometry",
   "writes": "reo:riskCondition reo:RC_ALCOHOL_SALES_NEAR_SIGNAL",
   "fires_on_low": "yes",
   "fires_on_missing": "no",
-  "caveat": "The manual also counts restaurants, convenience stores and groceries that sell alcohol. The graph does not say which do, so the rule counts sure sellers only and can understate the level. It leaves out dance clubs and distilleries. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet.",
-  "direction": "raises"
+  "caveat": "Places marked as permanently closed do not count (register v86). The manual also counts restaurants, convenience stores and groceries that sell alcohol. The graph does not say which do, so the rule counts sure sellers only and can understate the level. It leaves out dance clubs and distilleries. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet.",
+  "direction": "raises",
+  "base_case": "no alcohol seller within 1,000 feet"
  },
  {
   "id": "RC-04",
@@ -47,12 +50,12 @@
   "kind": "R5 input",
   "risk": "share of vehicle-pedestrian crashes on the segment",
   "source_class": "codified",
-  "source": "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-8 and Equation 12-19",
+  "source": "AASHTO, Highway Safety Manual, 1st edition (2010; values read in the April 2009 text), Table 12-8 and Equation 12-19",
   "reads": "road class, lane count, one-way tag, speed limit",
   "writes": "reo:crashShareFor reo:VehiclePedestrianAccidentEvent",
   "fires_on_low": "yes, where lanes are tagged",
   "fires_on_missing": "yes: a missing one-way tag reads as two-way",
-  "caveat": "This is the ratio of these crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians; the manual gives other values for divided streets. The values come from the April 2009 text of the manual. The graph must hold lanes, speed limits and one-way tags for core segments only; the rule text does not check the core area.",
+  "caveat": "No experiment of step 1 uses this rule (register v86). This is the ratio of these crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians; the manual gives other values for divided streets. The values come from the April 2009 text of the manual. The graph must hold lanes, speed limits and one-way tags for core segments only; the rule text does not check the core area.",
   "direction": "none"
  },
  {
@@ -61,12 +64,12 @@
   "kind": "R5 input",
   "risk": "share of vehicle-bicycle crashes on the segment",
   "source_class": "codified",
-  "source": "AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-9 and Equation 12-20",
+  "source": "AASHTO, Highway Safety Manual, 1st edition (2010; values read in the April 2009 text), Table 12-9 and Equation 12-20",
   "reads": "road class, lane count, one-way tag, speed limit",
   "writes": "reo:crashShareFor reo:VehicleBicyclistAccidentEvent",
   "fires_on_low": "yes, where lanes are tagged",
   "fires_on_missing": "yes: a missing one-way tag reads as two-way",
-  "caveat": "This is the ratio of these crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians; the manual gives other values for divided streets. The values come from the April 2009 text of the manual. The graph must hold lanes, speed limits and one-way tags for core segments only; the rule text does not check the core area.",
+  "caveat": "No experiment of step 1 uses this rule (register v86). This is the ratio of these crashes to other crashes, not a rise in risk: slower streets have a larger share. It may set the crash-type mix of an R5 label and must not enter as a risk condition. Four lanes read as undivided, because Low does not map medians; the manual gives other values for divided streets. The values come from the April 2009 text of the manual. The graph must hold lanes, speed limits and one-way tags for core segments only; the rule text does not check the core area.",
   "direction": "none"
  }
 ]

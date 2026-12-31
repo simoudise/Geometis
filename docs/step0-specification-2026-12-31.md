@@ -1,6 +1,6 @@
-# Step 0: Specification of the Rule Tests Without Training (Draft, December 31, 2026)
+# Step 0: Specification of the Rule Tests Without Training (December 31, 2026)
 
-INTERNAL. Build chat. **DRAFT. Evangelos has approved nothing here.** The draft assumes no answer to questions U to Y of docs/rule-set-research-2026-12-31.md; where an answer matters, the text says so. Step 0 is section 6.1 of the design (docs/neurosymbolic-design-2026-12-26.md) and item B5 of the verification chat's list. No job of this specification has run, and nobody has read a crash record for it. A devil's-advocate agent reviewed the first draft on December 31; this version holds its corrections.
+INTERNAL. Build chat. Evangelos settled its four questions and questions U to Y of docs/rule-set-research-2026-12-31.md (register v86). Step 0 is section 6.1 of the design (docs/neurosymbolic-design-2026-12-26.md) and item B5 of the verification chat's list. No job of this specification has run, and nobody has read a crash record for it. A devil's-advocate agent reviewed the first draft on December 31; this version holds its corrections.
 
 **Terms.** T1 is the injury-crash task: crashes of 2024 and 2025 on 35,478 street segments and 16,640 intersections. Low is the San Francisco graph thinned to a data-poor city. A cell is a road class joined with an area type (low, middle or high population density). B0 is the mean crash rate of each cell. E1 to E9 are the design's experiments and C1 to C5 its claims. A source block is a 1 km block of a fold's training area.
 
@@ -9,7 +9,7 @@ INTERNAL. Build chat. **DRAFT. Evangelos has approved nothing here.** The draft 
 | Item of design section 6.1 | State |
 |---|---|
 | Inferred values (R3) | No rule writes an inferred value: RC-06, the only candidate, left the set (docs/rule-set-codified-2026-12-27.md, section 4). Step 0 has nothing to score, E2 holds R1 and R2 facts only, and the report says that the stand-in channel went untested. |
-| Expert review | Done for the six expert rules (register v75 to v85). The research rules wait for his acceptance. |
+| Expert review | Done for the six expert rules (register v75 to v85). He settled the open points of the research rules (register v86). |
 | Reasoned labels (R5) | Sections 3 and 4 |
 | Freeze | Section 2 |
 
@@ -17,7 +17,7 @@ Register v63 adds one item: how often the rules that fire on missing data fire w
 
 ## 2. Order: Freeze First, Then Score
 
-The design lists the scoring of R5 before the freeze. This draft turns the order around: the build chat freezes and hashes the rule set, the R5 formula and the scoring script, and only then does the script read crash labels. **No score of Step 0 changes a rule, a value or the formula.** Every block of the city is a source block in some fold, so a choice made after the scores would use nearly every crash of the test.
+The design lists the scoring of R5 before the freeze. Register v86 (AA) turns the order around: the build chat freezes and hashes the rule set, the R5 formula and the scoring script, and only then does the script read crash labels. **No score of Step 0 changes a rule, a value or the formula.** Every block of the city is a source block in some fold, so a choice made after the scores would use nearly every crash of the test.
 
 ## 3. The Reasoned Label (R5)
 
@@ -45,16 +45,16 @@ Exposure is kilometers for a segment and 1 for an intersection. The rate is the 
 - RR-06: Report 1064, Table 88, covers the same pedestrian crashes as the Austin model.
 - RR-07 and RR-08: they speak of crashes in the dark, which the Austin model already counts.
 - RR-13: a cell already holds the class of an intersection's highest street, so the rule would only separate intersections with three or four legs from other nodes. Montreal did not study that contrast.
-- RR-12: it fires on missing data. It can enter only if question X keeps it for all intersections.
+- RR-12: it left the rule set (question X).
 - RE-01 to RE-07: they carry no value.
 - RR-01m, RR-06m and RR-10m: they fire on missing data, and claim C4 rests on this label.
 
-**RC-04 and RC-05 (question Z).** The codified rule set names these two rules as inputs to R5. They give the shares of pedestrian and cyclist crashes on arterials by lanes and speed. The draft leaves them out for three reasons:
+**RC-04 and RC-05.** The codified rule set names these two rules as inputs to R5. They give the shares of pedestrian and cyclist crashes on arterials by lanes and speed. Evangelos left them out (question Z) for three reasons:
 - They describe the same crashes as the research rules, and one label cannot use both.
 - They read a missing one-way tag as two-way, and some of their speed limits are class medians that nobody posted.
 - The manual may apply the shares to crashes of all severities, while T1 counts injury crashes only. The build chat has not checked this point against the manual.
 
-No experiment of step 1 would then use RC-04 or RC-05.
+No experiment of step 1 uses RC-04 or RC-05.
 
 **Limits**
 - The label uses the training blocks' crash counts by cell, so it is not free of labels (design section 3.3).
@@ -81,8 +81,9 @@ The design sets no threshold for R5. The label enters E6 and E9 whatever its sco
 ## 5. Rules That Fire on Missing Data
 
 The full map shows what thinning removed. For each marked rule the job counts, on both draws and without any crash data:
-- **RR-01m, RR-06m and RR-10m:** of the units where the rule fires on a missing one-way tag, how many are one-way in the unthinned map, how many are two-way, and how many have no tag there either;
-- **RR-12**, if it stays: how many of its intersections have a signal in the city's inventory that stood before 2024.
+- **RR-01m, RR-06m and RR-10m:** of the units where the rule fires on a missing one-way tag, how many are one-way in the unthinned map, how many are two-way, and how many have no tag there either.
+
+RC-04 and RC-05 also fire on missing data. The job skips them, because no experiment of step 1 uses them.
 
 ## 6. Input Changes for Claim C5
 
@@ -101,7 +102,7 @@ The supplement (section 3) asks for this list before the freeze: for each rule w
 | RR-01 | Recorded two-way streets with one lane | 1 lane to 2 | Up |
 | RR-02 | Streets without a stop within 0.25 mile | Add one stop 350 m from the middle; a nearer stop would also set off RR-10 | Up |
 | RR-03 | Streets in tracts under 10,000 residents per square mile | Raise the tract to 12,000; the change covers every street of the tract, so the limit of 100 counts tracts | Up |
-| RR-04 and RR-08 | Recorded two-way streets | Two-way to one-way; one change for both rules, counted once if question Y says so. RR-01, RR-06 and RR-10 fall silent on the street, and RR-09 or RR-11 can fire. | Down |
+| RR-04 and RR-08 | Recorded two-way streets | Two-way to one-way; one change for both rules, counted once. RR-01, RR-06 and RR-10 fall silent on the street, and RR-09 or RR-11 can fire. | Down |
 | RR-05 | Intersections of three or more legs whose major street has one lane | 1 lane to 2 | Up |
 | RR-06 | Recorded two-way four-lane streets without a school within 1,000 feet | Add one school 200 m away | Up |
 | RR-07 | Streets with a posted limit of 25 mph | 25 to 35 mph | Up |
@@ -112,11 +113,11 @@ The supplement (section 3) asks for this list before the freeze: for each rule w
 
 The expert rules also mark intersections. For those, the change applies to a street that reaches the intersection. The mean move is signed by each rule's expected direction.
 
-**A weak point of C5.** The models predict all injury crashes, while every rule here speaks of pedestrians or cyclists. A street can carry fewer cyclist crashes and more crashes in total. RR-09 shows the problem: the rule expects fewer cyclist crashes with a second lane, but a second lane can bring more crashes of other types. About 15 rules may have enough units. If three of them miss on every unit, C5 can reach 80% at most, which is the bar. C5 can therefore fail even if the network follows the rules (question CC).
+**A weak point of C5.** The models predict all injury crashes, while every rule here speaks of pedestrians or cyclists. A street can carry fewer cyclist crashes and more crashes in total. RR-09 shows the problem: the rule expects fewer cyclist crashes with a second lane, but a second lane can bring more crashes of other types. About 15 rules may have enough units. If three of them miss on every unit, C5 can reach 80% at most, which is the bar. C5 can therefore fail even if the network follows the rules. Evangelos kept the test (question CC).
 
 ## 7. Order of Work
 
-1. Evangelos answers questions U to Y, the ontology release goes to him, and the build chat freezes the rule set with this specification (hash in the test plan's change log).
+1. The ontology release goes to Evangelos, and after his approval the build chat freezes the rule set with this specification (hash in the test plan's change log).
 2. The verification chat checks item B4.
 3. The build chat runs section 5 (no crash data), then builds the label table by type, then runs section 4.
 4. An independent agent recomputes every number. The verification chat checks item B5. Its prompt will say that the check of inferred values is void, because no such rule exists.
@@ -124,14 +125,16 @@ The expert rules also mark intersections. For those, the change applies to a str
 
 If item B4 forces a change to a rule, the build chat freezes the set again before it reads any label.
 
-## 8. Questions for Evangelos
+## 8. Evangelos's Decisions
 
-| Letter | Question | Recommendation |
-|---|---|---|
-| Z | Leave RC-04 and RC-05 out of the reasoned label? No experiment of step 1 would then use them. | Yes, for the reasons in section 3. |
-| AA | Freeze first, then score, and let no score change a rule? | Yes. |
-| BB | System-generated rules: none exists. Run step 1 without them? | Yes. The mining would need new choices and one rule set for each fold. |
-| CC | C5: keep the approved test on all injury crashes, or have every model predict pedestrian, cyclist and other crashes apart, so that each rule is tested on its own crash type? | Keep the approved test. The other choice changes every model after the pass rules froze, and the frozen margin was set for all injury crashes. |
+Evangelos answered on December 31 (register v86) and took every recommendation.
+
+| Letter | Decision |
+|---|---|
+| Z | RC-04 and RC-05 stay out of the reasoned label. No experiment of step 1 uses them. |
+| AA | The freeze comes first, and no score changes a rule. |
+| BB | Step 1 runs without system-generated rules. |
+| CC | C5 keeps the approved test on all injury crashes. |
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*

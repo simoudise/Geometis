@@ -3,13 +3,14 @@
 # Fact kind: R1
 # Risk type: vehicle-pedestrian crashes at the intersection
 # Source class: codified
-# Source: AASHTO, Highway Safety Manual, 1st edition (2010), Table 12-30
+# Source: AASHTO, Highway Safety Manual, 1st edition (2010; values read in the April 2009 text), Table 12-30
 # Claimed direction: raises
-# Reads: uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:placeCategory (Overture taxonomy_primary), geometry
+# Base case: no alcohol seller within 1,000 feet
+# Reads: uko:IntersectionNode, uko:hasControlType, uko:adjacentSegment, road class, uko:placeCategory (Overture taxonomy_primary), uko:operatingStatus, geometry
 # Writes: reo:riskCondition reo:RC_ALCOHOL_SALES_NEAR_SIGNAL
 # Fires on Low: yes
 # Fires on missing data: no
-# Caveat: The manual also counts restaurants, convenience stores and groceries that sell alcohol. The graph does not say which do, so the rule counts sure sellers only and can understate the level. It leaves out dance clubs and distilleries. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet.
+# Caveat: Places marked as permanently closed do not count (register v86). The manual also counts restaurants, convenience stores and groceries that sell alcohol. The graph does not say which do, so the rule counts sure sellers only and can understate the level. It leaves out dance clubs and distilleries. The four-leg condition and the values come from the April 2009 text of the manual; nobody has read the 2010 edition yet.
 PREFIX uko: <urn:urban-kg:>
 PREFIX reo: <urn:route-event-kg:>
 PREFIX mlo: <urn:mobility-label-kg:>
@@ -34,7 +35,7 @@ CONSTRUCT {
   { SELECT ?node (COUNT(DISTINCT ?x) AS ?n) WHERE {
       ?node a uko:IntersectionNode ; uko:hasControlType uko:CONTROL_SIGNAL ; geo:hasGeometry/geo:asWKT ?gn .
       OPTIONAL { ?x uko:placeCategory ?cat .
-        FILTER(STR(?cat) IN ("bar", "beer_bar", "beer_garden", "beer_wine_spirits_store", "brewery", "cigar_bar", "cocktail_bar", "dive_bar", "gastropub", "gay_bar", "hotel_bar", "irish_pub", "liquor_store", "lounge", "pub", "sake_bar", "sports_bar", "tapas_bar", "tiki_bar", "whiskey_bar", "wine_bar", "winery", "bar_and_grill_restaurant")) ?x geo:hasGeometry/geo:asWKT ?gx . FILTER(geof:distance(?gn, ?gx, uom:metre) <= 304.8) }
+        FILTER(STR(?cat) IN ("bar", "beer_bar", "beer_garden", "beer_wine_spirits_store", "brewery", "cigar_bar", "cocktail_bar", "dive_bar", "gastropub", "gay_bar", "hotel_bar", "irish_pub", "liquor_store", "lounge", "pub", "sake_bar", "sports_bar", "tapas_bar", "tiki_bar", "whiskey_bar", "wine_bar", "winery", "bar_and_grill_restaurant")) FILTER NOT EXISTS { ?x uko:operatingStatus "permanently_closed" } ?x geo:hasGeometry/geo:asWKT ?gx . FILTER(geof:distance(?gn, ?gx, uom:metre) <= 304.8) }
     } GROUP BY ?node }
   FILTER(?n >= 1)
   BIND(IF(?n >= 9, 1.56, 1.12) AS ?value)

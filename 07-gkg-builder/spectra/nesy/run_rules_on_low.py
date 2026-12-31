@@ -93,6 +93,8 @@ for r, p, k, sc in zip(place.itertuples(), xy(place), keep, is_school):
         put(r.eid, r.uko_class, p)
         if isinstance(r.taxonomy_primary, str):
             g.add((ent(r.eid), U.placeCategory, Literal(r.taxonomy_primary)))
+        if isinstance(r.operating_status, str):
+            g.add((ent(r.eid), U.operatingStatus, Literal(r.operating_status)))
 print(low.name, "triples", len(g), "marked core intersections that stay", len(node))
 
 # the same rules in pandas
@@ -105,8 +107,9 @@ ok = ((node.eid.map(legs) == 4) & node.eid.isin(art)).to_numpy()
 count = lambda q: np.array([len(x) for x in cKDTree(q).query_ball_point(P["n"], 304.8)]) if len(q) else np.zeros(len(node), int)
 st = stop[~stop.uko_class.isin(["StationEntrance", "TransitStation"])]
 k1 = count(xy(st))
-k2 = count(xy(place[place.uko_class.astype(str).str.removeprefix("uko:").isin(["School", "PrivateSchool", "HighSchool", "MiddleSchool", "ElementarySchool", "Preschool"])]))
-k3 = count(xy(place[place.taxonomy_primary.isin(cats)]))
+opened = place[~place.operating_status.eq("permanently_closed")]
+k2 = count(xy(opened[opened.uko_class.astype(str).str.removeprefix("uko:").isin(["School", "PrivateSchool", "HighSchool", "MiddleSchool", "ElementarySchool", "Preschool"])]))
+k3 = count(xy(opened[opened.taxonomy_primary.isin(cats)]))
 want = {}
 for i, k, f in (("RC-01", k1, lambda n: 4.15 if n >= 3 else 2.78), ("RC-02", k2, lambda n: 1.35), ("RC-03", k3, lambda n: 1.56 if n >= 9 else 1.12)):
     want[i] = {int(e): f(n) for e, n, o in zip(node.eid, k, ok) if o and n >= 1}
@@ -119,7 +122,7 @@ db = duckdb.connect()
 sn = pd.DataFrame({"eid": node.eid, "x": P["n"][:, 0], "y": P["n"][:, 1]})
 lg = adj[["subj", "obj"]].rename(columns={"subj": "node", "obj": "seg"})
 sg = pd.DataFrame({"eid": road.eid, "class": road.road_classification, "lanes": pd.to_numeric(road.lanes), "mph": road.speed_limit_mph, "oneway": road.oneway.astype("boolean"), "arterial_core": arterial})
-th = pd.concat([d.assign(category=d.get("taxonomy_primary"), x=xy(d)[:, 0], y=xy(d)[:, 1])[["eid", "uko_class", "category", "x", "y"]].astype({"uko_class": str, "category": object}) for d in (stop, place)])
+th = pd.concat([d.assign(category=d.get("taxonomy_primary"), status=d.get("operating_status"), x=xy(d)[:, 0], y=xy(d)[:, 1])[["eid", "uko_class", "category", "status", "x", "y"]].astype({"uko_class": str, "category": object, "status": object}) for d in (stop, place)])
 th["uko_class"] = th.uko_class.str.removeprefix("uko:")
 ia = pd.DataFrame([(str(k)[13:], c) for c in ("School", "TransitStop", "TransitStation", "StationEntrance") for k in onto.transitive_subjects(RDFS.subClassOf, U[c])], columns=["class", "ancestor"])
 for name, d in (("signal_node", sn), ("leg", lg), ("segment", sg), ("thing", th), ("is_a", ia)):

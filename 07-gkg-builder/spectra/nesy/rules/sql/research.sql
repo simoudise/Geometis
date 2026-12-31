@@ -1,6 +1,6 @@
--- The research rules RR-01 to RR-13, with the twins RR-01m, RR-06m and RR-10m, as SQL views (design decision N5). Written by rules/research/make_research_rules.py; the SPARQL files are the rule text.
+-- The research rules RR-01 to RR-13 without RR-12 (dropped, register v86), with the twins RR-01m, RR-06m and RR-10m, as SQL views (design decision N5). Written by rules/research/make_research_rules.py; the SPARQL files are the rule text.
 -- Input tables (EPSG 3310): street(eid, class, length, lanes, oneway, mph, mph_source, g) holds T1's street segments only; leg(node, seg, class, lanes) holds every segment at T1's intersections;
--- signal(node) holds the intersections with a mapped signal; thing(eid, uko_class, category, status, g); tract(eid, density, g), residents per square mile; is_a(class, ancestor).
+-- thing(eid, uko_class, category, status, g); tract(eid, density, g), residents per square mile; is_a(class, ancestor).
 CREATE OR REPLACE VIEW road_rank AS SELECT * FROM (VALUES ('trunk', 1), ('primary', 2), ('secondary', 3), ('tertiary', 4), ('unclassified', 5), ('residential', 6), ('living_street', 7)) AS r(class, r);
 CREATE OR REPLACE VIEW rr_legs AS SELECT node, count(DISTINCT seg) AS n FROM leg WHERE class NOT IN ('service', 'track', 'unknown') GROUP BY node;
 CREATE OR REPLACE VIEW rr_stop AS SELECT DISTINCT t.eid, t.g FROM thing t WHERE t.uko_class IN (SELECT class FROM is_a WHERE ancestor = 'TransitStop') AND NOT t.uko_class IN (SELECT class FROM is_a WHERE ancestor = 'TransitStation') AND NOT t.uko_class IN (SELECT class FROM is_a WHERE ancestor = 'StationEntrance') AND t.category IS NULL;
@@ -31,8 +31,6 @@ CREATE OR REPLACE VIEW rr_10 AS
 SELECT eid, CASE least(n, 11) WHEN 1 THEN 1.03 WHEN 2 THEN 1.06 WHEN 3 THEN 1.09 WHEN 4 THEN 1.12 WHEN 5 THEN 1.15 WHEN 6 THEN 1.18 WHEN 7 THEN 1.22 WHEN 8 THEN 1.25 WHEN 9 THEN 1.29 WHEN 10 THEN 1.32 WHEN 11 THEN 1.36 END AS value FROM (SELECT s.eid, count(DISTINCT x.eid) AS n FROM street s JOIN rr_stop x ON ST_Distance(ST_Centroid(s.g), x.g) <= 304.8 WHERE s.lanes = 2 AND s.oneway IS FALSE GROUP BY s.eid);
 CREATE OR REPLACE VIEW rr_11 AS
 SELECT eid, CASE least(n, 10) WHEN 1 THEN 1.02 WHEN 2 THEN 1.05 WHEN 3 THEN 1.07 WHEN 4 THEN 1.1 WHEN 5 THEN 1.12 WHEN 6 THEN 1.15 WHEN 7 THEN 1.17 WHEN 8 THEN 1.2 WHEN 9 THEN 1.23 WHEN 10 THEN 1.26 END AS value FROM (SELECT s.eid, count(DISTINCT x.eid) AS n FROM street s JOIN rr_seller x ON ST_Distance(ST_Centroid(s.g), x.g) <= 304.8 WHERE s.oneway IS TRUE AND s.lanes <= 3 GROUP BY s.eid);
-CREATE OR REPLACE VIEW rr_12 AS
-SELECT node AS eid, 2.41 AS value FROM rr_legs WHERE n = 4 AND node NOT IN (SELECT node FROM leg WHERE class = 'motorway') AND node NOT IN (SELECT node FROM signal);
 CREATE OR REPLACE VIEW rr_13 AS
 SELECT DISTINCT node AS eid, 1.32 AS value FROM leg WHERE class IN ('trunk', 'primary', 'secondary', 'tertiary') AND node NOT IN (SELECT node FROM leg WHERE class = 'motorway') AND node IN (SELECT node FROM rr_legs WHERE n IN (3, 4));
 CREATE OR REPLACE VIEW rr_01m AS

@@ -47,7 +47,6 @@ UNTAGGED = "FILTER NOT EXISTS { ?unit uko:isOneWay ?tag }"
 PED, PEDX, BIKE, HURT, DARK = "vehicle-pedestrian crashes on street segments (midblock)", "vehicle-pedestrian crashes at intersections", "vehicle-bicycle crashes on street segments", "cyclists injured at intersections, counted when an ambulance was sent", "vehicle-pedestrian crashes on street segments in the dark"
 MAJOR = '("trunk", "primary", "secondary", "tertiary")'
 NOWAY = "FILTER NOT EXISTS { ?unit uko:adjacentSegment/uko:roadClassification \"motorway\" }"
-NOSIG = "FILTER NOT EXISTS { ?unit uko:hasControlType uko:CONTROL_SIGNAL }"
 SVC = '("service", "track", "unknown")'
 W = lambda c: f"reo:riskCondition reo:{c}"
 SF = lambda vals, col="n": f"CASE least({col}, {vals[-1][0]}) " + " ".join(f"WHEN {k} THEN {x}" for k, x in vals) + " END"
@@ -80,7 +79,7 @@ D = [
   BIND(1.70 AS ?value)""", "SELECT DISTINCT s.eid, 1.70 AS value FROM street s JOIN tract t ON ST_Contains(t.g, ST_Centroid(s.g)) WHERE t.density >= 10000"),
  ("RR-04", "One-way street", PED, "RC_ONE_WAY_STREET", "one-way street", "lowers", AUS + "midblock crashes, coefficient -1.437", "two-way street", "uko:isOneWay", "no",
   "The study's one-way streets probably include the halves of divided highways." + FREE, f"  {SEG} {ONE}\n  BIND(0.24 AS ?value)", f"SELECT eid, 0.24 AS value FROM street s WHERE {S1WAY}"),
- ("RR-05", "Lanes of the major street at an intersection", PEDX, "RC_MAJOR_STREET_LANES", "intersection whose major street has two or more lanes", "raises", AUS + "crashes at intersections, coefficient 0.375 for each lane of the major approach", "one lane", "uko:adjacentSegment, uko:roadClassification, uko:numberOfLanes", "no",
+ ("RR-05", "Lanes of the major street at an intersection", PEDX, "RC_MAJOR_STREET_LANES", "intersection of three or more legs whose major street has two or more lanes", "raises", AUS + "crashes at intersections, coefficient 0.375 for each lane of the major approach", "one lane", "uko:adjacentSegment, uko:roadClassification, uko:numberOfLanes", "no",
   "The rule covers intersections of three or more legs; service roads, tracks and unknown ways are not legs. The major street is the leg of the highest road class, without motorways and their ramps; the rule takes the largest lane tag among the legs of that class and gives no fact if none has a tag. The study pools intersections with and without signals. The study treats a divided road's crossing as one intersection, while the graph may hold two." + FREE,
   f"""  {{ SELECT ?unit (MAX(?lanes) AS ?n) WHERE {{
       {{ SELECT ?unit (MIN(?r) AS ?top) WHERE {{
@@ -115,11 +114,7 @@ D = [
  ("RR-11", "Alcohol sales near a one-way street", BIKE, "RC_ALCOHOL_SALES_NEAR_ONE_WAY_STREET", "one-way street of one to three lanes with an alcohol seller within 1,000 feet of its middle", "raises", N1064 + "Table 103, coefficient 0.023 for each alcohol sales establishment within 1,000 ft of the segment's center; Table 43", "no seller within 1,000 feet", "uko:isOneWay, uko:numberOfLanes, uko:placeCategory, uko:operatingStatus, geometry", "no",
   LANES + " " + HALVES + " The report covers one-way streets of one to three lanes. The rule counts the same sure sellers as RC-03 and misses restaurants and shops that also sell alcohol. The report's table ends at '10 or more' sellers, so the rule stops at 10." + COUNT,
   count(f"{ONE} ?unit uko:numberOfLanes ?lanes . FILTER(?lanes <= 3)", BAR) + "\n" + table(AL), f"SELECT eid, {SF(AL)} AS value FROM {NEAR(S1WAY + ' AND s.lanes <= 3', 'rr_seller')}"),
- ("RR-12", "Four legs", HURT, "RC_FOUR_LEGS", "intersection of four legs", "raises", MTL + ", four legs against three, 2.41 (2.18 to 2.66)", "three legs", "uko:IntersectionNode, uko:adjacentSegment, uko:roadClassification, uko:hasControlType", "yes: an intersection without a mapped signal reads as unsignalized",
-  "The study counts injured people, not crashes, and does not say how it treats signals. Report 1064, Table 117, ranks higher and shows no effect of a fourth leg at signalized intersections where a one-way street crosses a two-way street (1.57, 0.67 to 3.67). The rule goes further and leaves out every intersection whose mapped signal is known to stand before 2024 (register v64, v65). A divided street can show two four-leg nodes at one crossing. The rule leaves out nodes that touch a motorway or its ramp; ramps of other classes stay. The study compares four legs with three only, so five or more legs get no fact.",
-  f"""{legs("= 4")} {NOWAY} {NOSIG}
-  BIND(2.41 AS ?value)""", "SELECT node AS eid, 2.41 AS value FROM rr_legs WHERE n = 4 AND node NOT IN (SELECT node FROM leg WHERE class = 'motorway') AND node NOT IN (SELECT node FROM signal)"),
- ("RR-13", "Major road at an intersection", HURT, "RC_MAJOR_ROAD_AT_INTERSECTION", "intersection with at least one major road", "raises", MTL + ", at least one major road, 1.32 (1.17 to 1.50)", "only minor roads", "uko:IntersectionNode, uko:adjacentSegment, uko:roadClassification", "no",
+ ("RR-13", "Major road at an intersection", HURT, "RC_MAJOR_ROAD_AT_INTERSECTION", "intersection of three or four legs with at least one major road", "raises", MTL + ", at least one major road, 1.32 (1.17 to 1.50)", "only minor roads", "uko:IntersectionNode, uko:adjacentSegment, uko:roadClassification", "no",
   "The study counts injured people, not crashes. It reports intersections of three and four legs, and so does the rule. The study's major roads are major and minor arterials. The rule reads trunk, primary, secondary and tertiary streets as arterials, as the expert rules do; some tertiary streets may be collectors, which the study counts as minor. The rule leaves out nodes that touch a motorway or its ramp; ramps of other classes stay.",
   f"""  {{ SELECT DISTINCT ?unit WHERE {{ ?unit a uko:IntersectionNode ; uko:adjacentSegment/uko:roadClassification ?class . FILTER(?class IN {MAJOR}) }} }}
 {legs("IN (3, 4)")} {NOWAY}
@@ -130,9 +125,9 @@ for k in ("RR-01", "RR-06", "RR-10"):          # the twins for streets without a
     d = next(x for x in D if x[0] == k)
     D.append((k + "m", d[1] + " (no one-way tag)", *d[2:9], MISS, d[10].replace(TWOWAY, "Only streets without a one-way tag count; some of them may be one-way."), d[11].replace(TWO, UNTAGGED), d[12].replace(S2WAY, "s.oneway IS NULL")))
 KIND = lambda a, c: f"{a}.uko_class IN (SELECT class FROM is_a WHERE ancestor = '{c}')"
-sql = f"""-- The research rules RR-01 to RR-13, with the twins RR-01m, RR-06m and RR-10m, as SQL views (design decision N5). Written by rules/research/make_research_rules.py; the SPARQL files are the rule text.
+sql = f"""-- The research rules RR-01 to RR-13 without RR-12 (dropped, register v86), with the twins RR-01m, RR-06m and RR-10m, as SQL views (design decision N5). Written by rules/research/make_research_rules.py; the SPARQL files are the rule text.
 -- Input tables (EPSG 3310): street(eid, class, length, lanes, oneway, mph, mph_source, g) holds T1's street segments only; leg(node, seg, class, lanes) holds every segment at T1's intersections;
--- signal(node) holds the intersections with a mapped signal; thing(eid, uko_class, category, status, g); tract(eid, density, g), residents per square mile; is_a(class, ancestor).
+-- thing(eid, uko_class, category, status, g); tract(eid, density, g), residents per square mile; is_a(class, ancestor).
 CREATE OR REPLACE VIEW road_rank AS SELECT * FROM (VALUES ('trunk', 1), ('primary', 2), ('secondary', 3), ('tertiary', 4), ('unclassified', 5), ('residential', 6), ('living_street', 7)) AS r(class, r);
 CREATE OR REPLACE VIEW rr_legs AS SELECT node, count(DISTINCT seg) AS n FROM leg WHERE class NOT IN ('service', 'track', 'unknown') GROUP BY node;
 CREATE OR REPLACE VIEW rr_stop AS SELECT DISTINCT t.eid, t.g FROM thing t WHERE {KIND('t', 'TransitStop')} AND NOT {KIND('t', 'TransitStation')} AND NOT {KIND('t', 'StationEntrance')} AND t.category IS NULL;

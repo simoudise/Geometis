@@ -42,6 +42,14 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 31, 2026, 17:00 UTC (BUILD chat; register v86; ontology release waits for Evangelos)
+
+- **Answers U to CC** are recorded (register v86) and applied. RR-12 left the rule set. RC-02 and RC-03 no longer count closed places.
+- **Rules:** 26 in all: five codified (RC), six expert (RE), 15 research (RR, with three twins for streets without a one-way tag). Job 663 ran RC and RR on both draws; an independent agent recounted them with its own code (job 664) and found the same facts.
+- **Waiting for Evangelos:** docs/ontology-release-proposal-2026-12-31.md, questions DD (approve the release of 71 terms) and EE (confirm the research rules as final).
+- **Next, after his approval:** build the release for all five ontologies (TKO and FKO only change their imports); freeze the rule set, the R5 formula and the scoring script with hashes in the test plan's change log; write the verification chat's prompt for item B4. Then section 5 of docs/step0-specification-2026-12-31.md, the label table by crash type, and the scores of Step 0 (item B5). Nothing trains before B1 to B6 pass.
+- **Job numbers:** main queue 664 was the last; next 665.
+
 ## State on December 31, 2026, 01:10 UTC (BUILD chat; register v85; research rules wait for Evangelos)
 
 - **Expert rules (RE):** accepted, register v75 to v85. No open point.
