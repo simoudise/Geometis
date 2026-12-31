@@ -1,5 +1,4 @@
-# DRAFT, NOT RELEASED. Terms the codified rules need (docs/rule-set-codified-2026-12-27.md, section 4).
-# They ship only as an ontology release that Evangelos approves (design section 3.4, N5; architecture v22 open item R25).
+# RELEASED on December 31, 2026 (UKO 15.17.0, REO 1.9.0, MLO 1.13.0; register v87). This file stays the source of the 71 terms: 01-ontologies/tools/make_release_2026_12_31.py reads it.
 @prefix mlo: <urn:mobility-label-kg:> .
 @prefix reo: <urn:route-event-kg:> .
 @prefix uko: <urn:urban-kg:> .

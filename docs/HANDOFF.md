@@ -42,6 +42,16 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 31, 2026, 18:00 UTC (BUILD chat; register v87; item B4 ready; questions FF and GG wait)
+
+- **Ontology release built** (register v87): UKO 15.17.0, TKO 8.7.4, MLO 1.13.0, REO 1.9.0, FKO 1.2.17 (01-ontologies/tools/make_release_2026_12_31.py). An independent agent confirmed that exactly the 71 approved terms were added.
+- **Rule set frozen:** docs/rule-set-freeze-2026-12-31.md, rule_set_sha256 c4689372f6f8... No file listed there changes without a new decision by Evangelos.
+- **Item B4 is ready.** The verification chat's prompt is docs/prompt-verification-chat-2026-12-31.md.
+- **Fault found:** T1's label table holds 62,977 units, and 10,859 lie outside San Francisco, where the crash table has no coverage. The frozen margin and the December 25 teacher check used them. The build chat had wrongly described T1's units as the 52,118 in the city. Questions FF and GG of docs/step0-specification-2026-12-31.md, section 8, wait for Evangelos.
+- **Step 0 scripts** (07-gkg-builder/spectra/nesy/step0) are written, tested on made-up data and reviewed twice by an independent agent. They are not frozen and have read no crash label. Freeze them after FF and GG.
+- **Next:** apply FF and GG; if yes, refit B0 and M2 on the city's units and freeze the new margins; freeze the Step 0 scripts; after B4 passes, run twins_check.py, labels_by_type.py and r5_score.py (item B5). Nothing trains before B1 to B6 pass.
+- **Job numbers:** main queue 669 was the last; next 670.
+
 ## State on December 31, 2026, 17:00 UTC (BUILD chat; register v86; ontology release waits for Evangelos)
 
 - **Answers U to CC** are recorded (register v86) and applied. RR-12 left the rule set. RC-02 and RC-03 no longer count closed places.

@@ -1,6 +1,6 @@
 # Step 0: Specification of the Rule Tests Without Training (December 31, 2026)
 
-INTERNAL. Build chat. Evangelos settled its four questions and questions U to Y of docs/rule-set-research-2026-12-31.md (register v86). Step 0 is section 6.1 of the design (docs/neurosymbolic-design-2026-12-26.md) and item B5 of the verification chat's list. No job of this specification has run, and nobody has read a crash record for it. A devil's-advocate agent reviewed the first draft on December 31; this version holds its corrections.
+INTERNAL. Build chat. Evangelos settled questions Z to CC and questions U to Y of docs/rule-set-research-2026-12-31.md (register v86). **Question FF in section 8 is open; the scripts are frozen after his answer.** Step 0 is section 6.1 of the design (docs/neurosymbolic-design-2026-12-26.md) and item B5 of the verification chat's list. No job of this specification has run, and nobody has read a crash record for it. A devil's-advocate agent reviewed the first draft on December 31; this version holds its corrections.
 
 **Terms.** T1 is the injury-crash task: crashes of 2024 and 2025 on 35,478 street segments and 16,640 intersections. Low is the San Francisco graph thinned to a data-poor city. A cell is a road class joined with an area type (low, middle or high population density). B0 is the mean crash rate of each cell. E1 to E9 are the design's experiments and C1 to C5 its claims. A source block is a 1 km block of a fold's training area.
 
@@ -39,7 +39,9 @@ Exposure is kilometers for a segment and 1 for an intersection. The rate is the 
 | Cyclist | Streets recorded as two-way with two lanes | RR-10 (Report 1064, Table 99) |
 | All types | Every unit not named above | None; F is 1 |
 
-**Match with B0.** If every F were 1, the label would equal B0. The script tests this, within rounding, before it reads any rule value. Segments and intersections get separate rates, because their cells share names. A cell without source units takes the rate of its road class, and then the overall rate, as B0 does.
+**Match with B0.** If every F were 1, the label would equal B0. Before the script reads any rule value, it tests that its B0 equals that of eval_t1.py. It then tests that the label with every F set to 1 equals B0. Segments and intersections get separate rates, because their cells share names. A cell without source units takes the rate of its road class, and then the overall rate, as B0 does.
+
+**Fallbacks of the mean F.** If a cell has no source unit of a group, the mean comes from the same group in the road class, then from the whole group, and then it is 1.
 
 **What stays out of the label, and why**
 - RR-06: Report 1064, Table 88, covers the same pedestrian crashes as the Austin model.
@@ -71,12 +73,19 @@ No experiment of step 1 uses RC-04 or RC-05.
 
 **Report, without a pass rule.** For R5 and B0:
 - Poisson deviance for all injury crashes and for each crash type, by segments and intersections;
-- the share of crashes on the top 10% of units;
-- the ratio of observed to expected crashes where each rule fires and where it does not, with an interval. The bootstrap resamples 1 km blocks of the whole city and takes each block's folds and draws together, because the same unit appears in several folds.
+- the share of crashes on the top 10% of units, where units with the same predicted rate share the rest of the 10% evenly;
+- the ratio of observed to expected crashes where each rule fires and where it does not, among the units whose label can use the rule, with an interval and the number of blocks. The bootstrap resamples 1 km blocks of the whole city and takes each block's folds and draws together, because the same unit appears in several folds.
 
-**Cells without a crash of one type.** Such a cell would predict zero, and a single crash there would dominate the score. For the scores by crash type only, both R5 and B0 pull each cell's rate toward the rate of its road class, with the same weight. The weight is fixed in the script before it reads labels. The score for all injury crashes uses the plain rates, so B0 stays as frozen.
+**Cells without a crash of one type.** Such a cell would predict zero, and a single crash there would dominate the score. For the scores by crash type only, both R5 and B0 pull each cell's rate toward the rate of its road class, with the same weight. The weight equals five crashes. The class rates are pulled toward the overall rate with the same weight. The score for all injury crashes uses the plain rates of eval_t1.py.
 
 The design sets no threshold for R5. The label enters E6 and E9 whatever its score, and claim C4 judges it on held-out blocks. If R5 does no better than B0, the report says so before the gate runs.
+
+**Units outside the city (question FF).** T1's label table holds 62,977 units. Of these, 10,859 lie outside San Francisco: 5,099 street segments and 5,760 intersections in a ring around the city. The crash table covers San Francisco and Contra Costa counties only, so a crash on such a unit is missing from the table unless it was placed on a street across the city line. These units therefore count as places without crashes, whatever happened there. Three more facts matter:
+- They make up 14% to 31% of the source units of each fold, and 5,364 of them are held out in some fold, so they enter the scores.
+- The build computed lane counts, one-way tags and traffic stress only inside the city, in Low and in the full graph alike, so a model can recognize the units outside.
+- The frozen margin of 1,460.71 and the teacher check of December 25 used all 62,977 units.
+
+The build chat had wrongly described T1's units as the 52,118 units in the city. All rule counts in the notes concern those 52,118. Jobs 667 and 668 ran the rules on the ring too: nine rules fire there, and the facts inside the city do not change (for RC-01 to RC-05 the check compared totals only). The scripts of this step now keep only the units in the city, as the build chat recommends.
 
 ## 5. Rules That Fire on Missing Data
 
@@ -135,6 +144,19 @@ Evangelos answered on December 31 (register v86) and took every recommendation.
 | AA | The freeze comes first, and no score changes a rule. |
 | BB | Step 1 runs without system-generated rules. |
 | CC | C5 keeps the approved test on all injury crashes. |
+
+**Open questions**
+
+| Letter | Question | Recommendation |
+|---|---|---|
+| FF | T1's units outside the city: train and score T1 on the 52,118 units in San Francisco only, and recompute the frozen margins on them by the same rule (10% of the gap between B0 and M2)? This changes two approved points: register v65, ruling 7 ("the frozen T1 margin (1,460.71) stands"), and the same number in the frozen pass-rule supplement. | Yes |
+| GG | If FF is yes, the build chat refits M2 anyway. Correct two known faults in the same refit? (1) M2 read traffic-stress values with changes dated 2024 and 2025, inside the outcome window. (2) The capture measure lets the row order decide between units with the same predicted rate; tied units would share the top 10% evenly. | Yes |
+
+**For FF.** A zero outside the city does not mean that no crash happened there. No model of this design has trained yet, and the new margins would be frozen before the gate.
+
+**Against FF.** The margin would change after the build chat has read the results of the teacher check of December 25. The build chat cannot say whether the margin rises or falls. The formula stays the same, which limits the freedom in the change. The other way is to load the crashes of San Mateo, Alameda and Marin counties. That would keep the units, but the graph would still lack their lane counts.
+
+**The teacher check of December 25** used the same units. It stays on record as history and decides nothing, because the gate compares new models.
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*

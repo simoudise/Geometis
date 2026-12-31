@@ -42,7 +42,7 @@ The research search (docs/research-rule-findings-2026-12-28.md) already covered 
 
 ## 4. Reach on Low
 
-Status job s746 counted T1's units: 35,478 street segments and 16,640 intersections in the core. Freeways, ramps, link pieces, service roads, tracks and ways of unknown type are left out. T1 counts a crash at an intersection for the intersection, not for the street. Both draws of Low give the same counts.
+(Correction, December 31: these are T1's units inside the city. T1's label table also holds 10,859 units outside it; see docs/step0-specification-2026-12-31.md, section 4.) Status job s746 counted T1's units: 35,478 street segments and 16,640 intersections in the core. Freeways, ramps, link pieces, service roads, tracks and ways of unknown type are left out. T1 counts a crash at an intersection for the intersection, not for the street. Both draws of Low give the same counts.
 
 | Rule | Streets | Intersections at the ends of those streets |
 |---|---|---|

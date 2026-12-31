@@ -1,6 +1,6 @@
 # Ontology Release for the Reasoning Rules: Proposal (December 31, 2026)
 
-INTERNAL. Build chat. **Evangelos has not approved this release.** Nothing ships before he does (design section 3.4; architecture v22, open item R25).
+INTERNAL. Build chat. **Evangelos approved this release on December 31 (register v87).** The build chat built it the same day: UKO 15.17.0, TKO 8.7.4, MLO 1.13.0, REO 1.9.0 and FKO 1.2.17 in 01-ontologies.
 
 ## 1. What the Release Adds
 
@@ -116,16 +116,16 @@ The 26 rules, each as one individual with its title, source class, source and ve
 
 The full citation of each rule stands in 07-gkg-builder/spectra/nesy/rules/proposed_terms.ttl. RC-01 to RC-05 cite the Highway Safety Manual of 2010, with values read in its April 2009 text. State reports confirm RC-01 to RC-03 and part of RC-04 and RC-05 (docs/rule-set-codified-2026-12-27.md, section 3).
 
-## 3. The Release's Build, After Approval
+## 3. The Release's Build
 
 1. The build chat adds the terms to copies of the ontologies with a script in 01-ontologies/tools, as in earlier releases. It reissues all five ontologies, because TKO (trips) and FKO (freight) import the versions that change. TKO and FKO get no new term.
 2. The script check_stack.py checks the whole stack, and a second test loads MLO without REO to confirm that no circular dependency remains.
 3. An independent agent compares the released files with this list.
 4. The build chat freezes the rule set with a hash in the test plan's change log and marks item B4 ready for the verification chat.
 
-## 4. Decisions for Evangelos
+## 4. Evangelos's Decisions
 
-| Letter | Question | Recommendation |
+| Letter | Question | Answer |
 |---|---|---|
 | DD | Approve the release as listed in section 2? | Yes |
 | EE | Confirm the research rules as final: RR-01 to RR-11 and RR-13, plus the three twins for streets without a one-way tag (RR-01m, RR-06m, RR-10m)? | Yes |
