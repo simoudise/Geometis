@@ -42,11 +42,12 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
-## State on December 31, 2026, 18:05 UTC (BUILD chat; register v88; the shared folder of the Mac mini is not mounted)
+## State on December 31, 2026, 19:00 UTC (BUILD chat; register v88; job 671 runs)
 
 - **FF and GG: yes** (register v88). T1 now covers the 52,118 units in the city, and the margins are recomputed on them. The formula and scripts of the reasoned label R5 are frozen (docs/rule-set-freeze-2026-12-31.md).
-- **Blocked:** the MacBook lost the shared folder /Volumes/Geometis-mini at about 17:55 UTC. Evangelos reconnects it.
-- **Ready to send:** job 670 (the city's label table and the corrected M2; files in /mnt/user-data/outputs/r670, script in nesy/checks) and job 671 (refit of B0 and M2, new margins, about 75 minutes). Check the log of 670 before you send 671. Neither has run.
+- **The shared folder is back** (seen 18:47 UTC). Job 670 passed: 52,118 units; the corrected M2 differs from the old one only in the traffic-stress columns (718 segments of the full table change). Files in ~/geometis-data/stage0/city.
+- **Job 671 runs since 18:50 UTC:** refit of B0 and M2 and the new margins, about 75 minutes. Output: ~/geometis-data/stage0/frozen-t1-city-2026-12-31.json.
+- **Small note:** M2 still reads 16 signals in the city that have no recorded year. The loader leaves them out of the models. Ruling GG did not name them, so M2 keeps them.
 - **After 671:** an independent agent recomputes the margins; then they go into the test plan's change log and replace 1,460.71.
 - **Item B4 is ready** for the verification chat (docs/prompt-verification-chat-2026-12-31.md).
 - **Still to compute before the gate:** the margins of claims C2 (interval score) and C4 (streets without earlier crashes), and the power estimates of item B6.
