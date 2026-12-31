@@ -55,7 +55,18 @@ To recompute it, take the SHA-256 of each file below, write one line "path:SHA-2
 | reo_ontology_v1_9_0.ttl | fae0b51a218404b4a265233b39be0c4ff9086d3ac45e5dcb896caddcb98090a6 |
 | fko_ontology_v1_2_17.ttl | 16e757cd16dfd8d99e1c3cad048730dd37c2a13096721c43ac81a3eb8fc6282d |
 
-**Not frozen yet.** The formula and the scripts of the reasoned label R5 (07-gkg-builder/spectra/nesy/step0) wait for questions FF and GG of docs/step0-specification-2026-12-31.md. The build chat freezes them after his answer and before any crash label is read. No rule text depends on that answer.
+## The Reasoned Label R5
+
+After Evangelos answered questions FF and GG (register v88), the build chat froze the formula and the scripts of the reasoned label R5 on December 31, 2026, before any of these scripts read a crash label. The formula stands in docs/step0-specification-2026-12-31.md, sections 3 to 5.
+
+| File | SHA-256 |
+|---|---|
+| 07-gkg-builder/spectra/nesy/step0/labels_by_type.py | 5f14e9f2602388e9d49320b6a2327cfeb8acb33a712f35d74f39b8378c07e86e |
+| 07-gkg-builder/spectra/nesy/step0/r5_score.py | bfe133279e53439e2651461a40d53a4a3ad64900b3d8316a6e5d6d5234d50088 |
+| 07-gkg-builder/spectra/nesy/step0/r5_units.py | 979b5e1d0e3f64aacad5519f274f3836e0785330786ddd1f831f7474f3f6168c |
+| 07-gkg-builder/spectra/nesy/step0/test_step0.py | aed7fc846bbda164fa93f470f63689ddd68052fc22a3d9899289012a4fcc6673 |
+| 07-gkg-builder/spectra/nesy/step0/twins_check.py | ee4933a52ee5284e956e444abfedda026f96647765f71157c642729a41c28e30 |
+| 07-gkg-builder/spectra/train/eval_t1.py | f3dd68749fba74064d06afb4d1558f9d9060a9d4524298aa52eccd86daff4be9 |
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*

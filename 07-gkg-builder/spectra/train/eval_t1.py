@@ -78,21 +78,13 @@ def head(src, dst, X_src, X_dst, cv, trials, seed):
 
 
 def capture(y, mu, length=None, share=0.10):
-    """Segments: rank by predicted crashes per km and add length until `share` of held-out length; a straddling
-    segment counts by its fraction. Intersections: the top `share` of intersections by predicted count."""
-    if length is None:
-        k = int(np.floor(share * len(y)))
-        order = np.argsort(-mu, kind="stable")
-        return float(y[order[:k]].sum() / max(y.sum(), 1))
-    rate = mu / np.maximum(length / 1000.0, 1e-9)
-    order = np.argsort(-rate, kind="stable")
-    L = length[order]; c = np.cumsum(L); target = share * length.sum()
-    j = int(np.searchsorted(c, target))
-    got = y[order[:j]].sum()
-    if j < len(order):
-        prev = c[j - 1] if j > 0 else 0.0
-        got += y[order[j]] * (target - prev) / L[j]
-    return float(got / max(y.sum(), 1))
+    """Share of crashes on the top `share` of units: by length for segments (ranked by predicted crashes per km), by count for intersections.
+    Units with the same predicted rate share the rest of the top `share` evenly, because B0 gives whole cells one rate (register v88, GG).
+    Until December 31, 2026, the row order decided such ties; the margins frozen on December 23 used that version."""
+    y, w = np.asarray(y, float), np.ones(len(y)) if length is None else np.maximum(np.asarray(length, float), 1e-6)
+    t = pd.DataFrame({"r": [float(f"{x:.9g}") for x in np.asarray(mu, float) / w], "w": w, "y": y}).groupby("r")[["w", "y"]].sum().sort_index(ascending=False)
+    part = ((share * w.sum() - (t.w.cumsum() - t.w)) / t.w).clip(0, 1)
+    return float((t.y * part).sum() / max(y.sum(), 1))
 
 
 def main():

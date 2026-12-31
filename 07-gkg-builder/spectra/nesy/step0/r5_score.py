@@ -73,16 +73,9 @@ def deviance(y, mu):
         return 2 * (np.where(y > 0, y * np.log(y / mu), 0.0) - (y - mu))
 
 
-def capture(d, y, mu, share=0.10):
-    """Share of crashes on the top 10% of units: by length for segments, by count for intersections. Units with the same predicted rate share the rest of the 10% evenly, because B0 gives whole cells one rate.
-    (eval_t1.capture lets the row order decide such ties.)"""
-    if y.sum() == 0:
-        return None
-    w = d.length_m.to_numpy(float) if d.unit.iloc[0] == "segment" else np.ones(len(d))
-    t = pd.DataFrame({"r": [float(f"{x:.9g}") for x in mu / w], "w": w, "y": y}).groupby("r")[["w", "y"]].sum().sort_index(ascending=False)
-    before = t.w.cumsum() - t.w
-    part = ((share * w.sum() - before) / t.w).clip(0, 1)
-    return float((t.y * part).sum() / y.sum())
+def capture(d, y, mu):
+    """Share of crashes on the top 10% of units, with ties shared evenly (eval_t1.capture)."""
+    return eval_t1.capture(y, mu, d.length_m.to_numpy(float) if d.unit.iloc[0] == "segment" else None) if y.sum() else None
 
 
 def cross_fit(U, fold):

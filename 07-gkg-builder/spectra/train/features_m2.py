@@ -1,6 +1,7 @@
 """Stage 0, task T1: the hand-chosen attribute sets M2 (Teacher export) and M2-common (Common export).
 
-python -I features_m2.py EXPORT_DIR LABELS.parquet OUT_DIR
+python -I features_m2.py EXPORT_DIR LABELS.parquet OUT_DIR [--stress STRESS.parquet]
+--stress (register v88, GG): M2 only, and the traffic-stress values come from STRESS (eid, lts_low, lts_high), which nesy/stress_after_time_rule.py writes without the changes dated 2024-2025.
 Runs on the Mac mini. Reads only the public exports and the eid column of the T1 label table. Writes
 OUT_DIR/t1-m2.parquet and OUT_DIR/t1-m2-common.parquet (eid plus feature columns, no label) and
 OUT_DIR/t1-m2-report.json (column lists and missing-value counts).
@@ -52,9 +53,18 @@ def edges(G, rel):
     return pq.read_table(os.path.join(G, "edges", p[0]), columns=["subj", "obj"]).to_pandas() if p else None
 
 
-def build(G):
+def build(G, stress=None):
     seg = rd(G, "road_segment", ["eid", "urn", "road_classification", "length_m", "from_node", "to_node", "geom_wkb_hex"]
              + OWN)
+    if stress is not None:
+        t = pd.read_parquet(stress).set_index("eid")
+        if set(t.index) != set(seg.eid):
+            raise SystemExit("the stress file covers other segments")
+        old = seg[["lts_low", "lts_high"]].astype(float).to_numpy()
+        for c in ("lts_low", "lts_high"):
+            seg[c] = seg.eid.map(t[c]).astype(float)
+        new = seg[["lts_low", "lts_high"]].to_numpy(float)
+        print("segments whose traffic stress changed:", int((~((old == new) | (np.isnan(old) & np.isnan(new)))).any(axis=1).sum()))
     nod = rd(G, "intersection_node", ["eid", "urn", "degree", "geom_wkb_hex"])
     S = seg[["urn"]].copy()
     S["log_len"] = np.log(seg.length_m.clip(lower=1.0))
@@ -128,13 +138,14 @@ def build(G):
 
 def main():
     export, labels, out = sys.argv[1:4]
+    stress = sys.argv[sys.argv.index("--stress") + 1] if "--stress" in sys.argv else None
     os.makedirs(out, exist_ok=True)
     U = pd.read_parquet(labels, columns=["eid", "unit"])
     tn = pq.read_table(os.path.join(export, "teacher", "nodes.parquet"), columns=["eid", "urn"]).to_pandas()
     U = U.merge(tn, on="eid", how="left")
     rep = {}
-    for name, g in (("t1-m2", "teacher"), ("t1-m2-common", "common")):
-        S, N = build(os.path.join(export, g))
+    for name, g in (("t1-m2", "teacher"), ("t1-m2-common", "common"))[:1 if stress else 2]:
+        S, N = build(os.path.join(export, g), stress)
         seg_u, node_u = U[U.unit == "segment"], U[U.unit == "intersection"]
         a = seg_u[["eid", "urn"]].merge(S, on="urn", how="left")
         b = node_u[["eid", "urn"]].merge(N, on="urn", how="left")

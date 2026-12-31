@@ -1,6 +1,6 @@
 # Step 0: Specification of the Rule Tests Without Training (December 31, 2026)
 
-INTERNAL. Build chat. Evangelos settled questions Z to CC and questions U to Y of docs/rule-set-research-2026-12-31.md (register v86). **Question FF in section 8 is open; the scripts are frozen after his answer.** Step 0 is section 6.1 of the design (docs/neurosymbolic-design-2026-12-26.md) and item B5 of the verification chat's list. No job of this specification has run, and nobody has read a crash record for it. A devil's-advocate agent reviewed the first draft on December 31; this version holds its corrections.
+INTERNAL. Build chat. Evangelos settled questions Z to CC and questions U to Y of docs/rule-set-research-2026-12-31.md (register v86). He settled questions FF and GG the same day (register v88), and the build chat then froze the formula and the scripts (docs/rule-set-freeze-2026-12-31.md). Step 0 is section 6.1 of the design (docs/neurosymbolic-design-2026-12-26.md) and item B5 of the verification chat's list. No job of this specification has run, and nobody has read a crash record for it. A devil's-advocate agent reviewed the first draft on December 31; this version holds its corrections.
 
 **Terms.** T1 is the injury-crash task: crashes of 2024 and 2025 on 35,478 street segments and 16,640 intersections. Low is the San Francisco graph thinned to a data-poor city. A cell is a road class joined with an area type (low, middle or high population density). B0 is the mean crash rate of each cell. E1 to E9 are the design's experiments and C1 to C5 its claims. A source block is a 1 km block of a fold's training area.
 
@@ -80,12 +80,12 @@ No experiment of step 1 uses RC-04 or RC-05.
 
 The design sets no threshold for R5. The label enters E6 and E9 whatever its score, and claim C4 judges it on held-out blocks. If R5 does no better than B0, the report says so before the gate runs.
 
-**Units outside the city (question FF).** T1's label table holds 62,977 units. Of these, 10,859 lie outside San Francisco: 5,099 street segments and 5,760 intersections in a ring around the city. The crash table covers San Francisco and Contra Costa counties only, so a crash on such a unit is missing from the table unless it was placed on a street across the city line. These units therefore count as places without crashes, whatever happened there. Three more facts matter:
+**Units outside the city (decision FF).** T1's label table holds 62,977 units. Of these, 10,859 lie outside San Francisco: 5,099 street segments and 5,760 intersections in a ring around the city. The crash table covers San Francisco and Contra Costa counties only, so a crash on such a unit is missing from the table unless it was placed on a street across the city line. These units therefore count as places without crashes, whatever happened there. Three more facts matter:
 - They make up 14% to 31% of the source units of each fold, and 5,364 of them are held out in some fold, so they enter the scores.
 - The build computed lane counts, one-way tags and traffic stress only inside the city, in Low and in the full graph alike, so a model can recognize the units outside.
 - The frozen margin of 1,460.71 and the teacher check of December 25 used all 62,977 units.
 
-The build chat had wrongly described T1's units as the 52,118 units in the city. All rule counts in the notes concern those 52,118. Jobs 667 and 668 ran the rules on the ring too: nine rules fire there, and the facts inside the city do not change (for RC-01 to RC-05 the check compared totals only). The scripts of this step now keep only the units in the city, as the build chat recommends.
+The build chat had wrongly described T1's units as the 52,118 units in the city. All rule counts in the notes concern those 52,118. Jobs 667 and 668 ran the rules on the ring too: nine rules fire there, and the facts inside the city do not change (for RC-01 to RC-05 the check compared totals only). Evangelos decided that these units leave T1 (register v88). The scripts keep only the units in the city.
 
 ## 5. Rules That Fire on Missing Data
 
@@ -145,18 +145,14 @@ Evangelos answered on December 31 (register v86) and took every recommendation.
 | BB | Step 1 runs without system-generated rules. |
 | CC | C5 keeps the approved test on all injury crashes. |
 
-**Open questions**
+Evangelos answered two more questions on December 31 (register v88).
 
-| Letter | Question | Recommendation |
-|---|---|---|
-| FF | T1's units outside the city: train and score T1 on the 52,118 units in San Francisco only, and recompute the frozen margins on them by the same rule (10% of the gap between B0 and M2)? This changes two approved points: register v65, ruling 7 ("the frozen T1 margin (1,460.71) stands"), and the same number in the frozen pass-rule supplement. | Yes |
-| GG | If FF is yes, the build chat refits M2 anyway. Correct two known faults in the same refit? (1) M2 read traffic-stress values with changes dated 2024 and 2025, inside the outcome window. (2) The capture measure lets the row order decide between units with the same predicted rate; tied units would share the top 10% evenly. | Yes |
+| Letter | Decision |
+|---|---|
+| FF | T1 trains and scores on the 52,118 units in San Francisco only. The build chat recomputes the margins on them by the same rule (10% of the gap between B0 and M2) and freezes them before the gate. This replaces the margin of 1,460.71. |
+| GG | The same refit corrects two faults. M2 no longer reads traffic-stress values with changes dated 2024 and 2025. Units with the same predicted rate share the top 10% evenly in the capture measure. |
 
-**For FF.** A zero outside the city does not mean that no crash happened there. No model of this design has trained yet, and the new margins would be frozen before the gate.
-
-**Against FF.** The margin would change after the build chat has read the results of the teacher check of December 25. The build chat cannot say whether the margin rises or falls. The formula stays the same, which limits the freedom in the change. The other way is to load the crashes of San Mateo, Alameda and Marin counties. That would keep the units, but the graph would still lack their lane counts.
-
-**The teacher check of December 25** used the same units. It stays on record as history and decides nothing, because the gate compares new models.
+The teacher check of December 25 used all 62,977 units. It stays on record as history and decides nothing, because the gate compares new models.
 
 ---
 *Synapse Partners, LLC — Confidential and Proprietary*

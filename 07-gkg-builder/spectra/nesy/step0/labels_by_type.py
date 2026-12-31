@@ -2,7 +2,7 @@
 
   python -I labels_by_type.py <teacher export dir> <t1-crash-b0.parquet> <OUT.parquet>
 
-Only units in the city's core area stay (question FF of docs/step0-specification-2026-12-31.md): the crash table covers San Francisco only, so a unit outside the city would carry a false zero.
+Only units in the city's core area stay (register v88, FF): the crash table covers San Francisco only, so a unit outside the city would carry a false zero.
 The query is that of labels_crash.py plus the pedestrian and bicycle flags. A crash with a pedestrian counts as pedestrian, one with a cyclist and no pedestrian as cyclist, every other one as other.
 The three types must add up to the frozen count y for every unit; otherwise the script stops. It prints that check and the three totals, nothing else. OUT stays on the Mac mini.
 """
