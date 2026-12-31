@@ -42,6 +42,12 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 - GHCNh rows merge values from several report types; take each variable only when its own *_Report_Type is the
   routine type (source 412 put false precipitation into SFO's 2026 rows).
 
+## State on December 31, 2026, 23:00 UTC (BUILD chat; register v89; macOS updates done)
+
+- **Both Macs are updated.** Job 680 checked the Mac mini on macOS 27.3.1: all 147 and 58 tables have the same row counts as before, PostgreSQL, the Python packages, the graphics processor, the three routing services and the main queue work, and the key files keep their hashes. The status lane's service is loaded; the verification chat uses it first. All training of step 1 stays on 27.3.1.
+- **Item B5:** Evangelos pastes docs/prompt-verification-chat-b5-2026-12-31.md into the verification chat now.
+- **Build chat's next work:** margins for C2 and C4 and the power estimates (item B6). Next free main-queue number: 681.
+
 ## State on December 31, 2026, 21:30 UTC (BUILD chat; register v89; margins and Step 0 done; macOS update pending)
 
 - **Done:** new T1 margins (864.30 replaces 1,460.71) and Step 0, both recounted by independent agents: docs/step0-results-2026-12-31.md. Jobs 671 to 678 passed.
