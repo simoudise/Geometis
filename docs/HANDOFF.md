@@ -46,7 +46,7 @@ Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The tes
 
 - **Done:** new T1 margins (864.30 replaces 1,460.71) and Step 0, both recounted by independent agents: docs/step0-results-2026-12-31.md. Jobs 671 to 678 passed.
 - **macOS update:** Evangelos updates the Mac mini (27.2.1 to 27.3.1) and the MacBook. **Send no job until he says that the update is done.** Job 679 records row counts in ~/geometis-data/before-macos-27.3.1. After the update compare them, and check the Python packages, PostgreSQL and both job lanes. All training of step 1 must run on one macOS version.
-- **Next:** (1) the verification chat's prompt for item B5 (status numbers s448 to s479; correct the report on schools); (2) margins for claims C2 and C4 and the power estimates (item B6), which go to Evangelos; (3) the gate. No model of the neurosymbolic design trains before B5 and B6 pass.
+- **Next:** (1) Evangelos pastes docs/prompt-verification-chat-b5-2026-12-31.md into the verification chat once the macOS updates are done and checked; (2) margins for claims C2 and C4 and the power estimates (item B6), which go to Evangelos; (3) the gate. No model of the neurosymbolic design trains before B5 and B6 pass.
 - Next free main-queue number: 680.
 
 ## State on December 31, 2026, 19:40 UTC (BUILD chat; register v89; job 671 runs; B4 settled)

@@ -20,7 +20,7 @@ Jobs 670 and 671 refit B0 and M2 on the city's units (register v88). Job 675, an
 
 ## 2. Facts Behind Register v89
 
-- **Schools (jobs 672, 676):** all 739 school places in Low got their class from the map's category or a level of its taxonomy, never from the place's own name.
+- **Schools (jobs 672, 676):** all 739 school places in Low got their class from the map's category or a level of its taxonomy, never from the place's own name. For 721 of them the data show the match directly; for the other 18 it rests on the code's step through the taxonomy.
 - **RE-04 (job 672):** both Low draws hold all 3,818 stops, 6,203 route links and 12,427 transfer links of the unthinned open-data graph. Thinning cannot make RE-04 fire.
 
 ## 3. Wrongly Fired Twins (Job 673)
@@ -33,7 +33,7 @@ The twins fire where Low holds no one-way tag. Compared with the unthinned open-
 | RR-06m | 392 / 439 | 0 / 0 | 0 / 2 | 392 / 437 |
 | RR-10m | 3,187 / 3,021 | 35 / 27 | 198 / 191 | 2,954 / 2,803 |
 
-For about 95% of the units nobody can say, because the full map has no tag either. The check reads the one-way tag only, not one-way access rules.
+For about 94% of the rule firings (93% to 100% by rule) nobody can say, because the full map has no tag either. The check reads the one-way tag only, not one-way access rules.
 
 ## 4. The Reasoned Label R5 Beside B0 (Job 674)
 
@@ -45,7 +45,7 @@ The scripts were frozen before they read a crash label. Only source blocks are s
 | Pedestrian | +1.58% (0.15 to 3.16) / +1.64% (0.08 to 3.49) | -1.72% (-2.77 to -0.83) / -2.13% (-3.32 to -1.10) | -0.13% / -0.32% (intervals include 0) |
 | Cyclist | +0.17% / +0.03% | no rule | |
 
-- R5 predicts slightly better overall. The gain comes from intersections.
+- R5 predicts slightly better overall. About three quarters of the gain comes from intersections; the interval for streets includes zero.
 - On streets R5 predicts pedestrian crashes slightly worse, and the share of these crashes on its top 10% falls from 0.287 to 0.268.
 - **Probable main cause:** within its group R5 separates two-way from one-way streets about seven times; the data show about 1.8 times. R5 expects about three times too many pedestrian crashes where RR-01 fires (observed over expected 0.33, 0.20 to 0.51).
 
