@@ -24,6 +24,11 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 
 SPACE = {"learning_rate": [0.03, 0.05, 0.1], "max_leaf_nodes": [15, 31, 63], "min_samples_leaf": [20, 50, 100], "l2_regularization": [0.0, 1.0, 10.0], "max_iter": [300, 600]}
 TRIALS = 16
+# Small trees, added on December 31, 2026 after job 691b: an independent recount (jobs 695, 695b) showed that the 16 drawn settings held only trees that
+# overfit. The choice still uses the training city alone. The change came after the first result for San Francisco and Oakland was seen, so this pair
+# no longer counts as a clean test of it; the next cities do, with these 24 settings unchanged.
+SMALL = [dict(learning_rate=a, max_leaf_nodes=b, min_samples_leaf=c, l2_regularization=1.0, max_iter=d) for a, b, c, d in ((0.05, 3, 50, 300), (0.05, 4, 50, 300),
+         (0.05, 7, 50, 150), (0.05, 7, 50, 300), (0.05, 7, 100, 300), (0.03, 7, 50, 300), (0.05, 15, 50, 100), (0.05, 15, 50, 300))]
 A1 = ["log_len", "rc", "speed", "grade", "max_grade", "bridge", "tunnel", "max_degree", "stops", "pop_density"]
 
 
@@ -39,12 +44,12 @@ def groups(d, seed=20261231):
 
 
 def trees(tr, te, cols):
-    """Trees with the best of 16 settings, chosen by held-out blocks of the training data (the fit itself has no randomness)."""
+    """Trees with the best of 24 settings, chosen by held-out blocks of the training data (the fit itself has no randomness)."""
     X, Z, e, y = tr[cols].to_numpy(float), te[cols].to_numpy(float), tr.e.to_numpy(), tr.y.to_numpy(float); k = ~np.isnan(X).all(0); X, Z = X[:, k], Z[:, k]; g = groups(tr, 7)
-    r = np.random.default_rng(1); cs = [{k: v[r.integers(len(v))] for k, v in SPACE.items()} for _ in range(TRIALS)]; t = time.time()
+    r = np.random.default_rng(1); cs = [{k: v[r.integers(len(v))] for k, v in SPACE.items()} for _ in range(TRIALS)] + SMALL; t = time.time()
     out = Parallel(n_jobs=6)(delayed(fit_predict)(c, X[g != h], y[g != h] / e[g != h], e[g != h], X[g == h]) for c in cs for h in range(5))
-    sc = [sum(dev(y[g == h], out[n * 5 + h] * e[g == h]).sum() for h in range(5)) for n in range(TRIALS)]
-    print(f"{len(y)} training units, {X.shape[1]} attributes, {time.time() - t:.0f} s", flush=True)
+    sc = [sum(dev(y[g == h], out[n * 5 + h] * e[g == h]).sum() for h in range(5)) for n in range(len(cs))]
+    print(f"{len(y)} training units, {X.shape[1]} attributes, setting {int(np.argmin(sc))}, {time.time() - t:.0f} s", flush=True)
     return fit_predict(cs[int(np.argmin(sc))], X, y / e, e, Z) * te.e.to_numpy()
 
 
