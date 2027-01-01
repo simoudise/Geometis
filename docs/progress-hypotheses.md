@@ -4,17 +4,20 @@ Evangelos, December 31, 2026: "Keep updating and displaying to me the table of t
 
 **Rule for the build chat:** show this table, updated, in every reply to him. Work on nothing that is not a row of it. A new row needs his yes. Rows 1 to 7 are the table he was shown before the build; only the status changes.
 
-Status at 2:00 am Pacific, January 1, 2027:
+Status at 9:30 am Pacific, January 1, 2027. Evangelos approved all four points ("1. yes 2. yes 3. I uploaded all the data in geometis-mini 4. yes", register v94):
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
-| 1 | Oakland's low-fidelity graph | yes | yes | Done and checked; weather loaded, Oakland's values not yet checked |
+| 1 | Oakland's low-fidelity graph | yes | yes | Done and checked, except its weather values |
 | 2 | Oakland's crash records, tied to its streets | yes | yes | Done and checked |
 | 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | Done and recounted |
 | 4 | Crash model trained on Oakland's own data | yes | yes | Done and recounted |
 | 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and checked |
-| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Design written and reviewed (docs/distillation-design-2027-01-01.md); waits for his yes |
-| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Graphs, crash records and fingerprints built and checked; five-city test done and recounted; two corrections wait for his yes |
+| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Approved; the cheap first check is written, reviewed and queued (job 712) |
+| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Done and checked; the rerun with both corrections is queued (job 711c) |
+| 8 | Prediction guided by the fingerprint in five new cities (San Jose, San Diego, Long Beach, Stockton, Bakersfield) | yes | no | Approved; crash files checked; Long Beach is being built (job 713), the others are queued (714 to 717); the prediction script is written and under review |
+
+Crash files of the five new cities (job 710b): 2022 to 2025 complete, no repeated case; the share of crashes marked as at an intersection is steady by month in 2023 and 2024 in all ten cities. 3% to 6% of the new cities' crashes have no map point.
 
 ## Five-city test (jobs 706, 708, 709; reading fixed in advance)
 
