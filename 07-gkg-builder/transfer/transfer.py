@@ -16,8 +16,10 @@ Scaling uses the target's own crash total; the unscaled scores stand beside it.
 Settings are chosen inside the training data only. Every prediction is scored twice: as it is, and after one scaling factor per unit kind
 makes its total equal to the target's crash total. Main measure: Poisson deviance after scaling. Intervals: 2,000 resamples of 1 km blocks.
 """
-import json, sys
+import json, os, sys, time
+os.environ["OMP_NUM_THREADS"] = "1"   # one thread per fit, several fits at once: the threads of one fit mostly waited for each other (job 691)
 import numpy as np, pandas as pd
+from joblib import Parallel, delayed
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 SPACE = {"learning_rate": [0.03, 0.05, 0.1], "max_leaf_nodes": [15, 31, 63], "min_samples_leaf": [20, 50, 100], "l2_regularization": [0.0, 1.0, 10.0], "max_iter": [300, 600]}
@@ -39,10 +41,15 @@ def groups(d, seed=20261231):
 def trees(tr, te, cols):
     """Trees with the best of 16 settings, chosen by held-out blocks of the training data (the fit itself has no randomness)."""
     X, Z, e, y = tr[cols].to_numpy(float), te[cols].to_numpy(float), tr.e.to_numpy(), tr.y.to_numpy(float); k = ~np.isnan(X).all(0); X, Z = X[:, k], Z[:, k]; g = groups(tr, 7)
-    def fit(c, i): return HistGradientBoostingRegressor(loss="poisson", random_state=0, early_stopping=False, **c).fit(X[i], y[i] / e[i], sample_weight=e[i])
-    r = np.random.default_rng(1); cs = [{k: v[r.integers(len(v))] for k, v in SPACE.items()} for _ in range(TRIALS)]
-    sc = [sum(dev(y[g == h], fit(c, g != h).predict(X[g == h]) * e[g == h]).sum() for h in range(5)) for c in cs]
-    return fit(cs[int(np.argmin(sc))], np.ones(len(y), bool)).predict(Z) * te.e.to_numpy()
+    r = np.random.default_rng(1); cs = [{k: v[r.integers(len(v))] for k, v in SPACE.items()} for _ in range(TRIALS)]; t = time.time()
+    out = Parallel(n_jobs=6)(delayed(fit_predict)(c, X[g != h], y[g != h] / e[g != h], e[g != h], X[g == h]) for c in cs for h in range(5))
+    sc = [sum(dev(y[g == h], out[n * 5 + h] * e[g == h]).sum() for h in range(5)) for n in range(TRIALS)]
+    print(f"{len(y)} training units, {X.shape[1]} attributes, {time.time() - t:.0f} s", flush=True)
+    return fit_predict(cs[int(np.argmin(sc))], X, y / e, e, Z) * te.e.to_numpy()
+
+
+def fit_predict(c, X, y, w, Z):
+    return HistGradientBoostingRegressor(loss="poisson", random_state=0, early_stopping=False, **c).fit(X, y, sample_weight=w).predict(Z)
 
 
 def rates(tr, te, cell="cell"):
