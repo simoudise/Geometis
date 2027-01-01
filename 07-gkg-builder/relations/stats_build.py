@@ -467,9 +467,9 @@ def _factor_inputs():
         jw.append(float(jobs.jobs.values[reach].sum()))
     tr["jobs_walk30"] = pd.Series(jw, index=cen.index)
     # Factor 5: share of residents within a 400 m walk of a stop with at least four departures in every hour 07-19.
-    st = pd.DataFrame(Q("""select s.stop_urn, split_part(s.departure_time,':',1)::int h, count(*) from gkg.transit_stop_time s
-                          where s.geofence_id=%(g)s and s.departure_time ~ '^[0-9]+:'
-                            and split_part(s.departure_time,':',1)::int between 7 and 18 group by 1,2""", {"g": G}),
+    st = pd.DataFrame(Q("""select s.stop_urn, split_part(ltrim(s.departure_time),':',1)::int h, count(*) from gkg.transit_stop_time s
+                          where s.geofence_id=%(g)s and ltrim(s.departure_time) ~ '^[0-9]+:'
+                            and split_part(ltrim(s.departure_time),':',1)::int between 7 and 18 group by 1,2""", {"g": G}),
                       columns=["stop", "h", "n"])
     ok = st[st.n >= 4].groupby("stop").h.nunique()
     freq = list(ok[ok == 12].index)

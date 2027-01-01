@@ -586,9 +586,9 @@ def step_cityfp():
     blk["pop"] = [r.pop20 * (tpop.get(r.tract) or 0) / s20[r.tract] if s20[r.tract] > 0 else 0 for r in blk.itertuples()]
     bx, by = to3310(blk.lon.values, blk.lat.values)
     blk["off"], blk["node"] = tree.query(np.c_[bx, by], k=1)
-    st = pd.DataFrame(Q("""select s.stop_urn, split_part(s.departure_time,':',1)::int h, count(*) from gkg.transit_stop_time s
-                          where s.geofence_id=%(g)s and s.departure_time ~ '^[0-9]+:'
-                            and split_part(s.departure_time,':',1)::int between 7 and 18 group by 1,2""", {"g": G}), columns=["stop", "h", "n"])
+    st = pd.DataFrame(Q("""select s.stop_urn, split_part(ltrim(s.departure_time),':',1)::int h, count(*) from gkg.transit_stop_time s
+                          where s.geofence_id=%(g)s and ltrim(s.departure_time) ~ '^[0-9]+:'
+                            and split_part(ltrim(s.departure_time),':',1)::int between 7 and 18 group by 1,2""", {"g": G}), columns=["stop", "h", "n"])
     ok = st[st.n >= 4].groupby("stop").h.nunique()
     freq = list(ok[ok == 12].index)
     sxy = Q("select ST_X(ST_Transform(geom,3310)), ST_Y(ST_Transform(geom,3310)) from gkg.transit_stop where geofence_id=%(g)s and urn = any(%(u)s)",
