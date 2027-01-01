@@ -11,6 +11,8 @@ Evangelos's two hypotheses, in his own words. Every task must serve one of them.
 
 "I don't want you to create goals that don't mean anything to me." "I want short answers or a table."
 
+**Show him docs/progress-hypotheses.md, updated, in every reply, and work on nothing that is not a row of it** (his request, December 31). A new row needs his yes.
+
 **Stopped:** the crash rules, the gate, the margins and power estimates (item B6), and the thinned Low graphs (register v90). Their files stay.
 
 **Cities:** San Francisco has a high-fidelity graph (database geometis) and a low-fidelity graph (geometis_common). Oakland has a low-fidelity graph (geometis_oakland, jobs 686 and 687, built December 31). Next: Sacramento, Fresno and Riverside; their crash files are in ~/Geometis-mini/tims-incoming. The eight cities graded by NYU have no graph except Oakland.
