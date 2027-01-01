@@ -15,6 +15,7 @@ the scores scaled to the kept crash total of the same training part and unit kin
   plain         weight 0
   bridge alone  the high-fidelity bridge, no Oakland record      sf model   San Francisco's low-fidelity model learned from crashes, no Oakland record (v95)
   simple rates  Oakland's rates per class x density x length band or legs, from the kept crashes of the training part
+The sf model trains on all San Francisco units (step 1: only those with teacher scores). The self-teacher's setting is chosen with all inner folds, which can only favor that rival.
 San Francisco's side (both teachers and the sf model) learned from crashes of 2024 and 2025, because job 596 ran before register v94.
 Scoring: the five held-out parts together, each unit kind scaled to Oakland's full crash total, against ALL recorded crashes; the deviance per block is averaged over the
 draws; 95% interval over 2,000 resamples of blocks. Reading, in the order 10, 25, 100, stopping at the first share that is not supported:
@@ -26,6 +27,7 @@ import numpy as np, pandas as pd
 from joblib import Parallel, delayed
 import transfer as T
 import distill_check as C
+import fastfit as FF
 
 WEIGHTS = (0.0, 0.25, 0.5, 0.75); RIVALS = ("plain", "low teacher", "self", "bridge alone", "simple rates", "sf model"); JOBS = 7
 DROP = {"urn", "unit", "block", "y", "cell", "cell_band", "cls", "e", "length_m"}
@@ -74,8 +76,9 @@ def part(tr, te, cols, S, Ste):
     if y.sum() == 0 or any(y[g != h].sum() == 0 for h in F): raise SystemExit("a training part holds no crash")
     def choose(targets, weights):   # targets[h]: scores of the units outside inner fold h, full length
         c = [(w, n) for w in weights for n in range(len(SETTINGS))]
-        o = Parallel(n_jobs=JOBS)(delayed(T.fit_predict)(SETTINGS[n], Xa[g != h], mix(y[g != h], targets[h][g != h], w) / e[g != h], e[g != h], Xa[g == h]) for w, n in c for h in F)
-        return {q: sum(T.dev(y[g == h], o[i * 5 + h] * e[g == h]).sum() for h in F) for i, q in enumerate(c)}
+        J = [(w, h, G) for h in F for w in weights for G in FF.groups(SETTINGS)]; o = {}
+        for (w, h, _), r in zip(J, Parallel(n_jobs=JOBS)(delayed(FF.fit_group)(*G, Xa[g != h], mix(y[g != h], targets[h][g != h], w) / e[g != h], e[g != h], Xa[g == h]) for w, h, G in J)): o.update({(w, n, h): p for n, p in r.items()})
+        return {(w, n): sum(T.dev(y[g == h], o[w, n, h] * e[g == h]).sum() for h in F) for w, n in c}
     zero = choose({h: y for h in F}, (0.0,)); best0 = SETTINGS[min(zero, key=zero.get)[1]]; out, pick = {}, {}
     own = {h: np.zeros(len(y)) for h in F}   # the self-teacher inside each inner split: four groups, the held-out fold never seen
     for h in F: m = g != h; own[h][m] = cross(Xa[m], y[m] / e[m], e[m], g[m], best0) * e[m]
@@ -87,7 +90,26 @@ def part(tr, te, cols, S, Ste):
     return out, pick
 
 
+def gate(out, share, k=1):
+    if share not in (10, 25, 100) or not 1 <= k <= (1 if share == 100 else 10): raise SystemExit("no such draw")
+    p = {25: 10, 100: 25}.get(share); f = f"{out}/s{p}.json"
+    if p and not (os.path.exists(f) and json.load(open(f))["reading"].startswith("SUPPORTED")): raise SystemExit(f"stop: the {p}% share is not supported or not read")
+
+
+def same(d):
+    """Stops unless fastfit gives exactly the predictions of transfer.fit_predict on Oakland's tables (all 24 settings, both unit kinds)."""
+    A = table(d, C.OAK); cols = [c for c in A if c not in DROP]; t = [0.0, 0.0]
+    for u in ("segment", "intersection"):
+        q = A[A.unit == u].reset_index(drop=True); X, e = q[cols].to_numpy(float), q.e.to_numpy(); X = X[:, ~np.isnan(X).all(0)]; r = q.y.to_numpy(float) / e; g = T.groups(q, 7); m = g != 0
+        a = time.time(); slow = Parallel(n_jobs=JOBS)(delayed(T.fit_predict)(c, X[m], r[m], e[m], X[~m]) for c in SETTINGS); b = time.time(); fast = {}
+        for o in Parallel(n_jobs=JOBS)(delayed(FF.fit_group)(*G, X[m], r[m], e[m], X[~m]) for G in FF.groups(SETTINGS)): fast.update(o)
+        t[0] += b - a; t[1] += time.time() - b
+        if any(not np.array_equal(slow[i], fast[i]) for i in range(len(SETTINGS))): raise SystemExit(f"{u}: the fast fits differ")
+    print("fast fits equal the plain ones; seconds", round(t[0], 1), "against", round(t[1], 1), flush=True)
+
+
 def draw(d, out, share, k):
+    gate(out, share, k)
     f = f"{out}/s{share}-d{k}.parquet"; t0 = time.time()
     if os.path.exists(f): print(f, "exists"); return
     A = table(d, C.OAK).merge(pd.read_parquet(f"{out}/scores.parquet"), on="urn", validate="1:1"); cols = [c for c in A if c not in DROP and c not in ("high", "low", "direct")]; truth = A.y.to_numpy(float)
@@ -103,12 +125,16 @@ def draw(d, out, share, k):
             print(share, k, u, "fold", h, pick, f"{time.time() - t0:.0f} s", flush=True)
         if P.isna().any().any(): raise SystemExit("a prediction is missing")
         V.append(pd.DataFrame({c: T.dev(y, P[c].to_numpy() * y.sum() / P[c].sum()) for c in P}).assign(block=q.block, unit=u))
-    B = pd.concat(V).groupby(["block", "unit"]).sum().reset_index(); B.to_parquet(f + ".part", index=False); os.rename(f + ".part", f)
-    json.dump({"kept": int(A.y.sum()), "picks": picks}, open(f.replace(".parquet", ".json"), "w")); print("kept crashes", int(A.y.sum()), B.drop(columns=["block", "unit"]).sum().round(0).to_dict())
+    B = pd.concat(V).groupby(["block", "unit"]).sum().reset_index(); B.to_parquet(f + ".part", index=False)
+    with open(f.replace(".parquet", ".json"), "w") as j: json.dump({"kept": int(A.y.sum()), "picks": picks}, j)
+    os.rename(f + ".part", f); print("kept crashes", int(A.y.sum()), B.drop(columns=["block", "unit"]).sum().round(0).to_dict())
 
 
 def read(out, share):
-    fs = sorted(glob.glob(f"{out}/s{share}-d*.parquet")); need = 1 if share == 100 else 10; D = [pd.read_parquet(f).set_index(["block", "unit"]) for f in fs]; M = sum(D) / len(D); B = M.groupby("block").sum()
+    gate(out, share)
+    fs = sorted(glob.glob(f"{out}/s{share}-d*.parquet")); need = 1 if share == 100 else 10
+    if len(fs) != need: raise SystemExit(f"{len(fs)} of {need} draws; nothing is compared before all are there")
+    D = [pd.read_parquet(f).set_index(["block", "unit"]) for f in fs]; M = sum(D) / len(D); B = M.groupby("block").sum()
     R = {"share": share, "draws": len(fs), "kept crashes": [json.load(open(f.replace(".parquet", ".json")))["kept"] for f in fs], "deviance": B.sum().round(1).to_dict(), "student vs": {r: T.boot(B, "student", r) for r in RIVALS}, "low teacher vs plain": T.boot(B, "low teacher", "plain"),
          "by kind": {u: {r: T.boot(M.xs(u, level="unit"), "student", r) for r in RIVALS} for u in ("segment", "intersection")},
          "student vs plain by draw": [round(float(100 * (1 - x.student.sum() / x.plain.sum())), 2) for x in D], "student vs low teacher by draw": [round(float(100 * (1 - x.student.sum() / x["low teacher"].sum())), 2) for x in D]}
@@ -121,4 +147,4 @@ def read(out, share):
 
 if __name__ == "__main__":
     a = sys.argv
-    {"prepare": lambda: prepare(*a[2:5]), "draw": lambda: draw(a[2], a[3], int(a[4]), int(a[5])), "read": lambda: read(a[2], int(a[3]))}[a[1]]()
+    {"prepare": lambda: prepare(*a[2:5]), "draw": lambda: draw(a[2], a[3], int(a[4]), int(a[5])), "read": lambda: read(a[2], int(a[3])), "same": lambda: same(a[2])}[a[1]]()

@@ -4,7 +4,7 @@ Evangelos, December 31, 2026: "Keep updating and displaying to me the table of t
 
 **Rule for the build chat:** show this table, updated, in every reply to him. Work on nothing that is not a row of it. A new row needs his yes. Rows 1 to 7 are the table he was shown before the build; only the status changes.
 
-Status at 12:30 pm Pacific, January 1, 2027 (register v94):
+Status at 2:10 pm Pacific, January 1, 2027 (register v94):
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
@@ -13,9 +13,9 @@ Status at 12:30 pm Pacific, January 1, 2027 (register v94):
 | 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | Done and recounted |
 | 4 | Crash model trained on Oakland's own data | yes | yes | Done and recounted |
 | 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and checked |
-| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | First check passed (job 712), main numbers recounted; step 2 is next |
+| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | First check passed (job 712), recounted (713b); step 2 written and reviewed, job 720 queued |
 | 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Missing graph parts queued (job 713e); corrected five-city test done and recounted (jobs 711c, 713a) |
-| 8 | Prediction guided by the fingerprint in five new cities | yes | no | Known cities' models frozen (job 712a); Long Beach and Stockton built; San Jose running; Bakersfield again (715b) and San Diego queued; missing parts queued (713e, 719a) |
+| 8 | Prediction guided by the fingerprint in five new cities | yes | no | Known cities' models frozen (job 712a); Long Beach, Stockton and San Jose built; Bakersfield (715b) and San Diego queued; missing parts queued (713e, 719a) |
 
 ## Gap in the city graphs (job 713ac, January 1, 2027)
 
