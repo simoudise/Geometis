@@ -1,0 +1,56 @@
+# Row 6: test of hypothesis 2 (distillation), design for approval
+
+Status: draft of January 1, 2027, revised after a devil's-advocate review. Nothing runs before Evangelos approves it.
+
+The hypothesis, in his words: "whether we can use a distillation process to enhance the model generated from the low fidelity version of the geospatial knowledge graph using as a teacher the high fidelity model of a different but similar city."
+
+Goal predicted: injury crashes of 2024 and 2025 per street segment and intersection, as in rows 3 and 4.
+Target city: Oakland, whose fingerprint is the nearest to San Francisco's.
+
+## Models
+
+1. **Teacher.** The crash model on the high-fidelity San Francisco graph (the 299 attributes of December 25).
+2. **Bridge.** The teacher cannot score Oakland's streets, because Oakland lacks the detailed attributes. A second San Francisco model reads only low-fidelity attributes and learns to reproduce the teacher's predictions. That model can score Oakland's streets.
+3. **Student.** Oakland's low-fidelity model, trained on a mix of Oakland's recorded crashes and the bridge's scores.
+
+Both are crash models that read attributes computed from the graphs, not the whole graphs. Evangelos allowed that for rows 3 and 4 (register v92); approval of this design would extend it to row 6. A failure would not disprove hypothesis 2.
+
+## Step 1: a cheap check that can stop the test
+
+The teacher's held-out predictions from job 596 exist already, and so do those of the same recipe on the low-fidelity graph. We fit the same bridge to each, and score both bridges in Oakland without using any Oakland record.
+- If the high-fidelity bridge has a lower error than the low-fidelity bridge (95% interval above zero), step 2 runs.
+- If not, we stop and report it: the detailed San Francisco graph then adds nothing that reaches Oakland this way.
+
+Units: the teacher scored single street pieces; the transfer test joins them. We sum the teacher's predicted crashes over each joined unit's pieces and the junctions that the joining drops, and report the units without a match.
+
+## Step 2: the student and its rivals
+
+| Model | Learns from | What the comparison with the student shows |
+|---|---|---|
+| Student | Oakland's crashes + bridge from the high-fidelity teacher | |
+| Plain | Oakland's crashes | whether distillation helps at all |
+| Low-fidelity teacher | Oakland's crashes + bridge from the low-fidelity San Francisco model | whether the high fidelity matters |
+| Self-teacher | Oakland's crashes + its own predictions | whether the gain is only smoothing |
+| Bridge alone | no Oakland crashes | whether Oakland's records add anything |
+| Oakland's simple rates | Oakland's crashes | whether any model is needed |
+
+- Shares of Oakland's crash records: 10%, 25% and 100%. We keep every street and keep each crash with that probability, in 10 draws that all models share.
+- Every prediction used as a training target comes from a model that did not see that block; for the self-teacher this also holds inside each tuning split. Mix weight and settings are chosen together on inner blocks, against recorded crashes only. Both teachers use the same units, folds, 24 settings, cross-fitting and bridge.
+- Teacher scores are scaled to the training crash total, for streets and intersections separately.
+- Scoring: five spatial folds of Oakland, all recorded crashes in the held-out fold, Poisson deviance averaged over the draws, 95% block-bootstrap intervals.
+
+## Reading, fixed in advance
+
+- We test the 10% share first, then 25%, then 100%, and stop at the first share that fails.
+- **Supported** at a share: the student beats all five rivals, each interval above zero.
+- **Another city helps, high fidelity does not:** the student beats the plain model but not the low-fidelity teacher.
+- **Not supported:** at the 10% share, the whole interval of student against plain lies below 1%.
+- **Undecided:** every other case.
+- "Similar" gets no verdict: one student city cannot test it. Sacramento, Fresno and Riverside as student cities come later, if Oakland passes and Evangelos agrees.
+
+## Limits known in advance
+
+- Inside San Francisco the detailed graph cut the crash error by about 4% against the same recipe on open data (job 596, with older settings). Only part of that can reach Oakland.
+- The two low-fidelity graphs use different Overture releases (October, December). This affects both teachers alike, so it does not favor one, but it may weaken both. We repeat the result without place attributes.
+
+Cost: Mac mini only, no cloud, no new data.
