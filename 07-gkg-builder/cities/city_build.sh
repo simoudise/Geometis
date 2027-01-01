@@ -4,7 +4,7 @@
 # Writes nothing to geometis, geometis_common or geometis_oakland. Crash records are labels only.
 set -u
 source ~/.geometis-env
-G=us-ca-$CITY; DB=geometis_$CITY; export GEOMETIS_PG_DSN="dbname=$DB" GEOMETIS_SOURCE_SET=common GEOMETIS_GEOFENCES=$G
+G=us-ca-$CITY; DB=geometis_${CITY//-/_}; export GEOMETIS_PG_DSN="dbname=$DB" GEOMETIS_SOURCE_SET=common GEOMETIS_GEOFENCES=$G
 PY=~/geometis-venv/bin/python; PG=/opt/homebrew/opt/postgresql@17/bin; W=~/Geometis-mini/work/cities; C=$W/builder
 step() { echo "######## $(date +%H:%M:%S) $*"; "$@" || { echo "FAILED: $*"; exit 1; }; }
 [ -s "$GEOMETIS_PBF" ] || { echo "no street map $GEOMETIS_PBF"; exit 1; }

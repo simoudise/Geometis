@@ -1,18 +1,20 @@
 #!/bin/bash
-# 710 (build chat): prepares row 8 (register v94): geofences, place codes, weather stations, street maps, crash files and airports of five new cities; intersection marking by month; what job 596 stored. No model trains.
+# 710b (build chat): job 710 again with the repository's own reader for the airport table, because the Mac mini has no openpyxl. Prepares row 8 (register v94): geofences, place codes, weather stations, street maps, crash files and airports of five new cities; intersection marking by month; what job 596 stored. No model trains.
 set -u
 PY=~/geometis-venv/bin/python; W=~/Geometis-mini/work/cities; C=$W/builder; I=~/Geometis-mini/jobs/inbox-files/r710; O=~/geometis-data/osrm
-cp $I/us-ca-*.json $C/geofences/ && cp $W/city_build.sh $W/city_build-703.sh && cp $I/city_build.sh $W/ || exit 1
+cp $I/us-ca-*.json $C/geofences/ && cp $I/city_build.sh $W/ || exit 1
 for f in relations/stats_build.py relations/city_fingerprint.py; do [ $(grep -c "ltrim(s.departure_time)" $C/$f) -gt 0 ] || sed -i '' "s/split_part(s.departure_time,':',1)/split_part(ltrim(s.departure_time),':',1)/g; s/s.departure_time ~ '^\[0-9\]+:'/ltrim(s.departure_time) ~ '^[0-9]+:'/" $C/$f; grep -c "ltrim(s.departure_time)" $C/$f; done
 $PY - <<'P' || exit 1
 import geopandas as gpd, os, pandas as pd, glob, re
-H=os.path.expanduser; d=gpd.read_file("zip://"+H("~/geometis-data/gkg/tiger/2024/tl_2024_06_place.zip")).to_crs(4326); c={}
+H=os.path.expanduser; import ast, io, zipfile, pathlib
+src=open(H("~/Geometis-mini/work/cities/builder/transfer/city_fp.py")).read(); fn=[ast.get_source_segment(src,q) for q in ast.parse(src).body if isinstance(q,ast.FunctionDef) and q.name=="_xlsx_rows"][0]; exec(fn)
+d=gpd.read_file("zip://"+H("~/geometis-data/gkg/tiger/2024/tl_2024_06_place.zip")).to_crs(4326); c={}
 for g,n in (("0668000","San Jose"),("0666000","San Diego"),("0643000","Long Beach"),("0675000","Stockton"),("0603526","Bakersfield")):
     r=d[d.GEOID==g].iloc[0]; assert r.NAME==n; c[n]=(float(r.INTPTLAT),float(r.INTPTLON)); print(g,r.NAMELSAD,"land km2",round(r.ALAND/1e6,1),"bounds",[round(v,2) for v in r.geometry.bounds])
 h=pd.read_csv(H("~/geometis-data/gkg/public/2026-11-23-cityfp/isd-history.csv"),dtype=str)
 print(h[h.WBAN.isin(["23293","23188","23129","23237","23155"])][["USAF","WBAN","STATION NAME","LAT","LON","BEGIN","END"]].to_string())
-for f in glob.glob(H("~/geometis-data/gkg/public/2026-11-23-cityfp/faa_*.xlsx")):
-    x=pd.read_excel(f,header=None,dtype=str); m=x[x.apply(lambda r: r.astype(str).str.strip().isin(["SJC","SAN","CRQ","LGB","LAX","SNA","BUR","SCK","BFL","ONT","SFO","OAK"]).any(),axis=1)]; print(os.path.basename(f)); print(m.to_string(max_colwidth=32))
+for f in map(pathlib.Path,glob.glob(H("~/geometis-data/gkg/public/2026-11-23-cityfp/faa_*.xlsx"))):
+    x=pd.DataFrame(_xlsx_rows(f)).astype(str); m=x[x.apply(lambda r: r.astype(str).str.strip().isin(["SJC","SAN","CRQ","LGB","LAX","SNA","BUR","SCK","BFL","ONT","SFO","OAK"]).any(),axis=1)]; print(os.path.basename(f)); print(m.to_string(max_colwidth=32))
 print("== crash files")
 I={"San Jose":"Santa Clara","San Diego":"San Diego","Long Beach":"Los Angeles","Stockton":"San Joaquin","Bakersfield":"Kern","San Francisco":"San Francisco","Oakland":"Alameda","Sacramento":"Sacramento","Fresno":"Fresno","Riverside":"Riverside"}
 for n,co in I.items():

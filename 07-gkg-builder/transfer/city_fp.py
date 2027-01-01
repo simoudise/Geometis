@@ -24,6 +24,11 @@ CITIES = {  # geofence, county FIPS, place GEOID, metro area, airports within 40
     "sacramento": ("us-ca-sacramento", "06067", "0664000", "40900", ["SMF"]),
     "fresno": ("us-ca-fresno", "06019", "0627000", "23420", ["FAT"]),
     "riverside": ("us-ca-riverside", "06065", "0662000", "40140", ["ONT", "SBD"]),
+    "san-jose": ("us-ca-san-jose", "06085", "0668000", "41940", ["SJC"]),
+    "san-diego": ("us-ca-san-diego", "06073", "0666000", "41740", ["SAN", "CRQ"]),
+    "long-beach": ("us-ca-long-beach", "06037", "0643000", "31080", ["LGB", "LAX", "SNA"]),
+    "stockton": ("us-ca-stockton", "06077", "0675000", "44700", ["SCK"]),
+    "bakersfield": ("us-ca-bakersfield", "06029", "0603526", "12540", ["BFL"]),
 }
 G, COUNTY, PLACE, CBSA, AIRPORTS = CITIES[sys.argv[1]]
 DL = B.config.DATA_ROOT / "public" / "2026-12-31-cityfp" / sys.argv[1]
@@ -34,6 +39,10 @@ SERVICE_DAY, WINDOW, WALK_KMH, LIMIT_MIN = datetime(2026, 12, 9, 7, 0), timedelt
 # Center of the residents (tracts mostly inside the city). The polygon's own centroid lies in the ocean for San Francisco (job 698).
 LON0, LAT0 = Q("""select sum(population * ST_X(ST_Centroid(geom))) / sum(population), sum(population * ST_Y(ST_Centroid(geom))) / sum(population)
                   from gkg.census_tract where geofence_id=%(g)s and share_in_core >= 0.5 and population > 0""", {"g": G})[0]
+AIR_XY = {"SFO": (37.619, -122.375), "OAK": (37.721, -122.221), "SMF": (38.695, -121.591), "FAT": (36.776, -119.718), "ONT": (34.056, -117.601), "SBD": (34.095, -117.235), "SJC": (37.363, -121.929),
+          "SAN": (32.734, -117.190), "CRQ": (33.128, -117.280), "LGB": (33.818, -118.152), "LAX": (33.943, -118.408), "SNA": (33.676, -117.868), "BUR": (34.201, -118.359), "SCK": (37.894, -121.238), "BFL": (35.434, -119.057)}
+_far = {a: 6371 * 2 * math.asin(math.sqrt(math.sin(math.radians(y - LAT0) / 2) ** 2 + math.cos(math.radians(LAT0)) * math.cos(math.radians(y)) * math.sin(math.radians(x - LON0) / 2) ** 2)) for a, (y, x) in AIR_XY.items()}
+if {a for a, k in _far.items() if k <= 40} != set(AIRPORTS): raise SystemExit(f"airports within 40 km: { {a: round(k, 1) for a, k in _far.items() if k <= 60} }, listed {AIRPORTS}")
 
 
 def walk_graph(g):

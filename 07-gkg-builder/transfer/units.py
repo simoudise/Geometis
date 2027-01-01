@@ -8,7 +8,8 @@ Pieces of a street cut only by a footway, a driveway or a shape point are joined
 than Oakland's; an intersection joins at least three road legs, one of them a street. Attributes: A1 = the street itself (class, length, speed limit, grade, bridge, tunnel, degree, stops within 30 m, tract density);
 A2 = A1 plus the surroundings (places by class, buildings, street length by class within 50 m and 250 m).
 Register v94 (January 1, 2027): the crash years changed from 2024-2025 to 2023-2024, and the distance to the nearest transit station left the table.
-OUT_DIR/<geofence>-pieces.parquet maps every street piece and every dropped junction to its unit.
+Rows are read in a fixed order, because a joined street carries the name of its first piece. OUT_DIR/<geofence>-y2425.parquet keeps the
+earlier crash years 2024-2025 for comparison. OUT_DIR/<geofence>-pieces.parquet maps every street piece and every dropped junction to its unit.
 Traffic stress is left out: step lts of comfort.py has run for San Francisco only.
 """
 import json, os, sys
@@ -40,10 +41,10 @@ def main():
     def geo(d): return shapely.from_wkb(d.pop("g").map(bytes).to_numpy(object))
     T = "ST_AsBinary(ST_Transform(geom,3310)) g"
     seg = rd(f"""select urn, coalesce(road_classification,'unknown') rc, coalesce(subclass,'') sub, length_m::float8, speed_limit_mph::float8 speed, grade::float8,
-                 max_abs_grade::float8, coalesce(is_bridge,false)::int bridge, coalesce(is_tunnel,false)::int tunnel, from_node, to_node, in_core, {T} from gkg.road_segment where geofence_id=%s""", (g,))
+                 max_abs_grade::float8, coalesce(is_bridge,false)::int bridge, coalesce(is_tunnel,false)::int tunnel, from_node, to_node, in_core, {T} from gkg.road_segment where geofence_id=%s order by urn""", (g,))
     sg = geo(seg)
-    nod = rd(f"select urn, degree::float8, node_kind, in_core, {T} from gkg.intersection_node where geofence_id=%s", (g,)); ng = geo(nod)
-    tr = rd(f"select geoid, population::float8 pop, {T} from gkg.census_tract where geofence_id=%s", (g,)); tg = geo(tr)
+    nod = rd(f"select urn, degree::float8, node_kind, in_core, {T} from gkg.intersection_node where geofence_id=%s order by urn", (g,)); ng = geo(nod)
+    tr = rd(f"select geoid, population::float8 pop, {T} from gkg.census_tract where geofence_id=%s order by geoid", (g,)); tg = geo(tr)
     land = tr.geoid.map(aland()).to_numpy(float) / 1e6; dens = np.where(land > 0, tr["pop"].to_numpy(float) / np.where(land > 0, land, 1), np.nan); tt = shapely.STRtree(tg)
     st = rd("select segment_urn u, count(*) n from gkg.stop_road where geofence_id=%s and distance_m<=30 group by 1", (g,)).set_index("u").n
     pl = rd(f"select replace(uko_class,'uko:','') k, {T} from gkg.place where geofence_id=%s", (g,)); pg = geo(pl)
@@ -87,16 +88,17 @@ def main():
     X = pd.concat([S, M], ignore_index=True)
     c = shapely.centroid(np.r_[SG, ng[kn]]); X["block"] = [f"{int(a//1000)}_{int(b//1000)}" for a, b in zip(shapely.get_x(c), shapely.get_y(c))]
     con.close(); lc = psycopg.connect(f"dbname={ldb}", options="-c default_transaction_read_only=on")
-    lab = rd("""select node_urn n, segment_urn s from gkg.crash_attachment a join gkg.tims_crash t using (case_id)
-                where a.geofence_id=%s and t.collision_date between '2023-01-01' and '2024-12-31'""", (g,), lc)
+    lab = rd("""select node_urn n, segment_urn s, t.collision_date >= '2024-01-01' late, t.collision_date < '2025-01-01' early from gkg.crash_attachment a join gkg.tims_crash t using (case_id)
+                where a.geofence_id=%s and t.collision_date between '2023-01-01' and '2025-12-31'""", (g,), lc)
     lc.close(); keep = set(M.urn)   # a crash at a driveway or footway junction, which is no unit, counts for its street
-    lab = lab.n.where(lab.n.isin(keep), lab.s.map(unit_of)); inside = lab.notna(); lab = lab[inside].value_counts()
+    u = lab.n.where(lab.n.isin(keep), lab.s.map(unit_of)); late = u[lab.late].dropna().value_counts(); u = u[lab.early]; inside = u.notna(); lab = u[inside].value_counts()
     inv = {v: k for k, v in RANK.items()}; d = X.pop_density
     area = np.where(d.isna(), "unknown", np.where(d < CUTS[0], "low", np.where(d < CUTS[1], "mid", "high")))
     cls = X.rc.where(X.unit == "segment", X.top_class).fillna(10).astype(int).map(inv)
     band = np.where(X.unit == "segment", np.digitize(X.length_m.fillna(0), [50, 100, 200]), np.clip(X.degree.fillna(0), 2, 4)).astype(int).astype(str)
     Y = pd.DataFrame({"urn": X.urn, "y": X.urn.map(lab).fillna(0).astype(int), "cell": cls + "|" + area, "cell_band": cls + "|" + area + "|" + band})
     os.makedirs(out, exist_ok=True); X.to_parquet(f"{out}/{g}-x.parquet", index=False); Y.to_parquet(f"{out}/{g}-y.parquet", index=False)
+    Y.assign(y=X.urn.map(late).fillna(0).astype(int)).to_parquet(f"{out}/{g}-y2425.parquet", index=False)   # the earlier crash years, for comparison only
     e = sinc[ks[sinc.i]]; e = e[~e.node.isin(keep)].assign(unit=lambda q: seg.urn.to_numpy()[q.i]); e["unit"] = e.unit.map(unit_of); e = e.drop_duplicates(["node", "unit"])
     pd.concat([pd.DataFrame({"piece": seg.urn[ks], "unit": seg.urn[ks].map(unit_of), "kind": "segment"}), pd.DataFrame({"piece": e.node, "unit": e.unit, "kind": "dropped_junction"}),
                pd.DataFrame({"piece": M.urn, "unit": M.urn, "kind": "intersection"})], ignore_index=True).to_parquet(f"{out}/{g}-pieces.parquet", index=False)
