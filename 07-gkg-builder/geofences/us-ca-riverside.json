@@ -1,0 +1,12 @@
+{
+  "geofence_id": "us-ca-riverside",
+  "name": "Riverside city",
+  "state_fips": "06",
+  "members": [
+    {
+      "geoid": "0662000",
+      "name": "Riverside"
+    }
+  ],
+  "fingerprint_records": false
+}

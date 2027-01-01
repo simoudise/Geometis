@@ -4,7 +4,7 @@ Evangelos, December 31, 2026: "Keep updating and displaying to me the table of t
 
 **Rule for the build chat:** show this table, updated, in every reply to him. Work on nothing that is not a row of it. A new row needs his yes. Rows 1 to 7 are the table he was shown before the build; only the status changes.
 
-Status at 8:05 pm Pacific, December 31, 2026:
+Status at 10:00 pm Pacific, December 31, 2026:
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
@@ -12,9 +12,9 @@ Status at 8:05 pm Pacific, December 31, 2026:
 | 2 | Oakland's crash records, tied to its streets | yes | yes | Done and independently checked |
 | 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | First look done and recounted (jobs 691b, 695, 695b, 697) |
 | 4 | Crash model trained on Oakland's own data | yes | yes | First look done and recounted |
-| 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and independently checked (jobs 698, 699); two rules wait for his decision; a distance needs more cities |
+| 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and independently checked (jobs 698, 699); his two rules (register v93) apply at the next run |
 | 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Not started |
-| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Crash files received; waits for his yes |
+| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Approved (register v93). Running: jobs 700 (preparation), 701 Sacramento, 702 Fresno, 703 Riverside |
 
 ## First look at rows 3 and 4 (San Francisco and Oakland, injury crashes of 2024 and 2025)
 
@@ -41,7 +41,9 @@ Decision, December 31, 2026 (Evangelos): "We had previously determined that tree
 ## Fingerprints (job 699, after the independent check of job 698)
 
 Fixed without a rule change: the transit map and car circle are now centered on residents (San Francisco's box had cut off downtown Oakland), and parallel walking edges keep the shorter length.
-Open, his decision, because the first changes a rule he approved on November 23:
+Decided by Evangelos on December 31 (register v93: "a) keep the cells whose center is in water, b) count public roads only"):
 1. Employment centres (factor 4): the approved rule keeps only cells centred on land and drops 15% of Oakland's jobs and 7% of San Francisco's along the water. Keeping them changes Oakland's share of jobs in the largest centre from 0.331 to 0.383 and its distance ratio from 0.300 to 0.709 (San Francisco: 0.472 to 0.476; 0.503 to 0.513).
 2. Shares of four-way intersections and dead ends (factor 1): counting only public roads, without service roads and tracks, changes San Francisco from 0.251 / 0.190 to 0.451 / 0.088 and Oakland from 0.141 / 0.238 to 0.305 / 0.121.
 Not usable in a distance between these two cities: airport passengers and shuttle-driver wages (same metro area, same value). Bridge, tunnel and lodging counts depend partly on how the map is drawn.
+
+The reading of the five-city test is fixed in docs/five-city-test-2026-12-31.md.

@@ -1,0 +1,12 @@
+{
+  "geofence_id": "us-ca-fresno",
+  "name": "Fresno city",
+  "state_fips": "06",
+  "members": [
+    {
+      "geoid": "0627000",
+      "name": "Fresno"
+    }
+  ],
+  "fingerprint_records": false
+}

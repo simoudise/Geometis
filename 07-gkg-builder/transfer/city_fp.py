@@ -21,6 +21,9 @@ from relations import stats_build as S0
 CITIES = {  # geofence, county FIPS, place GEOID, metro area, airports within 40 km
     "san-francisco": ("us-ca-san-francisco", "06075", "0667000", "41860", ["SFO", "OAK"]),
     "oakland": ("us-ca-oakland", "06001", "0653000", "41860", ["SFO", "OAK"]),
+    "sacramento": ("us-ca-sacramento", "06067", "0664000", "40900", ["SMF"]),
+    "fresno": ("us-ca-fresno", "06019", "0627000", "23420", ["FAT"]),
+    "riverside": ("us-ca-riverside", "06065", "0662000", "40140", ["ONT", "SBD"]),
 }
 G, COUNTY, PLACE, CBSA, AIRPORTS = CITIES[sys.argv[1]]
 DL = B.config.DATA_ROOT / "public" / "2026-12-31-cityfp" / sys.argv[1]
@@ -235,7 +238,7 @@ def _haversine_km(lat1, lon1, lat2, lon2):
 def _car_reach(orig, dest):
     """Jobs reachable within 30 minutes by car from each origin: OSRM table service, car profile, free-flow."""
     import requests
-    osrm = Path.home() / "geometis-data" / "osrm" / "car" / "norcal.osrm"
+    osrm = Path(os.environ.get("GEOMETIS_OSRM_FILE", Path.home() / "geometis-data" / "osrm" / "car" / "norcal.osrm"))
     port = 5055
     proc = subprocess.Popen(["/opt/homebrew/bin/osrm-routed", "--algorithm", "mld", "--port", str(port),
                              "--max-table-size", "1100", str(osrm)], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
@@ -557,7 +560,7 @@ def step_cityfp():
                   "density_mean": round(float(dens.mean()), 1), "density_sd": round(float(dens.std(ddof=0)), 1),
                   "centres": [(int(c[0]), round(c[1], 4), round(c[2], 4), c[3]) for c in centres]}
 
-    # Alternative to the approved rule "cells centred on land" (Nov 23): every cell that holds jobs of the city counts. Reported beside it, not used.
+    # Alternative to the approved rule "cells centred on land" (Nov 23): every cell that holds jobs of the city counts. Adopted for every city on December 31, 2026 (register v93).
     alt = _centres(sorted(cells_land | set(jobs_cell.index)), jobs_cell, land_km2)
     for name, val in zip(("number of employment centres", "share of jobs in the largest centre", "mean distance between centres / sqrt(land area)"), alt):
         comps.append(("FACTOR_04_ALT", name, val, "", "f4-alt", "lodes8-2024", "cells centred on water kept"))
@@ -662,7 +665,7 @@ def step_cityfp():
         ecol = [c for c in fa.columns if re.match(r"CY\s*\d+\s*Enplanements", c, re.I)][0]
         ap = fa[fa.Locid.astype(str).str.strip().isin(AIRPORTS)]
         enp = {r.Locid.strip(): float(str(r[ecol]).replace(",", "")) for _, r in ap.iterrows()}
-        comps.append(("FACTOR_09", f"annual airport enplanements per metro resident ({'+'.join(AIRPORTS)})", sum(enp.values()) / float(cbsa["B01003_E001"]),
+        comps.append(("FACTOR_09", "annual airport enplanements per metro resident", sum(enp.values()) / float(cbsa["B01003_E001"]),
                       "ratio", "f9b-v1", "faa-enplanements", f"{fx[-1].name}, column {ecol}; airports: {AIRPORTS}"))
         info["f9_enplanements"] = enp
         info["f9_metro_population"] = float(cbsa["B01003_E001"])
@@ -722,7 +725,7 @@ def step_cityfp():
         sel = orig[col].notna() & (wts > 0)
         comps.append(("FACTOR_03", f"jobs reachable within 30 minutes by {mode} (resident-weighted mean of tracts)",
                       float(np.average(orig[col][sel], weights=wts[sel])), "jobs", f"f3-{col}-city-v1",
-                      {"car": "osrm-car-norcal", "transit": "r5py-gtfs-2026-12-09", "walk": "lodes8-2024"}[col], note))
+                      {"car": "osrm-car", "transit": "r5py-gtfs-2026-12-09", "walk": "lodes8-2024"}[col], note))
     info["f3"] = {"origins": len(orig), "car_destinations_h3r10": len(dest_car), "transit_destinations_h3r10": len(dest_tr),
                   "feeds": [p.name for p in feeds], "feeds_without_service_on_day": nosvc, "r5py": r5v, "r5_dropped": r5_dropped,
                   "tract_median_car": float(np.median(car)), "tract_median_transit": float(np.median(transit))}
@@ -756,6 +759,10 @@ def step_cityfp():
                 else "no estimate published for this metro area")
         comps.append(("FACTOR_17", f"mean hourly wage, SOC {occ} {OEWS_OCC.get(occ, '')}", val, "US dollars per hour", "f17-v1", "bls-oews", note))
         info["f17"][occ] = latest[0] if latest else None
+    # Rules of December 31, 2026 (register v93): cells centred on water count (factor 4) and only public roads count in the shares of four-way
+    # intersections and dead ends (factor 1). The earlier definitions stay in the file under _OLD and enter no distance.
+    alts = {(c[0][:-4], c[1]) for c in comps if c[0].endswith("_ALT")}
+    comps = [((c[0] + "_OLD",) + tuple(c[1:])) if (c[0], c[1]) in alts else ((c[0][:-4],) + tuple(c[1:])) if c[0].endswith("_ALT") else c for c in comps]
     out = Path.home() / "Geometis-mini" / "work" / "cities" / f"cityfp-{sys.argv[1]}.json"
     out.write_text(json.dumps({"components": [dict(zip(["factor", "component", "value", "unit", "formula", "source", "note"], c)) for c in comps], "info": info}, default=str, indent=1))
     for c in comps: print(" | ".join(str(x) for x in c[:4]))

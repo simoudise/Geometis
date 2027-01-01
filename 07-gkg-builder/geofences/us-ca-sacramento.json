@@ -1,0 +1,12 @@
+{
+  "geofence_id": "us-ca-sacramento",
+  "name": "Sacramento city",
+  "state_fips": "06",
+  "members": [
+    {
+      "geoid": "0664000",
+      "name": "Sacramento"
+    }
+  ],
+  "fingerprint_records": false
+}
