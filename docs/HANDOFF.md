@@ -2,6 +2,23 @@
 
 Read this file, then `docs/test-plan-2026-11.md`, before doing anything. The test plan is the scope. Propose nothing outside it without asking Evangelos first.
 
+## The goal (December 31, 2026; replaces every earlier plan)
+
+Evangelos's two hypotheses, in his own words. Every task must serve one of them.
+
+1. "can knowledge about a city (structure, relations among structures, etc.) and associated predictive model(s) about certain goals, e.g., predicting crashes, combined with the city's fingerprint be used to predict the equivalent goal in a city about which we have less knowledge but know the similarity distance between the fingerprints of the two cities?"
+2. "whether we can use a distillation process to enhance the model generated from the low fidelity version of the geospatial knowledge graph using as a teacher the high fidelity model of a different but similar city."
+
+"I don't want you to create goals that don't mean anything to me." "I want short answers or a table."
+
+**Stopped:** the crash rules, the gate, the margins and power estimates (item B6), and the thinned Low graphs (register v90). Their files stay.
+
+**Cities:** San Francisco has a high-fidelity graph (database geometis) and a low-fidelity graph (geometis_common). Oakland has a low-fidelity graph (geometis_oakland, jobs 686 and 687, built December 31). Next: Sacramento, Fresno and Riverside; their crash files are in ~/Geometis-mini/tims-incoming. The eight cities graded by NYU have no graph except Oakland.
+
+**Steps:** (1) Oakland's graph with crashes: built. Weather and walking comfort are not loaded. (2) Fingerprints by the same code for each city (07-gkg-builder/transfer/city_fp.py; job 690). (3) Crash transfer San Francisco <-> Oakland (transfer/units.py and transfer.py; job 691); the reading is written in transfer.py and was fixed before any model ran. (4) The same for three more cities, then whether fingerprint distance goes with transfer error. (5) Hypothesis 2: the teacher is a model on San Francisco's high-fidelity graph, the student is Oakland's low-fidelity model, with a self-distillation control. **If a model from one city does no better in another than simple crash rates, stop and tell him.**
+
+**City builder on the Mac mini:** ~/Geometis-mini/work/cities/07-gkg-builder is a copy with Overture release 2026-12-16.0; work/07-gkg-builder stays unchanged. Scripts: 07-gkg-builder/cities/686 and 687, geofences/us-ca-oakland.json. r5py needs JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home. Next free main-queue number: 692.
+
 ## Standing rules
 
 - CLAUDE.md in this repository applies: code and ontologies only; no trip data, coordinates, geohashes, device identifiers, query outputs or credentials in the repository; trip tables are read only on the Mac mini through the job runner, which writes aggregates only.
