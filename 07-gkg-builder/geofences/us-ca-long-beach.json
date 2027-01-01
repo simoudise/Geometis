@@ -1,0 +1,12 @@
+{
+  "geofence_id": "us-ca-long-beach",
+  "name": "Long Beach city",
+  "state_fips": "06",
+  "members": [
+    {
+      "geoid": "0643000",
+      "name": "Long Beach"
+    }
+  ],
+  "fingerprint_records": false
+}

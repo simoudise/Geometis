@@ -1,0 +1,12 @@
+{
+  "geofence_id": "us-ca-san-jose",
+  "name": "San Jose city",
+  "state_fips": "06",
+  "members": [
+    {
+      "geoid": "0668000",
+      "name": "San Jose"
+    }
+  ],
+  "fingerprint_records": false
+}

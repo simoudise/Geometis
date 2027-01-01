@@ -19,7 +19,7 @@ step $PY -u run_stage2.py $G
 step $PY -u run_stage3_places.py $G
 step $PY -u run_stage3_buildings.py $G
 step $PY -u run_stage3_transit.py $G 20261209
-step $PY -u run_stage4_crashes.py $W/tims-$CITY 2026-12-31 $G
+step $PY -u run_stage4_crashes.py $W/tims-$CITY ${TIMS_DATE:-2026-12-31} $G
 step $PY -u run_stage5_speed.py $G
 step $PY -u -m relations.build schema catalogue entities aux blocks work stored containment proximity topology roadnet access commons other transit distances recreation retype index enforce views cleanup
 export GEOMETIS_SOURCE_SET=full   # only lets weather.py download station files

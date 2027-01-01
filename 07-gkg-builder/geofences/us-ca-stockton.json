@@ -1,0 +1,12 @@
+{
+  "geofence_id": "us-ca-stockton",
+  "name": "Stockton city",
+  "state_fips": "06",
+  "members": [
+    {
+      "geoid": "0675000",
+      "name": "Stockton"
+    }
+  ],
+  "fingerprint_records": false
+}

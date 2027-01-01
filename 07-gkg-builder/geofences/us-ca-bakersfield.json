@@ -1,0 +1,12 @@
+{
+  "geofence_id": "us-ca-bakersfield",
+  "name": "Bakersfield city",
+  "state_fips": "06",
+  "members": [
+    {
+      "geoid": "0603526",
+      "name": "Bakersfield"
+    }
+  ],
+  "fingerprint_records": false
+}

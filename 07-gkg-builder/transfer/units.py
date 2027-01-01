@@ -2,11 +2,13 @@
 
 python -I units.py DBNAME GEOFENCE OUT_DIR [--labels-from DBNAME]
 Runs on the Mac mini, reads with a read-only connection, and writes OUT_DIR/<geofence>-x.parquet (attributes, no crash field) and
-OUT_DIR/<geofence>-y.parquet (crash counts 2024-2025 and the class x density cell of the simple crash rates). Units: street segments
+OUT_DIR/<geofence>-y.parquet (crash counts 2023-2024 and the class x density cell of the simple crash rates). Units: street segments
 inside the city (the classes of task T1, no ramps) and intersections inside the city. Crash counts are labels only.
 Pieces of a street cut only by a footway, a driveway or a shape point are joined, because San Francisco's map holds far more footway crossings
 than Oakland's; an intersection joins at least three road legs, one of them a street. Attributes: A1 = the street itself (class, length, speed limit, grade, bridge, tunnel, degree, stops within 30 m, tract density);
-A2 = A1 plus the surroundings (places by class, buildings, street length by class within 50 m and 250 m, distance to the nearest transit station).
+A2 = A1 plus the surroundings (places by class, buildings, street length by class within 50 m and 250 m).
+Register v94 (January 1, 2027): the crash years changed from 2024-2025 to 2023-2024, and the distance to the nearest transit station left the table.
+OUT_DIR/<geofence>-pieces.parquet maps every street piece and every dropped junction to its unit.
 Traffic stress is left out: step lts of comfort.py has run for San Francisco only.
 """
 import json, os, sys
@@ -47,7 +49,6 @@ def main():
     pl = rd(f"select replace(uko_class,'uko:','') k, {T} from gkg.place where geofence_id=%s", (g,)); pg = geo(pl)
     bd = rd("select ST_Area(ST_Transform(geom,3310)) a, ST_AsBinary(ST_PointOnSurface(ST_Transform(geom,3310))) g from gkg.building where geofence_id=%s", (g,)); bg = geo(bd)
 
-    rs = rd(f"select {T} from gkg.transit_stop where geofence_id=%s and uko_class in ('TransitStation','uko:TransitStation','StationEntrance','uko:StationEntrance')", (g,)); rg = geo(rs)
     road = (~seg.rc.isin(["service", "track", "unknown"])).to_numpy(); ks = (seg.rc.isin(STREET) & (seg["sub"] != "link") & seg.in_core).to_numpy()
     strt = (seg.rc.isin(STREET) & (seg["sub"] != "link")).to_numpy()
     inc = pd.concat([pd.DataFrame({"node": seg[e], "i": np.arange(len(seg))}) for e in ("from_node", "to_node")], ignore_index=True)
@@ -73,7 +74,6 @@ def main():
         b250 = shapely.buffer(shapely.centroid(G), 250, quad_segs=4); R["places250"] = s(pt, b250, np.ones(len(pg)))
         mt = shapely.STRtree(shapely.centroid(sg))
         for k in ("motorway", "arterial", "collector", "local"): R["st250_" + k] = s(mt, b250, seg.length_m.to_numpy() * (seg.rc.map(GROUP) == k).to_numpy())
-        R["d_station"] = shapely.distance(shapely.centroid(G), rg[shapely.STRtree(rg).nearest(shapely.centroid(G))]) if len(rg) else np.nan
         return pd.DataFrame(R)
     # One segment unit = the street between two road junctions: pieces cut only by a footway, a driveway or a shape point are joined.
     j = inc[ks[inc.i]]; c2 = j.groupby("node").size(); j = j[j.node.isin(c2.index[(c2 == 2) & (deg.reindex(c2.index) == 2)])].sort_values(["node", "i"]).i.to_numpy()
@@ -88,7 +88,7 @@ def main():
     c = shapely.centroid(np.r_[SG, ng[kn]]); X["block"] = [f"{int(a//1000)}_{int(b//1000)}" for a, b in zip(shapely.get_x(c), shapely.get_y(c))]
     con.close(); lc = psycopg.connect(f"dbname={ldb}", options="-c default_transaction_read_only=on")
     lab = rd("""select node_urn n, segment_urn s from gkg.crash_attachment a join gkg.tims_crash t using (case_id)
-                where a.geofence_id=%s and t.collision_date between '2024-01-01' and '2025-12-31'""", (g,), lc)
+                where a.geofence_id=%s and t.collision_date between '2023-01-01' and '2024-12-31'""", (g,), lc)
     lc.close(); keep = set(M.urn)   # a crash at a driveway or footway junction, which is no unit, counts for its street
     lab = lab.n.where(lab.n.isin(keep), lab.s.map(unit_of)); inside = lab.notna(); lab = lab[inside].value_counts()
     inv = {v: k for k, v in RANK.items()}; d = X.pop_density
@@ -97,6 +97,9 @@ def main():
     band = np.where(X.unit == "segment", np.digitize(X.length_m.fillna(0), [50, 100, 200]), np.clip(X.degree.fillna(0), 2, 4)).astype(int).astype(str)
     Y = pd.DataFrame({"urn": X.urn, "y": X.urn.map(lab).fillna(0).astype(int), "cell": cls + "|" + area, "cell_band": cls + "|" + area + "|" + band})
     os.makedirs(out, exist_ok=True); X.to_parquet(f"{out}/{g}-x.parquet", index=False); Y.to_parquet(f"{out}/{g}-y.parquet", index=False)
+    e = sinc[ks[sinc.i]]; e = e[~e.node.isin(keep)].assign(unit=lambda q: seg.urn.to_numpy()[q.i]); e["unit"] = e.unit.map(unit_of); e = e.drop_duplicates(["node", "unit"])
+    pd.concat([pd.DataFrame({"piece": seg.urn[ks], "unit": seg.urn[ks].map(unit_of), "kind": "segment"}), pd.DataFrame({"piece": e.node, "unit": e.unit, "kind": "dropped_junction"}),
+               pd.DataFrame({"piece": M.urn, "unit": M.urn, "kind": "intersection"})], ignore_index=True).to_parquet(f"{out}/{g}-pieces.parquet", index=False)
     num = X.select_dtypes("number")
     print(json.dumps({"city": g, "units": X.unit.value_counts().to_dict(), "duplicate_units": int(X.urn.duplicated().sum()), "km": round(X.length_m.sum() / 1000, 1), "blocks": int(X.block.nunique()),
         "crashes": Y.groupby(X.unit).y.sum().to_dict(), "crashes_on_no_unit": int((~inside).sum()), "cells": Y.cell.value_counts().to_dict()}, default=int))
