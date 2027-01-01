@@ -13,8 +13,8 @@ Status at 12:30 pm Pacific, January 1, 2027 (register v94):
 | 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | Done and recounted |
 | 4 | Crash model trained on Oakland's own data | yes | yes | Done and recounted |
 | 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and checked |
-| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | First check done (job 712), recount running (job 713b) |
-| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Graphs INCOMPLETE, see below; corrected five-city test done (job 711c), recount being finished |
+| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | First check passed (job 712), main numbers recounted; step 2 is next |
+| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Graphs INCOMPLETE, see below; corrected five-city test done and recounted (jobs 711c, 713a) |
 | 8 | Prediction guided by the fingerprint in five new cities | yes | no | Known cities' models frozen (job 712a); Long Beach built with the same gap; Stockton, Bakersfield, San Jose and San Diego queued |
 
 ## Gap in the city graphs (job 713ac, January 1, 2027)
@@ -33,6 +33,29 @@ The graphs of Oakland, Sacramento, Fresno, Riverside and Long Beach lack parts t
 | Shade, road noise | 2,087,676 and 47,081 values | left out: shade needs tree cover (v91) |
 
 The crash models of rows 3, 4, 7 and 8 read none of the missing parts, so their results do not change. A model that reads the whole graph would be affected.
+
+## Corrected five-city test (job 711c, recounted by job 713a)
+
+Crash years 2023 and 2024, no station attribute (register v94); same settings, same reading.
+
+| Question | Before | Corrected | Reading |
+|---|---|---|---|
+| A. Does a crash model carry over better than the source city's simple crash rates? | 13 of 18 | 16 of 18 (15 in seven of ten other random draws) | Yes (14 needed) |
+| B. Does it carry over better when the fingerprints are similar? | 0.614, p 0.067 | 0.656, p 0.067 | Undecided (0.05 needed) |
+
+Failures: Oakland's model in Fresno and in Riverside. The model beats the target city's own simple rates in 5 of 18 pairs. Without scaling to the target's crash total 14 pass. The change from 13 to 16 comes from the crash years (two or three pairs) and not from the station attribute alone. This is a corrected rerun on the same cities and the shared year 2024, not a replication.
+
+## Distillation, step 1 (job 712, main numbers recounted by job 713b)
+
+| Comparison in Oakland, crashes of 2023 and 2024, no Oakland record used in training | Lower error |
+|---|---|
+| Bridge from the high-fidelity teacher against the bridge from the low-fidelity model (decides) | 2.26% [0.92, 3.85]: step 2 runs |
+| The same on crashes of 2024 and 2025 (beside it) | 2.42% [0.99, 4.31] |
+| Three other fold seeds (recount) | 1.66 [0.20, 3.32]; 2.08 [0.81, 3.56]; 1.51 [0.12, 3.08] |
+| Against San Francisco's low-fidelity model learned directly from crashes (not recounted) | 0.27% [-2.22, 2.36] |
+| Against Oakland's own simple rates (not recounted) | -1.14% [-3.59, 1.18] |
+
+Some of the high-fidelity advantage reaches Oakland. Part of the 2.26% may come from a weak comparison bridge, because the direct low-fidelity model does as well. No Oakland model was trained with the teacher yet, so this does not show that distillation works. Proposal for his decision: add the direct San Francisco model as a sixth rival in step 2. The rest of recount 713b was not read, because the link to the MacBook dropped.
 
 ## Five-city test (jobs 706, 708, 709; reading fixed in advance)
 
