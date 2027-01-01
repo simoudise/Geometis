@@ -242,6 +242,8 @@ def _car_reach(orig, dest):
     port = 5055
     proc = subprocess.Popen(["/opt/homebrew/bin/osrm-routed", "--algorithm", "mld", "--port", str(port),
                              "--max-table-size", "1100", str(osrm)], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    time.sleep(2)
+    if proc.poll() is not None or not Path(str(osrm) + ".mldgr").exists(): raise SystemExit(f"the car router did not start on {osrm}, or port {port} is taken")
     try:
         for _ in range(120):
             try:
@@ -262,6 +264,7 @@ def _car_reach(orig, dest):
                                  "&annotations=duration", timeout=300).json()
                 if r.get("code") != "Ok":
                     raise SystemExit(f"OSRM table failed: {r.get('code')} {r.get('message')}")
+                if np.median([x["distance"] for x in r["sources"]]) > 500: raise SystemExit("the car router's map does not cover this city")
                 dur = np.array([[np.nan if v is None else v for v in row] for row in r["durations"]], dtype=float)
                 ok = dur <= LIMIT_MIN * 60
                 out[i0:i0 + len(o)] += (ok * dest.jobs.values[j0:j0 + 1000]).sum(axis=1)
@@ -374,6 +377,7 @@ def _ghcnd(core):
             st.append((sid, lat, lon, line[41:71].strip()))
     import geopandas as gpd
     cg = gpd.GeoSeries([core], crs=4326).to_crs(3310).iloc[0]
+    st = [s for s in st if not s[0].startswith("US1")]   # volunteer rain gauges record no temperature and would fill the list of 40
     st = sorted(st, key=lambda s: gpd.GeoSeries([Point(s[2], s[1])], crs=4326).to_crs(3310).iloc[0].distance(cg))
     days = pd.date_range("2015-01-01", "2024-12-31", freq="D")
     tried = []
@@ -675,7 +679,7 @@ def step_cityfp():
     dest_all = _cells(b, 10)
     dkm = _haversine_km(LAT0, LON0, dest_all.lat.values, dest_all.lon.values)
     dest_car = dest_all[dkm <= 70].reset_index(drop=True)
-    cache = Path.home() / "Geometis-mini" / "work" / "cities" / f"cityfp-car2-{G}-{len(orig)}-{len(dest_car)}.json"
+    cache = Path.home() / "Geometis-mini" / "work" / "cities" / f"cityfp-car3-{os.path.basename(os.environ.get('GEOMETIS_OSRM_FILE', 'norcal.osrm'))}-{G}-{len(orig)}-{len(dest_car)}.json"
     if cache.exists():
         car = np.array(json.loads(cache.read_text()))
     else:
@@ -686,7 +690,7 @@ def step_cityfp():
     # Street map for transit trips: a box around the city. San Francisco's older cut held San Francisco's streets only, so no job across the
     # bay could be reached on foot from a stop, and Oakland had no streets at all (job 690 gave 0 jobs).
     bbox = (round(LON0 - 0.42, 3), round(LAT0 - 0.34, 3), round(LON0 + 0.42, 3), round(LAT0 + 0.34, 3))
-    osm = Path.home() / "geometis-data" / "gkg" / "r5" / f"{sys.argv[1]}-region2.osm.pbf"
+    osm = Path.home() / "geometis-data" / "gkg" / "r5" / f"{sys.argv[1]}-{os.path.basename(str(B.PBF)).split('.')[0]}-region3.osm.pbf"
     if not osm.exists():
         subprocess.run(["/opt/homebrew/bin/osmium", "extract", "-b", ",".join(map(str, bbox)), str(B.PBF), "-o", str(osm)], check=True)
     dest_tr = dest_all[(dest_all.lon > bbox[0]) & (dest_all.lon < bbox[2]) & (dest_all.lat > bbox[1]) & (dest_all.lat < bbox[3])].reset_index(drop=True)
@@ -702,7 +706,7 @@ def step_cityfp():
             nosvc.append(f"{f['feed']} {f.get('provider', '')} ({span[0]}-{span[1]})")
         elif path.exists():
             feeds.append(path)
-    tcache = cache.with_name(f"cityfp-transit-region2-{G}-{len(orig)}-{len(dest_tr)}.json")
+    tcache = cache.with_name(f"cityfp-transit-region3-{os.path.basename(str(B.PBF))}-{G}-{len(orig)}-{len(dest_tr)}.json")
     if tcache.exists():
         transit, r5v, r5_dropped = json.loads(tcache.read_text())
         transit = np.array(transit)
