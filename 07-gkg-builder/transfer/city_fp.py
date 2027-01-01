@@ -28,7 +28,25 @@ UA, OEWS_OCC, ACS_TABLES, LODGING = C0.UA, C0.OEWS_OCC, C0.ACS_TABLES, C0.LODGIN
 URLS = {**C0.URLS, "areawater": f"https://www2.census.gov/geo/tiger/TIGER2024/AREAWATER/tl_2024_{COUNTY}_areawater.zip"}
 PLACE_GEO, CBSA_SUFFIX = "1600000US" + PLACE, "US" + CBSA
 SERVICE_DAY, WINDOW, WALK_KMH, LIMIT_MIN = datetime(2026, 12, 9, 7, 0), timedelta(hours=2), 4.8, 30
-LON0, LAT0 = Q("select ST_X(ST_Centroid(core)), ST_Y(ST_Centroid(core)) from gkg.geofence where geofence_id=%(g)s", {"g": G})[0]
+# Center of the residents (tracts mostly inside the city). The polygon's own centroid lies in the ocean for San Francisco (job 698).
+LON0, LAT0 = Q("""select sum(population * ST_X(ST_Centroid(geom))) / sum(population), sum(population * ST_Y(ST_Centroid(geom))) / sum(population)
+                  from gkg.census_tract where geofence_id=%(g)s and share_in_core >= 0.5 and population > 0""", {"g": G})[0]
+
+
+def walk_graph(g):
+    """relations/build.py _walk_graph, except that two edges between the same nodes keep the shorter length (there the lengths are added; job 698)."""
+    from scipy.sparse import coo_matrix
+    m, xy, ids = B._walk_graph(g)
+    rows = Q("""select from_node, to_node, length_m from gkg.road_segment where geofence_id=%(g)s and coalesce(road_classification,'')<>'motorway'
+                union all select from_node, to_node, length_m from gkg.pedestrian_edge where geofence_id=%(g)s
+                union all select intersection_node, pedestrian_node, 0 from gkg.access_point where geofence_id=%(g)s""", {"g": g})
+    pts = Q("""select n.urn, ST_X(ST_Transform(n.geom,3310)), ST_Y(ST_Transform(n.geom,3310)) from gkg.intersection_node n where n.geofence_id=%(g)s
+               union all select urn, ST_X(ST_Transform(geom,3310)), ST_Y(ST_Transform(geom,3310)) from gkg.pedestrian_node where geofence_id=%(g)s""", {"g": g})
+    ix = {q[0]: k for k, q in enumerate(pts)}
+    d = pd.DataFrame([(min(ix[a], ix[b]), max(ix[a], ix[b]), max(float(w or 0), 0.01)) for a, b, w in rows if a in ix and b in ix and a != b], columns=["a", "b", "w"])
+    d = d.groupby(["a", "b"]).w.min().reset_index(); n = len(pts)
+    log(step="walk_graph", nodes=n, edges=len(d), nodes_of_old_graph=len(xy))
+    return coo_matrix((np.r_[d.w, d.w], (np.r_[d.a, d.b], np.r_[d.b, d.a])), shape=(n, n)).tocsr(), np.array([[q[1], q[2]] for q in pts]), None
 
 
 def lodes(key):
@@ -429,6 +447,26 @@ def _isd_fog(core):
 
 # --------------------------------------------------------------------------- the fingerprint
 
+def _centres(cells, jobs_cell, land_km2):
+    """Factor 4 on a given set of H3 cells: number of centres, share of jobs in the largest, mean distance over the square root of the land area."""
+    import h3
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    jobs = np.array([float(jobs_cell.get(c, 0)) for c in cells]); dens = jobs / np.array([h3.cell_area(c, unit="km^2") for c in cells])
+    hi = [i for i in range(len(cells)) if dens[i] > dens.mean() + dens.std()]; pos = {cells[i]: k for k, i in enumerate(hi)}
+    pr = [(k, pos[n]) for k, i in enumerate(hi) for n in h3.grid_disk(cells[i], 1) if n in pos and n != cells[i]]
+    a, b = (list(z) for z in zip(*pr)) if pr else ([], [])
+    n, lab = connected_components(coo_matrix((np.ones(len(a)), (a, b)), shape=(len(hi), len(hi))), directed=False)
+    C = []
+    for c in range(n):
+        ix = [hi[k] for k in range(len(hi)) if lab[k] == c]; w = jobs[ix]
+        if w.sum() >= 0.01 * jobs.sum():
+            ll = np.array([h3.cell_to_latlng(cells[i]) for i in ix]); C.append((w.sum(), *np.average(ll, axis=0, weights=w)))
+    C.sort(reverse=True)
+    dd = [_haversine_km(p[1], p[2], q[1], q[2]) for i, p in enumerate(C) for q in C[i + 1:]]
+    return float(len(C)), C[0][0] / jobs.sum(), float(np.mean(dd)) / math.sqrt(land_km2) if dd else None
+
+
 def step_cityfp():
     import h3, geopandas as gpd
     from shapely import wkb
@@ -519,8 +557,18 @@ def step_cityfp():
                   "density_mean": round(float(dens.mean()), 1), "density_sd": round(float(dens.std(ddof=0)), 1),
                   "centres": [(int(c[0]), round(c[1], 4), round(c[2], 4), c[3]) for c in centres]}
 
+    # Alternative to the approved rule "cells centred on land" (Nov 23): every cell that holds jobs of the city counts. Reported beside it, not used.
+    alt = _centres(sorted(cells_land | set(jobs_cell.index)), jobs_cell, land_km2)
+    for name, val in zip(("number of employment centres", "share of jobs in the largest centre", "mean distance between centres / sqrt(land area)"), alt):
+        comps.append(("FACTOR_04_ALT", name, val, "", "f4-alt", "lodes8-2024", "cells centred on water kept"))
+    rd = Q("""with s as (select from_node, to_node from gkg.road_segment where geofence_id=%(g)s and coalesce(road_classification,'') not in ('service','track','unknown')),
+              d as (select n, count(*) k from (select from_node n from s union all select to_node from s) x group by 1)
+              select count(*) filter (where k<>2), count(*) filter (where k>=4), count(*) filter (where k=1) from d join gkg.intersection_node i on i.urn=d.n and i.geofence_id=%(g)s and i.in_core""", {"g": G})[0]
+    comps += [("FACTOR_01_ALT", "share of intersections with four or more ways (city)", rd[1] / rd[0], "", "f1c-alt", "overture", "without service roads and tracks"),
+              ("FACTOR_01_ALT", "share of dead ends (city)", rd[2] / rd[0], "", "f1c-alt", "overture", "without service roads and tracks")]
+
     # ---- Factor 5, city level: block populations scaled to ACS tract totals.
-    m, xy, _ = B._walk_graph(G)
+    m, xy, _ = walk_graph(G)
     tree = cKDTree(xy)
     from pyproj import Transformer
     to3310 = Transformer.from_crs(4326, 3310, always_xy=True).transform
@@ -624,7 +672,7 @@ def step_cityfp():
     dest_all = _cells(b, 10)
     dkm = _haversine_km(LAT0, LON0, dest_all.lat.values, dest_all.lon.values)
     dest_car = dest_all[dkm <= 70].reset_index(drop=True)
-    cache = Path.home() / "Geometis-mini" / "work" / "cities" / f"cityfp-car-{G}-{len(orig)}-{len(dest_car)}.json"
+    cache = Path.home() / "Geometis-mini" / "work" / "cities" / f"cityfp-car2-{G}-{len(orig)}-{len(dest_car)}.json"
     if cache.exists():
         car = np.array(json.loads(cache.read_text()))
     else:
@@ -635,7 +683,7 @@ def step_cityfp():
     # Street map for transit trips: a box around the city. San Francisco's older cut held San Francisco's streets only, so no job across the
     # bay could be reached on foot from a stop, and Oakland had no streets at all (job 690 gave 0 jobs).
     bbox = (round(LON0 - 0.42, 3), round(LAT0 - 0.34, 3), round(LON0 + 0.42, 3), round(LAT0 + 0.34, 3))
-    osm = Path.home() / "geometis-data" / "gkg" / "r5" / f"{sys.argv[1]}-region.osm.pbf"
+    osm = Path.home() / "geometis-data" / "gkg" / "r5" / f"{sys.argv[1]}-region2.osm.pbf"
     if not osm.exists():
         subprocess.run(["/opt/homebrew/bin/osmium", "extract", "-b", ",".join(map(str, bbox)), str(B.PBF), "-o", str(osm)], check=True)
     dest_tr = dest_all[(dest_all.lon > bbox[0]) & (dest_all.lon < bbox[2]) & (dest_all.lat > bbox[1]) & (dest_all.lat < bbox[3])].reset_index(drop=True)
@@ -651,7 +699,7 @@ def step_cityfp():
             nosvc.append(f"{f['feed']} {f.get('provider', '')} ({span[0]}-{span[1]})")
         elif path.exists():
             feeds.append(path)
-    tcache = cache.with_name(f"cityfp-transit-region-{G}-{len(orig)}-{len(dest_tr)}.json")
+    tcache = cache.with_name(f"cityfp-transit-region2-{G}-{len(orig)}-{len(dest_tr)}.json")
     if tcache.exists():
         transit, r5v, r5_dropped = json.loads(tcache.read_text())
         transit = np.array(transit)
