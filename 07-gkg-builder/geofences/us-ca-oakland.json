@@ -1,0 +1,12 @@
+{
+  "geofence_id": "us-ca-oakland",
+  "name": "Oakland city",
+  "state_fips": "06",
+  "members": [
+    {
+      "geoid": "0653000",
+      "name": "Oakland"
+    }
+  ],
+  "fingerprint_records": false
+}
