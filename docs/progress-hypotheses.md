@@ -4,7 +4,7 @@ Evangelos, December 31, 2026: "Keep updating and displaying to me the table of t
 
 **Rule for the build chat:** show this table, updated, in every reply to him. Work on nothing that is not a row of it. A new row needs his yes. Rows 1 to 7 are the table he was shown before the build; only the status changes.
 
-Status at 7:45 pm Pacific, December 31, 2026:
+Status at 8:05 pm Pacific, December 31, 2026:
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Status at 7:45 pm Pacific, December 31, 2026:
 | 2 | Oakland's crash records, tied to its streets | yes | yes | Done and independently checked |
 | 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | First look done and recounted (jobs 691b, 695, 695b, 697) |
 | 4 | Crash model trained on Oakland's own data | yes | yes | First look done and recounted |
-| 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Computed (job 692); independent check running (job 698). A distance needs more cities |
+| 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and independently checked (jobs 698, 699); two rules wait for his decision; a distance needs more cities |
 | 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Not started |
 | 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Crash files received; waits for his yes |
 
@@ -32,8 +32,16 @@ Reading by the rule written before the run: San Francisco to Oakland decided not
 Limits: place data come from two Overture releases (October 21 for San Francisco, December 16 for Oakland), which alone changes place counts by about 19% in the area that both graphs cover. In job 697 the attributes of a street's surroundings made San Francisco's model worse in Oakland than the street's own attributes alone (-2.5 [-4.2, -0.7]); this row has not been recounted. One pair says nothing about the fingerprint.
 
 Small defects to fix in row 1 (data unaffected): 32 provenance rows name the October Overture release instead of December's; uko:hasIntersectionRiskProfile (2,365 edges) is crash-derived and must stay out of any model that reads the whole graph.
-Correction: San Francisco's stored transit value was not too low because of its street map; the regional map changes it from 236,582 to 237,828 jobs.
+Correction: San Francisco's stored transit value was not too low because of its street map; the corrected regional map (job 699) changes it from 236,582 to 239,948 jobs, 1.4%.
 
 Approved (Evangelos, December 31: "yes to your question on rows 3 and 4"): the models of rows 3 and 4 read attributes computed from the graph, not the whole graph, as a first look only. A failure does not disprove hypothesis 1; the build chat then proposes a model that reads the whole graph.
 
 Decision, December 31, 2026 (Evangelos): "We had previously determined that tree cover and road noise may not be necessary at this point, but weather does. Are we on the same page?" The build chat loads weather for Oakland and leaves tree cover and road noise out. It found no earlier written record of this decision, so this entry is the record. Weather is hourly and citywide (one airport station), so the models of rows 3 and 4, which predict crash counts per street over two years, cannot use it; it can matter between cities and by time.
+
+## Fingerprints (job 699, after the independent check of job 698)
+
+Fixed without a rule change: the transit map and car circle are now centered on residents (San Francisco's box had cut off downtown Oakland), and parallel walking edges keep the shorter length.
+Open, his decision, because the first changes a rule he approved on November 23:
+1. Employment centres (factor 4): the approved rule keeps only cells centred on land and drops 15% of Oakland's jobs and 7% of San Francisco's along the water. Keeping them changes Oakland's share of jobs in the largest centre from 0.331 to 0.383 and its distance ratio from 0.300 to 0.709 (San Francisco: 0.472 to 0.476; 0.503 to 0.513).
+2. Shares of four-way intersections and dead ends (factor 1): counting only public roads, without service roads and tracks, changes San Francisco from 0.251 / 0.190 to 0.451 / 0.088 and Oakland from 0.141 / 0.238 to 0.305 / 0.121.
+Not usable in a distance between these two cities: airport passengers and shuttle-driver wages (same metro area, same value). Bridge, tunnel and lodging counts depend partly on how the map is drawn.

@@ -17,9 +17,9 @@ Evangelos's two hypotheses, in his own words. Every task must serve one of them.
 
 **Cities:** San Francisco has a high-fidelity graph (database geometis) and a low-fidelity graph (geometis_common). Oakland has a low-fidelity graph (geometis_oakland, jobs 686 and 687, built December 31). Next: Sacramento, Fresno and Riverside; their crash files are in ~/Geometis-mini/tims-incoming. The eight cities graded by NYU have no graph except Oakland.
 
-**Steps:** docs/progress-hypotheses.md holds the state and the first results. Rows 1 to 4 are done for Oakland; row 5 is computed and job 698 checks it; rows 6 and 7 wait. The transfer settings (24, transfer/transfer.py) stay unchanged for the next cities. If the first look fails in more cities, it does not disprove hypothesis 1 (register v92); propose a model that reads the whole graph.
+**Steps:** docs/progress-hypotheses.md holds the state and the first results. Rows 1 to 4 are done for Oakland; row 5 is done and checked (job 699); two fingerprint rules and row 7 wait for his answer; row 6 is not started. The transfer settings (24, transfer/transfer.py) stay unchanged for the next cities. If the first look fails in more cities, it does not disprove hypothesis 1 (register v92); propose a model that reads the whole graph.
 
-**City builder on the Mac mini:** ~/Geometis-mini/work/cities/07-gkg-builder is a copy with Overture release 2026-12-16.0; work/07-gkg-builder stays unchanged. Scripts: 07-gkg-builder/cities/686 and 687, geofences/us-ca-oakland.json. r5py needs JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home. Next free main-queue number: 699.
+**City builder on the Mac mini:** ~/Geometis-mini/work/cities/07-gkg-builder is a copy with Overture release 2026-12-16.0; work/07-gkg-builder stays unchanged. Scripts: 07-gkg-builder/cities/686 and 687, geofences/us-ca-oakland.json. r5py needs JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home. Next free main-queue number: 700. (Range 600-699 is used up; ask him for a new main-queue range.)
 
 ## Standing rules
 
