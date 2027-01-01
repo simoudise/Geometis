@@ -4,20 +4,35 @@ Evangelos, December 31, 2026: "Keep updating and displaying to me the table of t
 
 **Rule for the build chat:** show this table, updated, in every reply to him. Work on nothing that is not a row of it. A new row needs his yes. Rows 1 to 7 are the table he was shown before the build; only the status changes.
 
-Status at 9:30 am Pacific, January 1, 2027. Evangelos approved all four points ("1. yes 2. yes 3. I uploaded all the data in geometis-mini 4. yes", register v94):
+Status at 12:30 pm Pacific, January 1, 2027 (register v94):
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
-| 1 | Oakland's low-fidelity graph | yes | yes | Done and checked, except its weather values |
+| 1 | Oakland's low-fidelity graph | yes | yes | Weather checked and correct (job 713ab); graph INCOMPLETE, see below |
 | 2 | Oakland's crash records, tied to its streets | yes | yes | Done and checked |
 | 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | Done and recounted |
 | 4 | Crash model trained on Oakland's own data | yes | yes | Done and recounted |
 | 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and checked |
-| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Approved; the cheap first check is written, reviewed and queued (job 712) |
-| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Done and checked; the rerun with both corrections is queued (job 711c) |
-| 8 | Prediction guided by the fingerprint in five new cities (San Jose, San Diego, Long Beach, Stockton, Bakersfield) | yes | no | Approved; crash files checked; Long Beach is being built (job 713), the others are queued (714 to 717); the prediction script is written and under review |
+| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | First check done (job 712), recount running (job 713b) |
+| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Graphs INCOMPLETE, see below; corrected five-city test done (job 711c), recount being finished |
+| 8 | Prediction guided by the fingerprint in five new cities | yes | no | Known cities' models frozen (job 712a); Long Beach built with the same gap; Stockton, Bakersfield, San Jose and San Diego queued |
 
-Crash files of the five new cities (job 710b): 2022 to 2025 complete, no repeated case; the share of crashes marked as at an intersection is steady by month in 2023 and 2024 in all ten cities. 3% to 6% of the new cities' crashes have no map point.
+## Gap in the city graphs (job 713ac, January 1, 2027)
+
+The graphs of Oakland, Sacramento, Fresno, Riverside and Long Beach lack parts that San Francisco's low-fidelity graph (geometis_common) holds. Evangelos approved leaving out tree cover and road noise only (register v91). The build chat had marked the graphs as done without telling him.
+
+| Part that is missing | In San Francisco's low-fidelity graph | Plan |
+|---|---|---|
+| Walkway slope, surface and lighting | 115,982 grade values (twice: maximum and signed), 62,603 surface, 31,511 lighting | add |
+| Seating and its links | 4,007 places, 257,688 links | add |
+| Building entrances | 1,817 | add |
+| Level of traffic stress of streets | 33,548 streets | add |
+| Tract statistics (population, households, land area) as graph nodes | 786 values | add |
+| Crash details as graph nodes (severity, type, lighting, weather) | about 40,000 crashes | crash labels only; never a model input |
+| Traffic volume and federal road class | 2,870 sections | task data under earlier rules; never a model input |
+| Shade, road noise | 2,087,676 and 47,081 values | left out: shade needs tree cover (v91) |
+
+The crash models of rows 3, 4, 7 and 8 read none of the missing parts, so their results do not change. A model that reads the whole graph would be affected.
 
 ## Five-city test (jobs 706, 708, 709; reading fixed in advance)
 
