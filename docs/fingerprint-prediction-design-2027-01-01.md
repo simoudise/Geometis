@@ -42,3 +42,10 @@ San Jose, San Diego, Long Beach, Stockton and Bakersfield. All are in California
 3. The five-city test runs again with each correction, same settings, same reading. This is a sensitivity check, not a replication: it shares the year 2024 and all five cities.
 
 Limit: the models read attributes computed from the graph, not the whole graph (register v92).
+
+## Details fixed in the code before the freeze (January 1, 2027, after an independent review)
+
+- Each source city's scores are first scaled to the same total, separately for streets and intersections, and then averaged. The text above says only "weighted mean of the five scores".
+- "Mean error" in the reading is the mean percent by which the deviance exceeds that of the new city's own model, as in the figures of the section "Why new cities are needed".
+- A fingerprint value that is missing in any known or new city leaves the distance of all cities.
+- The code stops if the frozen models or the code change after the freeze.

@@ -68,7 +68,9 @@ def freeze(tables, five, fp, out):
     if "d_station" in cols: raise SystemExit("the station attribute must not be here")
     M = {(c, u): model(D[c][D[c].unit == u].reset_index(drop=True), cols) for c in KNOWN for u in ("segment", "intersection")}
     pool = pd.concat(D.values(), ignore_index=True)[["unit", "y", "e", "cls", "cell", "cell_band"]]
-    dv = json.load(open(five))["deviance_scaled"]; loss = {s: float(np.mean([100 * (dv[t][f"model:{s}"] / dv[t]["model_own"] - 1) for t in KNOWN if t != s])) for s in KNOWN}
+    five = json.load(open(five)); dv = five["deviance_scaled"]
+    if any(int(D[c].y[D[c].unit == u].sum()) != five["crashes"][c][u] for c in KNOWN for u in ("segment", "intersection")): raise SystemExit("FIVE.json was made from other crash tables")
+    loss = {s: float(np.mean([100 * (dv[t][f"model:{s}"] / dv[t]["model_own"] - 1) for t in KNOWN if t != s])) for s in KNOWN}
     F = raw_fp(fp, KNOWN); best = min(loss, key=loss.get)
     pickle.dump({"models": M, "pool": pool, "fingerprints": F, "loss": loss, "best": best}, open(f"{out}/frozen.pkl", "wb"))
     R = {"best general source": best, "mean loss over the other four known cities": {k: round(v, 2) for k, v in loss.items()}, "settings": {f"{c} {u}": m["setting"] for (c, u), m in M.items()},
@@ -88,6 +90,7 @@ def distances(F0, fp, new, accept):
 def score(frozen, tables, fp, out, cities):
     cities = [c for c in cities if not c.startswith("--")]; W = pickle.load(open(f"{frozen}/frozen.pkl", "rb")); J = json.load(open(f"{frozen}/frozen.json"))
     if hashlib.sha256(open(f"{frozen}/frozen.pkl", "rb").read()).hexdigest() != J["sha256"]: raise SystemExit("the frozen models changed")
+    if any(hashlib.sha256(open(f, "rb").read()).hexdigest() != h for f, h in J["code"].items()): raise SystemExit("the code changed after the freeze")
     d, Z = distances(W["fingerprints"], fp, cities, "--accept-lost" in sys.argv); best = W["best"]; norm = lambda w: w / w.sum(); res = {"best general source": best, "cities": {}}
     for t in cities:
         X = table(tables, t); near = d[t].idxmin(); g = pd.Series({s: km(s, t) for s in KNOWN}); one = lambda c: pd.Series({s: float(s == c) for s in KNOWN})
@@ -101,7 +104,7 @@ def score(frozen, tables, fp, out, cities):
             P["mean"] = e; L.append(pd.DataFrame({k: T.dev(y, p * y.sum() / p.sum()) for k, p in P.items()}).assign(block=x.block, unit=u))
         L = pd.concat(L); B = L.drop(columns="unit").groupby("block").sum(); dv = B.sum(); q = {k: T.boot(B, "A", k) for k in "BCDEF"}
         res["cities"][t] = {"crashes": X.groupby("unit").y.sum().to_dict(), "distance": d[t].round(3).to_dict(), "km": g.round(0).to_dict(), "weights": {k: w[k].round(3).to_dict() for k in "ABC"}, "nearest": near,
-            "deviance": dv.round(1).to_dict(), "loss_pct": {k: round(float(100 * (dv[k] / dv["own model"] - 1)), 2) for k in dv.index}, "A vs": q,
+            "deviance": dv.round(6).to_dict(), "loss_pct": {k: round(float(100 * (dv[k] / dv["own model"] - 1)), 8) for k in dv.index}, "A vs": q,
             "A vs, by kind": {u: {k: T.boot(L[L.unit == u].drop(columns="unit").groupby("block").sum(), "A", k) for k in "BDF"} for u in ("segment", "intersection")}, "F vs D": T.boot(B, "F", "D"), "own model vs E": T.boot(B, "own model", "E")}
     C = res["cities"]; win = {k: sum(c["deviance"]["A"] < c["deviance"][k] for c in C.values()) for k in "BCDEF"}; mean = {k: float(np.mean([c["loss_pct"][k] for c in C.values()])) for k in ["A", "B", "C", "D", "E", "F", "A, 1/d", "A, 1/d^4", "nearest fingerprint"]}
     n = len(C)
