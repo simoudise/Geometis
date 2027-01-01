@@ -8,7 +8,7 @@ The rules and most of the code are those of relations/comfort.py (common mode) a
 - Left out: shade, because it needs tree cover (register v91); road noise (v91).
 - One difference from San Francisco: the ground elevation is the USGS 3DEP 1 m elevation model (made from the lidar ground returns), not a model computed
   again from the raw lidar points, which would take days for nine cities. compare-sf measures the effect on San Francisco without writing anything.
-- City totals sum the tracts with at least half of their area in the city; San Francisco's totals sum the tracts of its county, which is the city.
+- City totals are the ACS values published for the city itself (tracts cross city limits, so their sum is wrong by up to 9%); San Francisco's totals sum the tracts of its county, which is the city.
 """
 import json, math, os, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
@@ -141,6 +141,18 @@ def step_grade():
     if len(out) < 0.95 * n: raise SystemExit("fewer than 95% of the features have an elevation")
 
 
+def _place(table, geoid):
+    """One city's row of an ACS 2020-2024 table, from the same summary files as the tracts."""
+    import requests
+    from gkg.stage2_demographics import SF_URL
+    f = ROOT / f"{table}-places06.dat"; ROOT.mkdir(parents=True, exist_ok=True)
+    if not f.exists():
+        with requests.get(SF_URL.format(y=S.ACS_YEAR, t=table), stream=True, timeout=600) as q:
+            q.raise_for_status(); q.encoding = "utf-8"; L = q.iter_lines(decode_unicode=True); h = next(L); k = [h] + [x for x in L if x.startswith("1600000US06")]
+        f.write_text("\n".join(k) + "\n")
+    L = f.read_text().splitlines(); h = L[0].split("|"); return next(dict(zip(h, x.split("|"))) for x in L[1:] if x.split("|")[0] == "1600000US" + geoid)
+
+
 def step_stats():
     import geopandas as gpd
     S.SOURCES = {k: v for k, v in S.SOURCES.items() if k in ("acs5y2024", "tiger2024")}; S.step_individuals(); S.drop_src("stat:tract")
@@ -153,16 +165,17 @@ def step_stats():
     if any(r[4] != S.ACS_YEAR for r in T): raise SystemExit("the tracts are not ACS 2020-2024")
     c = Q("select eid, urn from gkg.entity where geofence_id=%(g)s and uko_class='uko:City' and urn like %(u)s", {"g": G, "u": "%" + geoid})
     if len(c) != 1: raise SystemExit(f"expected one City entity for {geoid}, found {c}")
-    sa, st = S.src_eid("acs5y2024"), S.src_eid("tiger2024"); rows = []; acc = {"pop": [], "hh": []}
+    sa, st = S.src_eid("acs5y2024"), S.src_eid("tiger2024"); rows = []; n_in = 0
     U = lambda g, v: S.murn("PlaceStatistic", G, g, v, S.ACS_YEAR); base = dict(p0=S.ACS_PERIOD[0], p1=S.ACS_PERIOD[1], moe_level=0.90, source=sa, cls="uko:PlaceStatistic"); tl = dict(cls="uko:PlaceStatistic", variable="VAR_LAND_AREA_KM2", unit="square kilometers", p0=S.TIGER_PERIOD[0], p1=S.TIGER_PERIOD[1], proc="PROC_TIGER_LAND_AREA", source=st)
     for g, f, pop, hh, _, core in T:
         m = lambda v: S._n(acs.get(g, {}).get(v))
         rows += [dict(base, feature=f, urn=U(g, "pop"), variable="VAR_POPULATION", value=pop, unit="persons", moe=m("B01003_M001"), proc="PROC_ACS_5YR", table="B01003"),
                  dict(base, feature=f, urn=U(g, "hh"), variable="VAR_HOUSEHOLDS", value=hh, unit="households", moe=m("B19001_M001"), proc="PROC_ACS_5YR", table="B19001"),
                  dict(tl, feature=f, urn=U(g, "land"), value=land[g] / 1e6, table="tl_2024_06_tract ALAND")]
-        if (core or 0) >= 0.5: acc["pop"].append((pop or 0, m("B01003_M001"))); acc["hh"].append((hh or 0, m("B19001_M001")))
-    for k, v, u in (("pop", "VAR_POPULATION", "persons"), ("hh", "VAR_HOUSEHOLDS", "households")):
-        rows.append(dict(base, feature=c[0][0], urn=U(geoid, k), variable=v, value=sum(q[0] for q in acc[k]), unit=u, moe=S._rss([q[1] for q in acc[k]]), proc="PROC_SUM_OF_PARTS", table="summed over the tracts with at least half of their area in the city"))
+        n_in += (core or 0) >= 0.5
+    city = {}
+    for k, v, u, t in (("pop", "VAR_POPULATION", "persons", "B01003"), ("hh", "VAR_HOUSEHOLDS", "households", "B19001")):
+        q = _place(t.lower(), geoid); city[k] = S._n(q[t + "_E001"]); rows.append(dict(base, feature=c[0][0], urn=U(geoid, k), variable=v, value=city[k], unit=u, moe=S._n(q[t + "_M001"]), proc="PROC_ACS_5YR", table=f"{t}, place {geoid}"))
     rows.append(dict(tl, feature=c[0][0], urn=U(geoid, "land"), value=pl, table=f"tl_2024_06_place ALAND (GEOID {geoid})"))
     S.add_values("place_statistic", "stat:tract", [r for r in rows if r["value"] is not None])
     src, me = "GKG place statistics, city build (relations/city_parts.py)", "measured values in gkg.measured_value"; j = "join gkg.entity i on i.geofence_id='" + G + "' and i.urn='urn:urban-kg:'||v."
@@ -170,7 +183,7 @@ def step_stats():
     w = "where v.kind='place_statistic'"
     edges("uko:hasPlaceStatistic", src, me, f"select v.feature_eid, v.eid, null::real from gkg.measured_value v {w}"); edges("uko:valueSource", src, me, f"select v.eid, v.source_eid, null::real from gkg.measured_value v {w}")
     edges("sosa:observedProperty", src, me, f"select v.eid, i.eid, null::real from gkg.measured_value v {j}variable {w}"); edges("sosa:usedProcedure", src, me, f"select v.eid, i.eid, null::real from gkg.measured_value v {j}procedure {w}")
-    log(step="stats", tracts=len(T), tracts_in_city=len(acc["pop"]), population=sum(q[0] for q in acc["pop"]), values=Q("select variable, count(*) from gkg.measured_value where kind='place_statistic' group by 1"))
+    log(step="stats", tracts=len(T), tracts_in_city=n_in, city=city, values=Q("select variable, count(*) from gkg.measured_value where kind='place_statistic' group by 1"))
 
 
 def step_check():
