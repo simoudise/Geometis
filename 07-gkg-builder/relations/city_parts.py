@@ -42,24 +42,50 @@ def zone():
 K.EPSG = zone()
 
 
+def _catalog(bb):
+    items, off = [], 0
+    while True:
+        u = "https://tnmaccess.nationalmap.gov/api/v1/products?" + urllib.parse.urlencode({"datasets": "Digital Elevation Model (DEM) 1 meter", "bbox": bb, "prodFormats": "GeoTIFF", "max": 200, "offset": off})
+        for k in range(3):
+            try: r = json.load(urllib.request.urlopen(u, timeout=90)); break
+            except Exception:
+                if k == 2: raise
+                time.sleep(20 * (k + 1))
+        items += r["items"]; off += 200
+        if off >= r["total"] or not r["items"]: break
+    if not items: raise RuntimeError("the catalog lists no tile")
+    return {i["downloadURL"]: (i.get("publicationDate") or "", i["title"], i.get("sizeInBytes") or 0) for i in items}
+
+
+def _bucket(b):
+    """The same tiles without the catalog: every California project in the USGS bucket, tiles picked by the 10 km grid square in their names (x = west edge, y = north edge, in 10 km)."""
+    import re, xml.etree.ElementTree as ET
+    from pyproj import Transformer
+    H, N = "https://prd-tnm.s3.amazonaws.com/", "{http://s3.amazonaws.com/doc/2006-03-01/}"
+    def ls(prefix, delim=""):
+        tok, keys, dirs = None, [], []
+        while True:
+            q = {"list-type": 2, "prefix": prefix} | ({"delimiter": delim} if delim else {}) | ({"continuation-token": tok} if tok else {}); t = ET.fromstring(urllib.request.urlopen(H + "?" + urllib.parse.urlencode(q), timeout=120).read())
+            keys += [(c.find(N + "Key").text, c.find(N + "LastModified").text[:10], int(c.find(N + "Size").text)) for c in t.iter(N + "Contents")]; dirs += [c.find(N + "Prefix").text for c in t.iter(N + "CommonPrefixes")]; tok = t.findtext(N + "NextContinuationToken")
+            if not tok: return keys, dirs
+    f = Transformer.from_crs(4326, K.EPSG, always_xy=True).transform; c = [f(x, y) for x in (b[0], b[2]) for y in (b[1], b[3])]; xs, ys = [q[0] for q in c], [q[1] for q in c]
+    want = {(x, y) for x in range(int(min(xs) // 10000), int(max(xs) // 10000) + 1) for y in range(int(min(ys) // 10000) + 1, int(max(ys) // 10000) + 2)}; use = {}
+    for p in ls("StagedProducts/Elevation/1m/Projects/", "/")[1]:
+        if not p.split("/")[-2].upper().startswith("CA_"): continue
+        for k, d, n in ls(p + "TIFF/")[0]:
+            m = re.search(r"x(\d{2})y(\d{3})", k.rsplit("/", 1)[1]); z = re.search(r"USGS_1M_(\d{2})_", k)
+            if k.endswith(".tif") and m and (int(m[1]), int(m[2])) in want and (not z or int(z[1]) == K.EPSG - 26900): use[H + k] = (d, k.rsplit("/", 1)[1], n)
+    return use
+
+
 def step_fetch():
     """City cut of OpenStreetMap, and the 1 m elevation tiles that touch the city (newest survey on top)."""
     D.mkdir(parents=True, exist_ok=True); TILES.mkdir(parents=True, exist_ok=True); b = box(); bb = ",".join(f"{v:.5f}" for v in b)
     cut = D / "city.osm.pbf"; subprocess.run(["osmium", "extract", "-b", bb, "--overwrite", "-o", str(cut), os.path.realpath(PBF)], check=True)
     subprocess.run(["osmium", "export", "-f", "geojsonseq", "-a", "type,id", "--overwrite", "-o", str(D / "sf-osm.geojsonseq"), str(cut)], check=True)
-    items, off = [], 0
-    while True:
-        u = "https://tnmaccess.nationalmap.gov/api/v1/products?" + urllib.parse.urlencode({"datasets": "Digital Elevation Model (DEM) 1 meter", "bbox": bb, "prodFormats": "GeoTIFF", "max": 200, "offset": off})
-        for k in range(6):
-            try: r = json.load(urllib.request.urlopen(u, timeout=120)); break
-            except Exception as e:
-                if k == 5: raise
-                time.sleep(20 * (k + 1))
-        items += r["items"]; off += 200
-        if off >= r["total"] or not r["items"]: break
-    use = {}
-    for i in items: use[i["downloadURL"]] = (i.get("publicationDate") or "", i["title"], i.get("sizeInBytes") or 0)
-    log(step="fetch", bbox=bb, tiles=len(use), gigabytes=round(sum(v[2] for v in use.values()) / 1e9, 1), projects=sorted({u.split("/Projects/")[-1].split("/")[0] for u in use}))
+    try: use, way = _catalog(bb), "USGS catalog"
+    except Exception as e: print("the USGS catalog does not answer:", repr(e)[:200], flush=True); use, way = _bucket(b), "USGS file storage, tiles picked by their grid names"
+    log(step="fetch", source=way, bbox=bb, tiles=len(use), gigabytes=round(sum(v[2] for v in use.values()) / 1e9, 1), projects=sorted({u.split("/Projects/")[-1].split("/")[0] for u in use}))
     if not use: raise SystemExit("the US Geological Survey lists no 1 m tile for this city")
     got = []
     for u, v in sorted(use.items(), key=lambda q: q[1][0]):
