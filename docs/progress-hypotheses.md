@@ -4,17 +4,36 @@ Evangelos, December 31, 2026: "Keep updating and displaying to me the table of t
 
 **Rule for the build chat:** show this table, updated, in every reply to him. Work on nothing that is not a row of it. A new row needs his yes. Rows 1 to 7 are the table he was shown before the build; only the status changes.
 
-Status at 10:15 pm Pacific, December 31, 2026:
+Status at 2:00 am Pacific, January 1, 2027:
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
-| 1 | Oakland's low-fidelity graph | yes | yes | Done and independently checked (jobs 686, 687, 694, 694b); weather loaded (job 694z), values not yet checked; tree cover and road noise left out for now |
-| 2 | Oakland's crash records, tied to its streets | yes | yes | Done and independently checked |
-| 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | First look done and recounted (jobs 691b, 695, 695b, 697) |
-| 4 | Crash model trained on Oakland's own data | yes | yes | First look done and recounted |
-| 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and independently checked (jobs 698, 699); his two rules (register v93) apply at the next run |
-| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Not started |
-| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Approved (register v93). Sacramento built (job 701), check to do; Fresno (702) running; Riverside (703), tables (704), fingerprints (705) and five-city test (706) queued |
+| 1 | Oakland's low-fidelity graph | yes | yes | Done and checked; weather loaded, Oakland's values not yet checked |
+| 2 | Oakland's crash records, tied to its streets | yes | yes | Done and checked |
+| 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | Done and recounted |
+| 4 | Crash model trained on Oakland's own data | yes | yes | Done and recounted |
+| 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and checked |
+| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Design written and reviewed (docs/distillation-design-2027-01-01.md); waits for his yes |
+| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Graphs, crash records and fingerprints built and checked; five-city test done and recounted; two corrections wait for his yes |
+
+## Five-city test (jobs 706, 708, 709; reading fixed in advance)
+
+| Question | Result | Reading |
+|---|---|---|
+| A. Does a crash model carry over to another city better than that source city's simple crash rates? | 13 of 18 new pairs pass; the rule asked for 14 | Mixed |
+| B. Does it carry over better when the fingerprints are similar? | Correlation 0.61, p = 0.067; the rule asked for p of 0.05 or less | Undecided |
+
+- All five home models beat their own simple rates (5% to 13%). In 6 of the 18 pairs the foreign model also beats the target city's own simple rates.
+- The five failures: Oakland's model in Sacramento, Fresno and Riverside; Fresno's model in San Francisco and Oakland.
+- The recount (job 708, own code) gives the same numbers; 10 other random draws give 13 pairs each time and p between 0.067 and 0.075.
+- On streets alone 13 of 18 pass, on intersections alone 7 of 18. Without scaling to the target's crash total, 10 of 18 pass.
+- Sacramento's model is the best or second-best source for every other city. Distance on the map gives 0.50, p = 0.092.
+- The fingerprint was compared with the error afterward; it was never used to make a prediction. docs/fingerprint-prediction-design-2027-01-01.md proposes that test on five new cities.
+
+Found by the check of the three graphs (job 707):
+1. From February 2025, Riverside's police reports almost stop marking intersections (share of crashes at intersections 38% in 2024, 5% in 2025), so 2025 intersection crashes there count as street crashes. Not corrected; waits for his decision.
+2. The attribute "distance to the nearest station" has values only in San Francisco and Oakland. Without it the count stays 13 of 18 and p is 0.058. Not corrected; waits for his decision.
+3. Fresno's share of residents near a frequent stop was 0.0 because the code skipped times that start with a space. Corrected (job 709): 0.087. B changes from 0.614 to 0.608, p stays 0.067. Any relation in Fresno's graph that uses stop frequency still holds the old value (relations/stats_build.py is fixed for the next build).
 
 ## First look at rows 3 and 4 (San Francisco and Oakland, injury crashes of 2024 and 2025)
 
