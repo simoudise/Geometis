@@ -4,7 +4,7 @@ Evangelos, December 31, 2026: "Keep updating and displaying to me the table of t
 
 **Rule for the build chat:** show this table, updated, in every reply to him. Work on nothing that is not a row of it. A new row needs his yes. Rows 1 to 7 are the table he was shown before the build; only the status changes.
 
-Status at 10:00 pm Pacific, December 31, 2026:
+Status at 10:15 pm Pacific, December 31, 2026:
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
@@ -14,7 +14,7 @@ Status at 10:00 pm Pacific, December 31, 2026:
 | 4 | Crash model trained on Oakland's own data | yes | yes | First look done and recounted |
 | 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and independently checked (jobs 698, 699); his two rules (register v93) apply at the next run |
 | 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Not started |
-| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Approved (register v93). Running: jobs 700 (preparation), 701 Sacramento, 702 Fresno, 703 Riverside |
+| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Approved (register v93). Sacramento built (job 701), check to do; Fresno (702) running; Riverside (703), tables (704), fingerprints (705) and five-city test (706) queued |
 
 ## First look at rows 3 and 4 (San Francisco and Oakland, injury crashes of 2024 and 2025)
 
