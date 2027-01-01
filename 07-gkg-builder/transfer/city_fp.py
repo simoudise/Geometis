@@ -632,8 +632,12 @@ def step_cityfp():
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(car.tolist()))
     log(step="cityfp", car_done=True, car_destinations=len(dest_car))
-    osm = Path.home() / "geometis-data" / "gkg" / "r5" / "sf.osm.pbf"
-    bbox = (-122.6501, 37.4460, -121.8962, 38.0999)
+    # Street map for transit trips: a box around the city. San Francisco's older cut held San Francisco's streets only, so no job across the
+    # bay could be reached on foot from a stop, and Oakland had no streets at all (job 690 gave 0 jobs).
+    bbox = (round(LON0 - 0.42, 3), round(LAT0 - 0.34, 3), round(LON0 + 0.42, 3), round(LAT0 + 0.34, 3))
+    osm = Path.home() / "geometis-data" / "gkg" / "r5" / f"{sys.argv[1]}-region.osm.pbf"
+    if not osm.exists():
+        subprocess.run(["/opt/homebrew/bin/osmium", "extract", "-b", ",".join(map(str, bbox)), str(B.PBF), "-o", str(osm)], check=True)
     dest_tr = dest_all[(dest_all.lon > bbox[0]) & (dest_all.lon < bbox[2]) & (dest_all.lat > bbox[1]) & (dest_all.lat < bbox[3])].reset_index(drop=True)
     sv = Q("select source_versions from gkg.build where geofence_id=%(g)s and stage='stage3-transit' order by build_id desc limit 1", {"g": G})[0][0]
     feeds, nosvc = [], []
@@ -647,7 +651,7 @@ def step_cityfp():
             nosvc.append(f"{f['feed']} {f.get('provider', '')} ({span[0]}-{span[1]})")
         elif path.exists():
             feeds.append(path)
-    tcache = cache.with_name(f"cityfp-transit-{G}-{len(orig)}-{len(dest_tr)}.json")
+    tcache = cache.with_name(f"cityfp-transit-region-{G}-{len(orig)}-{len(dest_tr)}.json")
     if tcache.exists():
         transit, r5v, r5_dropped = json.loads(tcache.read_text())
         transit = np.array(transit)
