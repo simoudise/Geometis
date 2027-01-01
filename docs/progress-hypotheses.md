@@ -18,6 +18,6 @@ Status at 6:00 pm Pacific, December 31, 2026:
 
 Results so far: none for either hypothesis.
 
-Open point told to him: the models of rows 3 and 4 read attributes computed from the graph for each street and intersection, not every entity and relation (register v45 says that such a narrowing goes to him first).
+Approved (Evangelos, December 31: "yes to your question on rows 3 and 4"): the models of rows 3 and 4 read attributes computed from the graph, not the whole graph, as a first look only. A failure does not disprove hypothesis 1; the build chat then proposes a model that reads the whole graph.
 
 Decision, December 31, 2026 (Evangelos): "We had previously determined that tree cover and road noise may not be necessary at this point, but weather does. Are we on the same page?" The build chat loads weather for Oakland and leaves tree cover and road noise out. It found no earlier written record of this decision, so this entry is the record. Weather is hourly and citywide (one airport station), so the models of rows 3 and 4, which predict crash counts per street over two years, cannot use it; it can matter between cities and by time.
