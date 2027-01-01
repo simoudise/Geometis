@@ -8,14 +8,14 @@ Status at 12:30 pm Pacific, January 1, 2027 (register v94):
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
-| 1 | Oakland's low-fidelity graph | yes | yes | Weather checked and correct (job 713ab); graph INCOMPLETE, see below |
+| 1 | Oakland's low-fidelity graph | yes | yes | Weather checked and correct (job 713ab); missing parts added (job 713d), check to do |
 | 2 | Oakland's crash records, tied to its streets | yes | yes | Done and checked |
 | 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | Done and recounted |
 | 4 | Crash model trained on Oakland's own data | yes | yes | Done and recounted |
 | 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and checked |
 | 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | First check passed (job 712), main numbers recounted; step 2 is next |
-| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Graphs INCOMPLETE, see below; corrected five-city test done and recounted (jobs 711c, 713a) |
-| 8 | Prediction guided by the fingerprint in five new cities | yes | no | Known cities' models frozen (job 712a); Long Beach built with the same gap; Stockton, Bakersfield, San Jose and San Diego queued |
+| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Missing graph parts queued (job 713e); corrected five-city test done and recounted (jobs 711c, 713a) |
+| 8 | Prediction guided by the fingerprint in five new cities | yes | no | Known cities' models frozen (job 712a); Long Beach and Stockton built; San Jose running; Bakersfield again (715b) and San Diego queued; missing parts queued (713e, 719a) |
 
 ## Gap in the city graphs (job 713ac, January 1, 2027)
 
@@ -52,10 +52,10 @@ Failures: Oakland's model in Fresno and in Riverside. The model beats the target
 | Bridge from the high-fidelity teacher against the bridge from the low-fidelity model (decides) | 2.26% [0.92, 3.85]: step 2 runs |
 | The same on crashes of 2024 and 2025 (beside it) | 2.42% [0.99, 4.31] |
 | Three other fold seeds (recount) | 1.66 [0.20, 3.32]; 2.08 [0.81, 3.56]; 1.51 [0.12, 3.08] |
-| Against San Francisco's low-fidelity model learned directly from crashes (not recounted) | 0.27% [-2.22, 2.36] |
-| Against Oakland's own simple rates (not recounted) | -1.14% [-3.59, 1.18] |
+| Against San Francisco's low-fidelity model learned directly from crashes | 0.27% [-2.22, 2.36] |
+| Against Oakland's own simple rates | -1.14% [-3.59, 1.18] |
 
-Some of the high-fidelity advantage reaches Oakland. Part of the 2.26% may come from a weak comparison bridge, because the direct low-fidelity model does as well. No Oakland model was trained with the teacher yet, so this does not show that distillation works. Proposal for his decision: add the direct San Francisco model as a sixth rival in step 2. The rest of recount 713b was not read, because the link to the MacBook dropped.
+Some of the high-fidelity advantage reaches Oakland. Part of the 2.26% may come from a weak comparison bridge, because the direct low-fidelity model does as well. No Oakland model was trained with the teacher yet, so this does not show that distillation works. Evangelos approved the direct San Francisco model as a sixth rival in step 2 (register v95). The full recount (713b): the check passes under all six fold seeds, all five teacher seeds and 22 of 24 single settings; the two comparisons above are confirmed.
 
 ## Five-city test (jobs 706, 708, 709; reading fixed in advance)
 

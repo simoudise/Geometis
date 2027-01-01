@@ -1,6 +1,6 @@
 # Row 6: test of hypothesis 2 (distillation), design for approval
 
-Status: draft of January 1, 2027, revised after a devil's-advocate review. Nothing runs before Evangelos approves it.
+Status: approved by Evangelos on January 1, 2027 (register v94). Step 1 passed (job 712: 2.26% [0.92, 3.85], recounted). He added a sixth rival to step 2 before any of its models was trained (register v95).
 
 The hypothesis, in his words: "whether we can use a distillation process to enhance the model generated from the low fidelity version of the geospatial knowledge graph using as a teacher the high fidelity model of a different but similar city."
 
@@ -33,6 +33,7 @@ Units: the teacher scored single street pieces; the transfer test joins them. We
 | Self-teacher | Oakland's crashes + its own predictions | whether the gain is only smoothing |
 | Bridge alone | no Oakland crashes | whether Oakland's records add anything |
 | Oakland's simple rates | Oakland's crashes | whether any model is needed |
+| San Francisco's low-fidelity model (added, v95) | San Francisco's crashes, no Oakland crashes | whether the teacher adds anything to simply applying San Francisco's ordinary model |
 
 - Shares of Oakland's crash records: 10%, 25% and 100%. We keep every street and keep each crash with that probability, in 10 draws that all models share.
 - Every prediction used as a training target comes from a model that did not see that block; for the self-teacher this also holds inside each tuning split. Mix weight and settings are chosen together on inner blocks, against recorded crashes only. Both teachers use the same units, folds, 24 settings, cross-fitting and bridge.
@@ -42,7 +43,7 @@ Units: the teacher scored single street pieces; the transfer test joins them. We
 ## Reading, fixed in advance
 
 - We test the 10% share first, then 25%, then 100%, and stop at the first share that fails.
-- **Supported** at a share: the student beats all five rivals, each interval above zero.
+- **Supported** at a share: the student beats all six rivals, each interval above zero.
 - **Another city helps, high fidelity does not:** the student beats the plain model but not the low-fidelity teacher.
 - **Not supported:** at the 10% share, the whole interval of student against plain lies below 1%.
 - **Undecided:** every other case.
