@@ -4,7 +4,7 @@ Evangelos, December 31, 2026: "Keep updating and displaying to me the table of t
 
 **Rule for the build chat:** show this table, updated, in every reply to him. Work on nothing that is not a row of it. A new row needs his yes. Rows 1 to 7 are the table he was shown before the build; only the status changes.
 
-Status at 4:20 am Pacific, January 2, 2027 (register v95):
+Status at 8:00 am Pacific, January 2, 2027 (register v96):
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ Status at 4:20 am Pacific, January 2, 2027 (register v95):
 | 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Done at 10% of Oakland's records and recounted: undecided by the rule fixed in advance (five of six rivals beaten). Figures in docs/distillation-design-2027-01-01.md. The repeat without place attributes runs (732 to 741) |
 | 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Complete and checked; five-city test recounted |
 | 8 | Prediction guided by the fingerprint in five new cities | yes | no | Done and recounted (720a, 720b): supports H1 by the rule fixed in advance; the margin over equal weights is small. Figures in docs/fingerprint-prediction-design-2027-01-01.md |
+| 9 | Does San Francisco's high-fidelity detail help in eight more cities? (step 1 only, approved January 2) | no | yes | Queued (job 739b) |
 
 ## Gap in the city graphs (job 713ac, January 1, 2027): closed the same day
 

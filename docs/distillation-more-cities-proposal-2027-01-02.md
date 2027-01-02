@@ -1,8 +1,8 @@
-# Distillation in more student cities: proposal for a new row 9
+# Row 9: distillation in more student cities
 
-Status: draft of January 2, 2027, revised after a devil's-advocate review. Nothing runs before Evangelos approves it.
+Status: Evangelos approved step 1 on January 2, 2027 (register v96): "I approve performing #1 above. We can then revisit whether #2 makes sense." Step 2 is not approved.
 
-**A condition is not met.** The approved row 6 design says that more student cities come "if Oakland passes and Evangelos agrees". Oakland did not pass; it was undecided. This proposal asks him to waive that condition.
+**A condition is not met.** The approved row 6 design says that more student cities come "if Oakland passes and Evangelos agrees". Oakland did not pass; it was undecided. He waived that condition for step 1 by approving it.
 
 ## Why
 
@@ -12,7 +12,7 @@ Hypothesis 2: "whether we can use a distillation process to enhance the model ge
 
 The same check as in row 6: the high-fidelity San Francisco bridge against the low-fidelity bridge, scored in each city without any of its records.
 - **Stop** if the mean gain over the eight cities is zero or negative: San Francisco's detail then does not reach other cities this way.
-- **Otherwise** step 2 runs. We report the gain of each city beside its fingerprint distance from San Francisco, without a verdict.
+- **Otherwise** we bring step 2 back to Evangelos with the result; he decides. We report the gain of each city beside its fingerprint distance from San Francisco, without a verdict.
 
 ## Step 2: distillation in the eight cities (about three days on the Mac mini)
 
