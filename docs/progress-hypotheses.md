@@ -4,7 +4,7 @@ Evangelos, December 31, 2026: "Keep updating and displaying to me the table of t
 
 **Rule for the build chat:** show this table, updated, in every reply to him. Work on nothing that is not a row of it. A new row needs his yes. Rows 1 to 7 are the table he was shown before the build; only the status changes.
 
-Status at 8:05 pm Pacific, January 1, 2027 (register v95):
+Status at 9:15 pm Pacific, January 1, 2027 (register v95):
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
@@ -13,9 +13,9 @@ Status at 8:05 pm Pacific, January 1, 2027 (register v95):
 | 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | Done and recounted |
 | 4 | Crash model trained on Oakland's own data | yes | yes | Done and recounted |
 | 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and checked |
-| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Step 1 passed and recounted; step 2: draw 1 of 10 at 10% done (job 720), draws 2 to 10 queued (721 to 729) |
+| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Step 1 passed and recounted; step 2: draw 1 of 10 at 10% done (job 720), draw 2 running, draws 3 to 10 queued (721 to 729) |
 | 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Complete and checked; five-city test recounted |
-| 8 | Prediction guided by the fingerprint in five new cities | yes | no | Graphs, crash tables and fingerprints complete and checked; predictions running (job 720a), recount prepared (720b) |
+| 8 | Prediction guided by the fingerprint in five new cities | yes | no | Done and recounted (720a, 720b): supports H1 by the rule fixed in advance; the margin over equal weights is small. Figures in docs/fingerprint-prediction-design-2027-01-01.md |
 
 ## Gap in the city graphs (job 713ac, January 1, 2027): closed the same day
 
