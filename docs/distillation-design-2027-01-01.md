@@ -4,7 +4,7 @@ Status: approved by Evangelos on January 1, 2027 (register v94). Step 1 passed (
 
 The hypothesis, in his words: "whether we can use a distillation process to enhance the model generated from the low fidelity version of the geospatial knowledge graph using as a teacher the high fidelity model of a different but similar city."
 
-Goal predicted: injury crashes of 2024 and 2025 per street segment and intersection, as in rows 3 and 4.
+Goal predicted: injury crashes of 2023 and 2024 (corrected January 2; register v94 changed the years) per street segment and intersection, as in rows 3 and 4.
 Target city: Oakland, whose fingerprint is the nearest to San Francisco's.
 
 ## Models
@@ -55,3 +55,26 @@ Units: the teacher scored single street pieces; the transfer test joins them. We
 - The two low-fidelity graphs use different Overture releases (October, December). This affects both teachers alike, so it does not favor one, but it may weaken both. We repeat the result without place attributes.
 
 Cost: Mac mini only, no cloud, no new data.
+
+## Result at the 10% share (jobs 720 to 729, recounted by jobs 730 and 731, January 2, 2027)
+
+**By the reading fixed in advance: undecided.** The student beats five of the six rivals. Its interval against San Francisco's direct low-fidelity model includes zero. The test therefore stops; the 25% and 100% shares do not run. The recount reproduced every number and found no leak.
+
+| The student (distilled model) against | Lower error by | 95% interval |
+|---|---|---|
+| Plain: Oakland's model on the same 10% of its records | 4.92% | [3.44, 6.26] |
+| Oakland's simple rates | 4.38% | [2.59, 6.21] |
+| Self-teacher | 2.32% | [1.00, 3.58] |
+| San Francisco's direct low-fidelity model, no Oakland record | 1.86% | [-0.14, 3.79] |
+| Bridge alone, no Oakland record | 1.12% | [0.04, 2.22] |
+| Low-fidelity teacher | 0.66% | [0.18, 1.15] |
+
+Beside the verdict:
+- The student beats the direct model in all ten draws. Between 3.5% and 3.9% of resamples lie at or below zero; the limit is 2.5%. Under three other ways of scaling to crash totals all six intervals lie above zero. The recount found this after the result, so it cannot replace the reading.
+- The low-fidelity teacher gives about 87% of the student's gain over the plain model; the high fidelity adds about 13%.
+- Error above Oakland's model on all of its records: student 5.1%, low-fidelity teacher 5.8%, bridge 6.3%, direct 7.1%, self 7.6%, simple rates 9.9%, plain 10.6%.
+- With the variation between draws added, the interval against the bridge alone also includes zero ([-0.06, 2.39]).
+- San Francisco's side learned from crashes of 2024 and 2025 and Oakland's labels are 2023 and 2024. This treats the student, the low-fidelity teacher, the bridge and the direct model alike. A direct model on 2023 and 2024 is a stronger rival: 1.41 [-0.48, 3.22].
+- The repeat without place attributes runs as jobs 732 to 741. It does not decide.
+
+One student city cannot test "similar", and the models read attributes computed from the graph, not the whole graph. The result neither supports nor disproves hypothesis 2.
