@@ -4,20 +4,22 @@ Evangelos, December 31, 2026: "Keep updating and displaying to me the table of t
 
 **Rule for the build chat:** show this table, updated, in every reply to him. Work on nothing that is not a row of it. A new row needs his yes. Rows 1 to 7 are the table he was shown before the build; only the status changes.
 
-Status at 2:10 pm Pacific, January 1, 2027 (register v94):
+Status at 8:05 pm Pacific, January 1, 2027 (register v95):
 
 | # | Piece | H1 (fingerprint) | H2 (distillation) | Status |
 |---|---|---|---|---|
-| 1 | Oakland's low-fidelity graph | yes | yes | Weather checked and correct (job 713ab); missing parts added (job 713d), check to do |
+| 1 | Oakland's low-fidelity graph | yes | yes | Complete and checked (jobs 713ab, 713d, 719b, 719c, 719d) |
 | 2 | Oakland's crash records, tied to its streets | yes | yes | Done and checked |
 | 3 | Crash model trained on low-fidelity San Francisco, applied to Oakland | yes | yes | Done and recounted |
 | 4 | Crash model trained on Oakland's own data | yes | yes | Done and recounted |
 | 5 | Oakland's and San Francisco's fingerprints, computed the same way | yes | yes | Done and checked |
-| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | First check passed (job 712), recounted (713b); step 2 written and reviewed, job 720 queued |
-| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Missing graph parts queued (job 713e); corrected five-city test done and recounted (jobs 711c, 713a) |
-| 8 | Prediction guided by the fingerprint in five new cities | yes | no | Known cities' models frozen (job 712a); Long Beach, Stockton and San Jose built; Bakersfield (715b) and San Diego queued; missing parts queued (713e, 719a) |
+| 6 | Teacher from high-fidelity San Francisco, and a distilled model for Oakland | no | yes | Step 1 passed and recounted; step 2: draw 1 of 10 at 10% done (job 720), draws 2 to 10 queued (721 to 729) |
+| 7 | The same pieces for more cities (Sacramento, Fresno, Riverside) | yes | no | Complete and checked; five-city test recounted |
+| 8 | Prediction guided by the fingerprint in five new cities | yes | no | Graphs, crash tables and fingerprints complete and checked; predictions running (job 720a), recount prepared (720b) |
 
-## Gap in the city graphs (job 713ac, January 1, 2027)
+## Gap in the city graphs (job 713ac, January 1, 2027): closed the same day
+
+Jobs 713d, 713e, 717a and 719a added the parts marked "add" to all nine cities. Job 719b compared every graph with geometis_common, and an independent agent checked them (719c, 719d): each city lacks only the parts left out on purpose and kinds that its sources do not hold. Not copied: the table census_block_2020, which only supports San Francisco's statistics. San Diego has no 1 m slope for 2.4% of its streets and walkways. The first check disagreed on slopes because the checker converted coordinates differently; with the database's coordinates all match.
 
 The graphs of Oakland, Sacramento, Fresno, Riverside and Long Beach lack parts that San Francisco's low-fidelity graph (geometis_common) holds. Evangelos approved leaving out tree cover and road noise only (register v91). The build chat had marked the graphs as done without telling him.
 
